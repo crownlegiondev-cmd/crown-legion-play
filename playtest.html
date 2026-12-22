@@ -2513,7 +2513,7 @@ function render(){
     ctx.globalAlpha=a;ctx.strokeStyle=`rgba(${z.col},.9)`;ctx.lineWidth=3;ctx.setLineDash([10,8]);ctx.lineDashOffset=L.t*30;ctx.beginPath();ctx.arc(0,0,z.r,0,7);ctx.stroke();ctx.restore();
     if(!warm&&R()<.3)L.parts.push({x:z.x+(R()-.5)*z.r*1.4,y:z.y+(R()-.5)*z.r*.6,vx:0,vy:-40,life:.6,t:0,col:`rgb(${z.col})`,size:4,grav:-20});}
   const hint=(L.state==='play'&&!L.inCombat)?stepTarget():null;
-  if(hint){ctx.save();ctx.translate(hint.x,hint.y);ctx.scale(1,.55);const pr=(L.t*1.5)%1;ctx.strokeStyle=`rgba(255,240,120,${1-pr})`;ctx.lineWidth=5;ctx.beginPath();ctx.arc(0,0,30+pr*40,0,7);ctx.stroke();ctx.restore();}
+  if(hint&&!hint.nav){ctx.save();ctx.translate(hint.x,hint.y);ctx.scale(1,.55);const pr=(L.t*1.5)%1;ctx.strokeStyle=`rgba(255,240,120,${1-pr})`;ctx.lineWidth=5;ctx.beginPath();ctx.arc(0,0,30+pr*40,0,7);ctx.stroke();ctx.restore();}
   const E=[];
   for(const d of L.decor)if(vis(d.x,d.y,90))E.push({y:d.y,f:()=>{if(!['bones','crystal','vcrystal','grave'].includes(d.k))shadow(d.x,d.y,22*d.s);spr(d.k,d.x,d.y+6,{sc:d.s});}});
   for(const n of L.nodes)if(vis(n.x,n.y,90))E.push({y:n.y,f:()=>{
@@ -2593,7 +2593,7 @@ function render(){
     const dot=(x,y,c,r)=>{ctx.fillStyle=c;ctx.beginPath();ctx.arc(mx+x*k,my+y*k,r||2.5,0,7);ctx.fill();};
     L.camps.forEach(c=>{if(c.cleared)return;const a=c.mons.filter(m=>!m.dead);if(a.length)dot(a[0].hx,a[0].hy,c.boss?'#ff3a3a':'#ff9a8a',c.boss?4:2.4);});
     L.cages.forEach(c=>dot(c.x,c.y,'#ffe066',3));L.chests.forEach(c=>dot(c.x,c.y,'#ffb03a',2));L.items.forEach(i=>dot(i.x,i.y,'#c06aff',3));
-    if(hint&&R()<.9)dot(hint.x,hint.y,'#ffffff',3.5);dot(L.fire.x,L.fire.y,'#ff9a2a',2.5);dot(L.leader.x,L.leader.y,'#7dff7a',3.5);}
+    if(hint&&!hint.nav&&R()<.9)dot(hint.x,hint.y,'#ffffff',3.5);dot(L.fire.x,L.fire.y,'#ff9a2a',2.5);dot(L.leader.x,L.leader.y,'#7dff7a',3.5);}
   if(L.heroes.some(h=>!h.dead&&h.hp<h.maxHp*.3)){const vg=ctx.createRadialGradient(W/2,H/2,H*.3,W/2,H/2,H*.7);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,`rgba(160,0,0,${.25+Math.sin(L.t*6)*.08})`);ctx.fillStyle=vg;ctx.fillRect(0,0,W,H);}
   else{const vg=ctx.createRadialGradient(W/2,H/2,H*.35,W/2,H/2,H*.75);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,th==='snow'?'rgba(40,60,90,.3)':'rgba(0,0,20,.35)');ctx.fillStyle=vg;ctx.fillRect(0,0,W,H);}}
 
@@ -3562,12 +3562,12 @@ const V3FLAG=[[788,8,52,26]];
 const V3SMOKE=[[1342,262],[287,162],[163,598],[452,566],[1340,592],[1035,638]],V3FIRE=[[1292,492]],V3LAMP=[[607,432],[572,540],[682,690],[830,702],[968,402],[972,528],[662,902],[828,902],[740,293],[822,293],[1075,202],[1305,226]];
 const V3WIN=[[330,290],[495,268],[770,180],[267,680],[522,712],[548,665],[1360,655],[1360,718],[1222,740],[935,700],[1048,700],[215,522],[628,212],[942,212]];
 // walking routes, only on the cobbled roads and the square (image px); walkers go to the end, pause, come back
-const V3PATH=[[[748,850],[752,770],[762,690],[700,655],[652,585],[668,515],[730,465],[790,428]],
- [[790,428],[860,470],[905,530],[880,610],[820,660],[762,690]],
- [[640,520],[560,472],[480,455],[430,420],[380,395]],
- [[905,500],[980,470],[1060,470],[1130,482]],
- [[880,432],[960,402],[1040,372],[1118,346]],
- [[655,600],[700,655],[762,690],[830,660]]];
+const V3PATH=[[[752,765],[752,700],[760,650],[840,648],[910,600]],
+ [[760,650],[700,648],[630,620],[600,560],[630,505],[660,470],[700,432],[770,425],[840,432],[880,470],[920,520],[910,600],[840,648],[760,650]],
+ [[660,470],[625,450],[560,425],[480,420],[410,432]],
+ [[880,470],[960,476],[1040,480],[1110,470]],
+ [[840,432],[900,428],[1010,440],[1040,400],[1062,372]],
+ [[630,620],[700,648],[760,650],[752,700]]];   // in front of the benches, lamps and the well, never across them
 const V3CHK=[[330,560],[352,575],[1240,560]];   // chickens: kennel yard and by the forge
 let v3pan={x:null,y:null},v3hover=-1,v3parts=[];
 function v3T(){const a=$('vArea');if(!a)return null;const w=a.clientWidth,h=a.clientHeight;if(!w||!h)return null;
@@ -3602,11 +3602,9 @@ drawVillage=function(dt){if(screen!=='village'||!vcv)return;vt+=dt;const T=v3T()
   g.fillStyle='rgba(10,20,30,.10)';for(let i=0;i<3;i++){const cx=((vt*14+i*640)%(V3W+900))-450,cy=180+i*290;g.beginPath();g.ellipse(cx,cy,260,110,.2,0,7);g.ellipse(cx+170,cy+40,180,90,.2,0,7);g.fill();}
   // villagers walking the roads, the pet near the well
   const D=(k,x,y,sc,fl)=>{const s=SPR[k];if(!s||!s.c)return;g.save();g.translate(x,y);if(fl)g.scale(-1,1);g.drawImage(s.c,-s.px*sc,-s.py*sc,s.w*sc,s.h*sc);g.restore();};
-  V3PATH.forEach((p,i)=>{let L_=0;for(let j=1;j<p.length;j++)L_+=Math.hypot(p[j][0]-p[j-1][0],p[j][1]-p[j-1][1]);
-    const walk=L_/(22+i*3),wait=2+(i%3)*1.3,cyc=2*(walk+wait),u=(vt+i*5.3)%cyc;let t,dir,moving=true;
-    if(u<walk){t=u/walk;dir=1;}else if(u<walk+wait){t=1;dir=1;moving=false;}else if(u<2*walk+wait){t=1-(u-walk-wait)/walk;dir=-1;}else{t=0;dir=-1;moving=false;}
-    const [x,y,dx]=v3along(p,t);D('npc',x,y-(moving?Math.abs(Math.sin(vt*7+i))*2:0),.62,(dir>0?dx:-dx)<0);});
-  V3CHK.forEach(([cx,cy],i)=>{const ph=vt*.7+i*2.1,x=cx+Math.sin(ph)*14,y=cy+Math.cos(ph*.8)*5,peck=Math.max(0,Math.sin(vt*5+i*3))>.85?3:0,fl=Math.cos(ph)<0;
+  V3PATH.forEach((p,i)=>{const w=v3walker(i,dt);v4npc(g,w.x,w.y,w.moving,w.fl,i);});
+  v4over(g,dt);
+  V3CHK.forEach(([cx,cy],i)=>{const ph=vt*.7+i*2.1,c4=v4chick(i,dt),x=cx+Math.sin(ph)*14+c4.ox,y=cy+Math.cos(ph*.8)*5+c4.oy-c4.hop,peck=c4.run?0:Math.max(0,Math.sin(vt*5+i*3))>.85?3:0,fl=c4.run?c4.vx<0:Math.cos(ph)<0;V4CH[i].x=x;V4CH[i].y=y+c4.hop;
     g.save();g.translate(x,y);if(fl)g.scale(-1,1);g.fillStyle='rgba(0,0,0,.25)';g.beginPath();g.ellipse(0,1,6,2,0,0,7);g.fill();g.fillStyle='#f4efe4';g.strokeStyle='#3a2a1a';g.lineWidth=1.2;
     g.beginPath();g.ellipse(0,-5,6,4.5,0,0,7);g.fill();g.stroke();g.beginPath();g.arc(4.5,-9+peck,2.8,0,7);g.fill();g.stroke();g.fillStyle='#d8402a';g.fillRect(3.5,-12.5+peck,2.2,1.8);g.fillStyle='#e8a030';g.beginPath();g.moveTo(7,-9+peck);g.lineTo(9.5,-8.2+peck);g.lineTo(7,-7.6+peck);g.fill();g.restore();});
   // the smith hammers the anvil now and then
@@ -4057,23 +4055,42 @@ function navField(t){const C=NAV.C,gw=NAV.gw,gh=NAV.gh,tx=clamp(Math.floor(t.x/C
   if(newT){NAV.best=1e9;NAV.show=false;NAV.h=[];}}
 function navAt(x,y){const C=NAV.C,gx=clamp(Math.floor(x/C),0,NAV.gw-1),gy=clamp(Math.floor(y/C),0,NAV.gh-1);let i=gy*NAV.gw+gx;
   if(NAV.fld[i]>=0)return i;let b=-1,bd=1e9;for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){const xx=gx+dx,yy=gy+dy;if(xx<0||yy<0||xx>=NAV.gw||yy>=NAV.gh)continue;const j=yy*NAV.gw+xx;if(NAV.fld[j]>=0&&NAV.fld[j]<bd){bd=NAV.fld[j];b=j;}}return b;}
-function navWaypoint(Ld){let i=navAt(Ld.x,Ld.y);if(i<0)return null;const gw=NAV.gw,C=NAV.C;let wx=Ld.x,wy=Ld.y;
-  for(let s=0;s<14;s++){const x=i%gw,y=(i/gw)|0;let n=-1,nd=NAV.fld[i];
-    for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const xx=x+dx,yy=y+dy;if(xx<0||yy<0||xx>=gw||yy>=NAV.gh)continue;const j=yy*gw+xx;if(NAV.fld[j]>=0&&NAV.fld[j]<nd){nd=NAV.fld[j];n=j;}}
-    if(n<0)break;i=n;wx=(i%gw)*C+C/2;wy=((i/gw)|0)*C+C/2;if(Math.hypot(wx-Ld.x,wy-Ld.y)>175)break;}
-  return{x:wx,y:wy};}
+function navLOS(x0,y0,x1,y1){const C=NAV.C,n=Math.ceil(Math.hypot(x1-x0,y1-y0)/12);for(let k=1;k<=n;k++){const x=x0+(x1-x0)*k/n,y=y0+(y1-y0)*k/n,gx=Math.floor(x/C),gy=Math.floor(y/C);
+  if(gx<0||gy<0||gx>=NAV.gw||gy>=NAV.gh||NAV.blk[gy*NAV.gw+gx])return false;}return true;}
+// follows the distance field from the leader, then picks the furthest point of that path still in plain sight (no corner cutting through walls)
+function navDir(Ld,t){let i=navAt(Ld.x,Ld.y);if(i<0)return null;const gw=NAV.gw,C=NAV.C;
+  if(navLOS(Ld.x,Ld.y,t.x,t.y))return Math.atan2(t.y-Ld.y,t.x-Ld.x);
+  let best=null;
+  for(let s=0;s<60;s++){const x=i%gw,y=(i/gw)|0;let n=-1,nd=NAV.fld[i],ne=1e9;
+    for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const xx=x+dx,yy=y+dy;if(xx<0||yy<0||xx>=gw||yy>=NAV.gh)continue;const j=yy*gw+xx,f=NAV.fld[j];if(f<0)continue;
+      const e=Math.hypot(xx*C+C/2-t.x,yy*C+C/2-t.y);if(f<nd||(f===nd&&n>=0&&e<ne)){if(f<nd||e<ne){nd=f;n=j;ne=e;}}}
+    if(n<0)break;i=n;const wx=(i%gw)*C+C/2,wy=((i/gw)|0)*C+C/2;
+    if(navLOS(Ld.x,Ld.y,wx,wy))best=[wx,wy];else if(best&&Math.hypot(wx-Ld.x,wy-Ld.y)>260)break;}
+  if(!best){const x=i%gw,y=(i/gw)|0;best=[x*C+C/2,y*C+C/2];}
+  return Math.atan2(best[1]-Ld.y,best[0]-Ld.x);}
 {const o=stepTarget;stepTarget=function(){const t=o.apply(this,arguments);if(!t||!L.blockers)return t;
-  navGrid();navField(t);const Ld=L.leader,i=navAt(Ld.x,Ld.y);if(i<0)return t;const d=NAV.fld[i];
-  if(d===0)return null;                                     // already there
-  const H=NAV.h||(NAV.h=[]);H.push({t:L.t,d});while(H.length&&L.t-H[0].t>2)H.shift();
-  const progressing=H.length&&L.t-H[0].t>1&&H[0].d-d>=2;     // ~2 cells closer within the last 1-2 s
-  if(d<NAV.best-.5){NAV.best=d;NAV.bestT=L.t;}
-  if(L.inCombat)NAV.bestT=L.t;
-  const away=d>NAV.best+3,lost=L.t-NAV.bestT>9;            // walked ~120 px the wrong way, or no progress for 9 s
-  if(NAV.show){if(progressing||d<=NAV.best+1){NAV.show=false;NAV.best=d;NAV.bestT=L.t;}}
-  else if(away||lost)NAV.show=true;
+  navGrid();
+  const Ld=L.leader,dt=Math.min(.1,Math.max(0,L.t-(NAV.lt??L.t)));NAV.lt=L.t;
+  // a new quest step (or a target that jumped far away) starts over; a target that only drifts (moving camp, next tree) keeps the state
+  if(NAV.step!==L.step||!NAV.tp||Math.hypot(t.x-NAV.tp.x,t.y-NAV.tp.y)>240){NAV.step=L.step;NAV.show=false;NAV.best=1e9;NAV.bestT=L.t;NAV.h=[];NAV.awayT=0;NAV.ang=null;NAV.tk='';}
+  NAV.tp={x:t.x,y:t.y};
+  const oldTk=NAV.tk;navField(t);const i=navAt(Ld.x,Ld.y);if(i<0)return t;const d=NAV.fld[i];
+  if(oldTk&&oldTk!==NAV.tk){NAV.best=d;NAV.h=[];}               // target drifted: re-base, no flicker
+  if(d<=1){NAV.show=false;return null;}                          // already there
+  const H=NAV.h||(NAV.h=[]);H.push({t:L.t,d,x:Ld.x,y:Ld.y});while(H.length&&L.t-H[0].t>2)H.shift();
+  const old=H[0],span=old?L.t-old.t:0;
+  const progressing=span>1&&old.d-d>=2;                          // ~2 cells closer within the last 1-2 s
+  const idle=span>1.5&&Math.hypot(Ld.x-old.x,Ld.y-old.y)<40;     // standing (gathering, waiting): not lost
+  if(d<NAV.best){NAV.best=d;NAV.bestT=L.t;}
+  if(L.inCombat||idle)NAV.bestT=L.t;
+  NAV.awayT=d>NAV.best+3?(NAV.awayT||0)+dt:0;
+  const lost=L.t-NAV.bestT>9;
+  if(NAV.show){if((progressing||d<=NAV.best)&&L.t-NAV.showT>2.5){NAV.show=false;NAV.best=d;NAV.bestT=L.t;}}
+  else if(NAV.awayT>.6||lost){NAV.show=true;NAV.showT=L.t;NAV.ang=null;}
   if(!NAV.show)return null;
-  const w=navWaypoint(Ld);if(!w)return null;w.res=t.res;return w;};}
+  const a=navDir(Ld,t);if(a==null)return null;
+  if(NAV.ang==null)NAV.ang=a;else{let da=a-NAV.ang;da=Math.atan2(Math.sin(da),Math.cos(da));NAV.ang+=da*Math.min(1,dt*6);}
+  return{x:Ld.x+Math.cos(NAV.ang)*240,y:Ld.y+Math.sin(NAV.ang)*240,res:t.res,nav:1};};}
 
 /* ---------- ground marks ---------- */
 const DEC5C=()=>{const th=L.D.theme;return th==='snow'?'40,56,84':th==='under'?'20,14,30':th==='abyss'?'30,8,40':L.D.biome==='desert'?'84,52,22':'40,24,12';};
@@ -4158,6 +4175,73 @@ Object.assign(SFX,{
   thunder5(){nz(.08,.9,'highpass',2500);nz(1.1,.6,'lowpass',500,.06,1,60);osc(60,.9,'sine',.4,-25,.06);},
   crackle5(){for(let i=0;i<6;i++)nz(.03,.35,'highpass',2000+R_()*3000,.05+i*.05+R_()*.04);nz(.5,.3,'lowpass',700,0,1,120);}
 });
+
+// village4.js: a livelier, tappable village. Villagers walk with swinging legs, greet you or share a rumour
+// about the next region when tapped, one of them hands out a small daily errand; chickens scatter,
+// the well splashes (Stores) and the anvil rings (Forge).
+const V4W=[],V4CH=[],V4RIP=[],V4ERR=1;let v4font=null;
+{const st=document.createElement('style');st.textContent='.v4say{position:absolute;transform:translate(-50%,-100%);max-width:230px;width:max-content;padding:7px 11px;background:rgba(255,248,230,.97);color:#2a1a10;border:2px solid #3a2a1a;border-radius:10px;font-size:13px;line-height:1.3;text-align:center;pointer-events:none;z-index:30;box-shadow:0 3px 10px rgba(0,0,0,.35)}.v4say:after{content:"";position:absolute;left:50%;bottom:-9px;margin-left:-7px;border:7px solid transparent;border-top-color:#3a2a1a;border-bottom:0}';document.head.appendChild(st);}
+function v3walker(i,dt){const p=V3PATH[i],st=V4W[i]||(V4W[i]={c:i*5.3,talk:0,say:'',L:0,x:p[0][0],y:p[0][1]});
+  if(!st.L)for(let j=1;j<p.length;j++)st.L+=Math.hypot(p[j][0]-p[j-1][0],p[j][1]-p[j-1][1]);
+  if(st.talk>0)st.talk-=dt;else st.c+=dt;
+  const walk=st.L/(22+i*3),wait=2+(i%3)*1.3,cyc=2*(walk+wait),u=st.c%cyc;let t,dir,moving=st.talk<=0;
+  if(u<walk){t=u/walk;dir=1;}else if(u<walk+wait){t=1;dir=1;moving=false;}else if(u<2*walk+wait){t=1-(u-walk-wait)/walk;dir=-1;}else{t=0;dir=-1;moving=false;}
+  const [x,y,dx]=v3along(p,t);st.x=x;st.y=y;return{x,y,moving,fl:(dir>0?dx:-dx)<0};}
+// one still picture made to walk: the legs (lower part, split in two) swing from the hip, the body bobs and sways
+function v4npc(g,x,y,mv,fl,i){const s=SPR.npc;if(!s||!s.c)return;const sc=.62,W=s.w*sc,H=s.h*sc,cw=s.c.width,ch=s.c.height,hf=.77,ox=-s.px*sc,
+    ph=vt*7.5+i*1.7,sw=mv?Math.sin(ph)*.42:0,bob=mv?Math.abs(Math.cos(ph))*1.8:0,tilt=mv?Math.sin(ph)*.05:0,lh=H*(1-hf);
+  g.save();g.translate(x,y-H*(1-s.py/s.h)*0);if(fl)g.scale(-1,1);
+  const hip=-lh;
+  for(const [side,a] of [[1,-sw],[0,sw]]){g.save();g.translate(ox+W*(side?.75:.25),hip);g.rotate(a);
+    g.drawImage(s.c,side*cw/2,ch*hf,cw/2,ch*(1-hf),-W/4,0,W/2,lh);g.restore();}
+  g.save();g.translate(0,hip-bob);g.rotate(tilt);g.drawImage(s.c,0,0,cw,ch*hf+1,ox,-H*hf,W,H*hf+.8);g.restore();
+  g.restore();}
+function v4chick(i,dt){const c=V4CH[i]||(V4CH[i]={ox:0,oy:0,vx:0,vy:0});c.ox+=c.vx*dt;c.oy+=c.vy*dt;const k=Math.pow(.12,dt);c.vx*=k;c.vy*=k;
+  const sp=Math.hypot(c.vx,c.vy);if(sp<6){c.ox*=1-dt*.45;c.oy*=1-dt*.45;}
+  return{ox:c.ox,oy:c.oy,run:sp>18,vx:c.vx,hop:sp>18?Math.abs(Math.sin(vt*22+i))*4:0};}
+function v4wrap(g,txt,w){const out=[];let line='';for(const word of txt.split(' ')){const t=line?line+' '+word:word;if(g.measureText(t).width>w&&line){out.push(line);line=word;}else line=t;}if(line)out.push(line);return out;}
+function v4over(g,dt){v4bind();
+  if(!v4font)v4font=getComputedStyle(document.body).fontFamily||'serif';
+  // ripples on the well water
+  for(let k=V4RIP.length-1;k>=0;k--){const r=V4RIP[k];r.t+=dt;if(r.t>1.3){V4RIP.splice(k,1);continue;}
+    g.strokeStyle=`rgba(200,245,255,${(1-r.t/1.3)*.8})`;g.lineWidth=2;g.beginPath();g.ellipse(773,547,4+r.t*26,(4+r.t*26)*.35,0,0,7);g.stroke();}
+  // errand marker
+  const er=S&&v4err(),ew=V4W[V4ERR];
+  if(er&&!er.done&&ew&&!(ew.talk>0)){const y=ew.y-50+Math.sin(vt*4)*2.5;g.font=`bold 22px ${v4font}`;g.textAlign='center';g.lineWidth=4;g.strokeStyle='#2a1a10';g.fillStyle='#ffd34a';g.strokeText('!',ew.x,y);g.fillText('!',ew.x,y);}
+  // speech bubbles: DOM, so they sit above the building labels
+  const T=v3T(),A=$('vArea');
+  V4W.forEach((st,i)=>{if(!st)return;let el=st.el;const on=st.talk>0&&T&&A;
+    if(!on){if(el)el.style.display='none';return;}
+    if(!el||!el.isConnected){el=st.el=document.createElement('div');el.className='v4say';A.appendChild(el);}
+    if(el.textContent!==st.say)el.textContent=st.say;el.style.display='';
+    const a=Math.max(0,Math.min(1,st.talk*3,(3.6-st.talk)*6));el.style.opacity=a;
+    el.style.left=(T.ox+st.x*T.s)+'px';el.style.top=(T.oy+(st.y-50)*T.s)+'px';});}
+function v4err(){const d=TODAY();if(!S.verr||S.verr.day!==d){const res=R()<.5?'wood':'stone',n=4+Math.floor(R()*4);S.verr={day:d,res,n,gold:10+n*2,done:0};save();}return S.verr;}
+function v4rumor(){let r=REGIONS.findIndex((x,i)=>!regDone(i));if(r<0)r=REGIONS.length-1;const G=REGIONS[r],b=EN[G.boss]||{},m=EN[G.mob[Math.floor(R()*G.mob.length)]]||{};
+  const o=[`They say ${b.n} waits at the end of ${G.n}.`,`Watch for ${m.n} on the roads to ${G.n}.`];if(b.tip)o.push(b.tip);return o[Math.floor(R()*o.length)];}
+const V4HI=['Morning, captain!','The Lord\'s Hall pays well for brave work.','Mind the chickens, they bite.','My cousin went past the walls. Never came back.','The portal hums at night. Gives me the shivers.','Fresh bread at the merchant\'s, if you hurry.','Thank the gods for the legion.','The smith has been hammering since dawn.'];
+function v4talk(i){const st=V4W[i];if(!st)return;let say;
+  if(i===V4ERR){const e=v4err(),nm=e.res==='wood'?'wood':'stone';
+    if(e.done)say='Thanks again for the help!';
+    else if((S[e.res]||0)>=e.n){S[e.res]-=e.n;S.gold+=e.gold;e.done=1;save();sfx('coin');toast(`Errand done: +${e.gold} gold`,'gold');v4bar();say='Just what I needed! Here, take this.';}
+    else say=`Could you bring me ${e.n} ${nm}? I'll pay ${e.gold} gold.`;}
+  else say=R()<.5?V4HI[Math.floor(R()*V4HI.length)]:v4rumor();
+  st.say=say;st.talk=3.6;sfx('babble5');}
+function v4bar(){try{if(typeof renderVillage==='function')renderVillage();else hudDirty=true;}catch(e){}}
+function v4bind(){const a=$('vArea');if(!a||a.v4)return;a.v4=1;
+  a.addEventListener('click',e=>{if(screen!=='village'||e.defaultPrevented)return;const T=v3T();if(!T)return;const r=a.getBoundingClientRect(),ix=(e.clientX-r.left-T.ox)/T.s,iy=(e.clientY-r.top-T.oy)/T.s;
+    for(let i=0;i<V4W.length;i++){const st=V4W[i];if(st&&Math.abs(ix-st.x)<20&&iy>st.y-46&&iy<st.y+8){v4talk(i);e.stopPropagation();e.preventDefault();return;}}
+    let hit=false;V3CHK.forEach(([cx,cy],i)=>{const c=V4CH[i];if(!c||c.x==null)return;if(Math.hypot(ix-c.x,iy-c.y+5)<22)hit=true;});
+    if(hit){V3CHK.forEach(([cx,cy],i)=>{const c=V4CH[i];if(!c||c.x==null)return;const dx=c.x-ix,dy=c.y-iy,d=Math.hypot(dx,dy)||1;if(d<90){c.vx=dx/d*110+(R()-.5)*40;c.vy=dy/d*45+(R()-.5)*20;}});sfx('cluck5');e.stopPropagation();e.preventDefault();}
+  },true);}
+{const o=act;act=function(a,v){if(a==='stores'){V4RIP.push({t:0},{t:-.25});sfx('splash5');}
+  if(a==='forge'){for(let k=0;k<16;k++)v3parts.push({x:1212,y:486,vx:(R()-.5)*130,vy:-50-R()*110,t:0,l:.5+R()*.4,sp:1,s:2,gv:1});sfx('clang5');}
+  return o.apply(this,arguments);};}
+Object.assign(SFX,{
+  babble5(){const n=3+Math.floor(R_()*3);for(let i=0;i<n;i++)osc(260+R_()*180,.07,'square',.035,(R_()-.5)*120,i*.085,null,.01);},
+  cluck5(){for(let i=0;i<5;i++){osc(900+R_()*500,.06,'square',.04,-500,i*.07+R_()*.03,null,.005);nz(.05,.12,'bandpass',2200,i*.07,4);}},
+  splash5(){nz(.45,.35,'lowpass',1400,0,1,250);osc(620,.16,'sine',.12,-380,.03);osc(880,.1,'sine',.06,-500,.12);},
+  clang5(){for(let i=0;i<2;i++){osc(1250,.5,'triangle',.12,-30,i*.28);osc(2630,.35,'sine',.06,-40,i*.28);nz(.04,.4,'highpass',4000,i*.28);}}});
 
 /* ================= PLAYTEST LOGGER =================
    Records what a tester does on this device only (localStorage). Nothing is sent anywhere.
