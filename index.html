@@ -2696,7 +2696,7 @@ function renderMap(){const C=[50,52];
   <div class="vfoot frame">${diffHTML()}</div>`;}
 function regionModal(i){const R=REGIONS[i],un=regUnlocked(i);
   modal(`<div class="ms" style="letter-spacing:.2em">REGION ${i+1} OF 9</div><div class="mh hd">${R.n}</div>
-  <div class="ms"><img src="${icon(R.spec)}" style="width:1.3em;vertical-align:middle"> Rare material: ${SPEC[R.spec].n}${R.portal?' · the last and most dangerous land':''}</div>
+  <div class="ms"><img src="${icon(R.spec)}" style="width:1.3em;vertical-align:middle"> Rare material: ${SPEC[R.spec].n}${R.portal?' · reached through the portal by Oakhaven':''}</div>
   ${un?'':`<p class="mp" style="color:#ffb0a0">Defeat the boss of ${REGIONS[i-1].n} to open this land.</p>`}
   <div class="lvl-list">${R.lv.map((D,j)=>{const ok=un&&lvUnlocked(D),st=lvStars(D),dn=S.lv[D.id]&&S.lv[D.id].done;
     return `<div class="lrow ${ok?'tap':'lock'} ${j===4?'boss':''}" ${ok?`data-a="play" data-v="${D.idx}"`:''}><span class="ln">${j===4?`<img src="${icon('skull')}">`:j+1}</span><div class="lt"><b>${D.n}</b><small>${j===4?'Boss · '+EN[R.boss].n:'Monster level '+[...new Set([monLv(D.lvMin),monLv(D.lvTop)])].join('–')}</small></div>
@@ -2828,7 +2828,7 @@ function showChapterEnd(){const D=L.D,e=$('story'),st=lvStars(D);e.style.backgro
   const lb=D.chal?['Victory','No hero lost','Fast win']:['Story','Prisoners','Treasure'];
   e.innerHTML=`<div class="chn">${D.ch.toUpperCase()} COMPLETE</div><div class="ttl hd">Victory</div><div class="rule"></div><div class="txt">${D.outro}</div>
   <div class="starsrow">${lb.map((s,k)=>`<div><img src="${icon(st[k]?'star':'star0')}">${s}</div>`).join('')}</div>
-  ${D.bossLv&&D.reg<8?`<p class="mp" style="color:#9fff8a">A new land opens: ${REGIONS[D.reg+1].n}. Travel there from the World Gate.</p>`:''}
+  ${D.bossLv&&D.reg<8?`<p class="mp" style="color:#9fff8a">A new land opens: ${REGIONS[D.reg+1].n}${D.reg+1===8?' (through the portal by Oakhaven)':''}.</p>`:''}
   ${L.ls.petOffer&&!S.pets.length?`<p class="mp" style="color:#f2c66a">The beast-keeper in Oakhaven wants to see you. A companion awaits!</p>`:''}
   <div class="mbt">${canNext&&nx.reg===D.reg?`<div class="btn gold tap" data-a="play" data-v="${nx.idx}">Next: ${nx.n}</div>`:''}<div class="btn ${canNext&&nx.reg===D.reg?'b':'gold'} tap" data-a="tovillage">Return to Oakhaven</div><div class="btn b tap" data-a="stay">Keep exploring</div></div>`;e.classList.add('on');}
 
@@ -4445,8 +4445,11 @@ toggleFS=function(){const d=document,el=d.documentElement;try{if(d.fullscreenEle
   const p=f.call(el);if(p&&p.catch)p.catch(()=>toast('The browser blocked full screen.'));}catch(e){toast('Full screen is not available here.');}};
 
 // C2: a tree or other tall decor standing in front of a hero turns see-through
-function decorFade(d){const s=SPR[d.k];if(!s||!L||s.h*d.s<50)return 1;const hw=s.w*d.s*.42,top=d.y-s.h*d.s*.9;
-  for(const h of L.heroes||[])if(!h.dead&&h.y<d.y&&h.y>top&&Math.abs(h.x-d.x)<hw)return .42;return 1;}
+const FADE6=['tree','tree2','oak','deadtree','snowpine'];   // only trees have a crown a hero can stand behind
+function decorFade(d){const s=SPR[d.k];if(!s||!L||!FADE6.includes(d.k.split('@')[0]))return 1;const hw=s.w*d.s*.28,top=d.y-s.h*d.s*.85;let tg=1;
+  // only when a hero is really hidden behind the crown: well behind the trunk, not just walking into it
+  for(const h of L.heroes||[])if(!h.dead&&d.y-h.y>34&&h.y>top+10&&Math.abs(h.x-d.x)<hw){tg=.6;break;}
+  const dt=Math.min(.1,L.t-(d.ft??L.t));d.ft=L.t;d.fa=d.fa==null?1:d.fa+(tg-d.fa)*Math.min(1,dt*5);return d.fa>.995?1:d.fa;}
 
 // I1: a quick key tap still moves the party a little (the key counts as held for at least 0.15 s)
 {const down={};addEventListener('keydown',e=>{if(KMAP[e.code])down[e.code]=performance.now();},true);
