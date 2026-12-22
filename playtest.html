@@ -2523,7 +2523,7 @@ function render(){
   const hint=(L.state==='play'&&!L.inCombat)?stepTarget():null;
   if(hint&&!hint.nav){ctx.save();ctx.translate(hint.x,hint.y);ctx.scale(1,.55);const pr=(L.t*1.5)%1;ctx.strokeStyle=`rgba(255,240,120,${1-pr})`;ctx.lineWidth=5;ctx.beginPath();ctx.arc(0,0,30+pr*40,0,7);ctx.stroke();ctx.restore();}
   const E=[];
-  for(const d of L.decor)if(vis(d.x,d.y,90))E.push({y:d.y,f:()=>{if(!['bones','crystal','vcrystal','grave'].includes(d.k))shadow(d.x,d.y,22*d.s);spr(d.k,d.x,d.y+6,{sc:d.s});}});
+  for(const d of L.decor)if(vis(d.x,d.y,90))E.push({y:d.y,f:()=>{if(!['bones','crystal','vcrystal','grave'].includes(d.k))shadow(d.x,d.y,22*d.s);spr(d.k,d.x,d.y+6,{sc:d.s,a:decorFade(d)});}});
   for(const n of L.nodes)if(vis(n.x,n.y,90))E.push({y:n.y,f:()=>{
     if(n.dead){if(n.k==='tree')spr('stump',n.x,n.y+6);else if(n.k!=='branch')spr('rubble',n.x,n.y+6);return;}
     const locked=n.tool&&!S.tools[n.tool];const s=locked?0:Math.sin(L.t*50)*n.shake*5,sq=locked?0:n.shake*.08;if(n.k!=='branch')shadow(n.x,n.y,24);
@@ -2671,7 +2671,7 @@ function claimable(){dqRefresh();return QUESTS.filter(q=>regUnlocked(q.reg)&&S.q
 function renderVillage(){const qn=claimable(),kOpen=regDone(0)||S.pets.length;
   $('s-village').innerHTML=`<div class="topbar">${resPills('v',['gems'])}<span class="sp"></span><div class="round tap" data-a="menu" title="Main menu">☰</div><div class="round tap" data-a="fs" title="Full screen">⛶</div>${muteBtn()}</div>
   <div id="vArea"><canvas id="vcv"></canvas>${VLAY.map((b,i)=>`<div class="vhot tap ${b.k==='kennel'&&!kOpen?'lock':''}" data-i="${i}" data-a="${b.a}" data-v="${b.v||''}"><div class="vl">${b.n}<small>${b.k==='kennel'&&!kOpen?'Clear Whisperwood first':b.s}</small>${b.k==='hall'&&qn?`<span class="bdg">${qn}</span>`:''}</div></div>`).join('')}</div>
-  <div class="vfoot">${isPatron()?'<b style="color:#f2c66a">Patron</b> · ':''}${S.qn} quests done · Lord's gift in ${10-(S.qn%10)}</div>`;
+  <div class="vfoot">${isPatron()?'<b style="color:#f2c66a">Patron</b> · ':''}${S.qn} quests done · Lord's gift in ${10-(S.qn%10)} quest${10-(S.qn%10)>1?'s':''}</div>`;
   vcv=$('vcv');vctx=vcv.getContext('2d');vcv.width=0;setTimeout(placeHot,0);}
 function forgeModal(){const ids=[...new Set(S.inv)].filter(canUp).sort((a,b)=>rarOf(b)-rarOf(a));
   modal(`<div class="mh hd">The Forge</div><p class="mp">Durgin's forge burns day and night. Rare, Unique and Legendary gear can be forged higher forever. Every level adds a small, permanent bonus: +1% attack on weapons, +1% health on armor, half of each on trinkets.</p>
@@ -2799,7 +2799,7 @@ function hudLayout(){const ht=$('hudTop').offsetHeight,q=$('quest'),qt=ht+6;if(q
 function updateHud(force){if(!L)return;hudLayout();
   [...RES3,(REGIONS[L.D.reg]||REGIONS[0]).spec].forEach(k=>{const e=$('l-'+k);if(e){const b=e.querySelector('b');if(b&&b.textContent!==String(S[k]))b.textContent=S[k];}});
   const sig=L.heroes.map(h=>h.c+(h.abil.map(a=>a?a.id:'-').join(','))+h.rec.lvl).join('|');
-  if(sig!==barSig||force){barSig=sig;$('bar').innerHTML=L.heroes.map((h,i)=>{const n=h.abil.length;return `<div class="hc frame" id="hc${i}"><div class="top">${portHTML(h.c)}<div class="nm h">${h.d.cl}<br><span style="color:#f2c66a">Lv ${h.rec.lvl}</span> ${roleTag(h.role,1)}</div></div><div class="hp"><div></div></div>
+  if(sig!==barSig||force){barSig=sig;$('bar').innerHTML=L.heroes.map((h,i)=>{const n=h.abil.length;return `<div class="hc frame" id="hc${i}"><div class="top">${portHTML(h.c)}<div class="nm h">${(h.d.name||h.d.cl).split(' ')[0]}<br><span style="color:#f2c66a">Lv ${h.rec.lvl}</span> ${roleTag(h.role,1)}</div></div><div class="hp"><div></div></div>
       <div class="bf tap" data-a="status" data-v="${i}"></div>
       <div class="abs n${n}">${h.abil.map((a,s)=>{if(!a)return `<div class="ab empty"><img src="${icon('lock')}"></div>`;return `<div class="ab ${s>=2?'x':''}" data-ab="${i}|${s}"><img src="${icon('ab_'+a.ab)}"><div class="cd"></div><span class="kk">${ABLBL[s][i]}</span></div>`;}).join('')}</div></div>`;}).join('');}
   L.heroes.forEach((h,i)=>{const c=$('hc'+i);if(!c)return;c.classList.toggle('dead',h.dead);c.querySelector('.hp div').style.width=(h.dead?0:h.hp/h.maxHp*100)+'%';
@@ -2914,7 +2914,7 @@ function dqGen(i,rs){const un=REGIONS.filter((r,j)=>regUnlocked(j)),R=un[Math.fl
   q.id='d'+i;q.p=0;q.c=0;return q;}
 function dqRefresh(force){if(!S)return;const d=TODAY();if(!force&&S.daily&&S.daily.day===d&&S.daily.list.length>=DQN())return;
   let sd=0;for(const ch of d+(S.starter||''))sd=(sd*31+ch.charCodeAt(0))%2147483647;const rs=()=>{sd=(sd*16807)%2147483647;return (sd-1)/2147483646;};
-  const old=S.daily&&S.daily.day===d?S.daily.list:[];const list=old.slice(0,DQN());for(let i=list.length;i<DQN();i++)list.push(dqGen(i,rs));
+  const old=S.daily&&S.daily.day===d?S.daily.list:[];const list=old.slice(0,DQN());for(let i=list.length;i<DQN();i++){let q,t=0;do q=dqGen(i,rs);while(++t<12&&list.some(o=>o.k===q.k&&(q.k!=='hunt'||o.m===q.m)));list.push(q);}
   S.daily={day:d,list,rr:S.daily&&S.daily.day===d?S.daily.rr:0};save();}
 function dq(k,a,n){if(!S||!S.daily)return;n=n||1;let ch=false;for(const q of S.daily.list){if(q.c||q.p>=q.n||q.k!==k)continue;
   if(k==='hunt'&&q.m!==a)continue;if(k==='clear'&&q.reg!==a)continue;if(k==='gather'&&q.sp!==a)continue;if(k==='element'&&q.ty!==a)continue;if((k==='boss'||k==='fast')&&q.reg!==a)continue;
@@ -4443,6 +4443,30 @@ try{history.pushState({cl:1},'');addEventListener('popstate',()=>{history.pushSt
 toggleFS=function(){const d=document,el=d.documentElement;try{if(d.fullscreenElement||d.webkitFullscreenElement){(d.exitFullscreen||d.webkitExitFullscreen).call(d);return;}
   const f=el.requestFullscreen||el.webkitRequestFullscreen;if(!f){toast(/iPhone|iPad|iPod/.test(navigator.userAgent)?'For full screen, add the game to your Home Screen (Share › Add to Home Screen).':'Full screen is not available in this browser.');return;}
   const p=f.call(el);if(p&&p.catch)p.catch(()=>toast('The browser blocked full screen.'));}catch(e){toast('Full screen is not available here.');}};
+
+// C2: a tree or other tall decor standing in front of a hero turns see-through
+function decorFade(d){const s=SPR[d.k];if(!s||!L||s.h*d.s<50)return 1;const hw=s.w*d.s*.42,top=d.y-s.h*d.s*.9;
+  for(const h of L.heroes||[])if(!h.dead&&h.y<d.y&&h.y>top&&Math.abs(h.x-d.x)<hw)return .42;return 1;}
+
+// I1: a quick key tap still moves the party a little (the key counts as held for at least 0.15 s)
+{const down={};addEventListener('keydown',e=>{if(KMAP[e.code])down[e.code]=performance.now();},true);
+ addEventListener('keyup',e=>{const k=KMAP[e.code];if(!k)return;const held=performance.now()-(down[e.code]||0);if(held<150){e.stopImmediatePropagation();KEYS[k]=1;TAP6[k]=L&&L.t!=null?L.t+.15:0;}},true);}
+const TAP6={};   // keys released early: let go after 0.15 s of game time
+{const o=update;update=function(){const r=o.apply(this,arguments);for(const k in TAP6)if(!L||L.t>=TAP6[k]){KEYS[k]=0;delete TAP6[k];}return r;};}
+// Enter or Space presses the main button of an open story panel or dialog
+addEventListener('keydown',e=>{if(e.code!=='Enter'&&e.code!=='NumpadEnter'&&e.code!=='Space')return;if(e.target&&/INPUT|TEXTAREA/.test(e.target.tagName))return;
+  const box=$('modal').classList.contains('on')?$('modal'):$('story').classList.contains('on')?$('story'):null;if(!box)return;
+  const b=box.querySelector('.btn.gold.tap,[data-a=begin],.mbt .btn.tap:not(.b)')||box.querySelector('.btn.tap');if(b){e.preventDefault();e.stopImmediatePropagation();b.click();}},true);
+// hero choice gets a visible Back button
+{const o=renderPick;renderPick=function(){const r=o.apply(this,arguments);const ph=document.querySelector('#s-pick .ph');if(ph&&!ph.querySelector('.back6'))ph.insertAdjacentHTML('afterbegin','<div class="btn b sm tap back6" data-a="totitle6" style="margin-right:.5em">◀</div>');return r;};}
+{const o=act;act=function(a){if(a==='totitle6'){show('title');return;}if(a==='attrinfo'){const v=arguments[1],d=String(ATTRD[v]||'');toast(d.startsWith(ATTRL[v]+':')?d:`${ATTRL[v]}: ${d}`);return;}return o.apply(this,arguments);};}
+// toasts show above dialogs, so a tip opened from a dialog is visible
+{const st=document.createElement('style');st.textContent='#toasts{z-index:30!important}';document.head.appendChild(st);}
+
+// I6: the "drag to move" tip is kept as learnt even if the game is closed in the middle of a level
+{let saved=false;const o=update;if(typeof o==='function')update=function(){const r=o.apply(this,arguments);if(!saved&&S&&S.dragOK){saved=true;try{save();}catch(e){}}return r;};}
+// M1: in a tall dialog that scrolls, the main button row stays visible at the bottom
+{const st=document.createElement('style');st.textContent='#modal .in>.mbt:last-child{position:sticky;bottom:-.1em;padding:.5em 0 .3em;background:linear-gradient(rgba(29,22,48,0),#1d1630 40%);z-index:2}';document.head.appendChild(st);}
 
 // walk5.js: hand-drawn 6-frame walk cycles (art/walk/<sprite key>.webp, embedded as W5).
 // Frames become SPR['<key>#0'..'#5'] at the idle sprite's on-screen size; while a hero, monster or
