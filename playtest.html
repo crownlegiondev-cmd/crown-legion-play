@@ -2663,7 +2663,7 @@ function show(s){screen=s;$('toasts').innerHTML='';document.body.classList.toggl
   document.querySelectorAll('.scr').forEach(e=>e.classList.remove('on'));$('s-'+s).classList.add('on');
   if(s!=='level'){L=null;inp.active=false;ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#07060c';ctx.fillRect(0,0,cv.width,cv.height);}
   ({title:renderTitle,pick:renderPick,map:renderMap,heroes:renderHeroes,shop:renderShop,village:renderVillage})[s]?.();
-  if(s!=='level')setMusic('menu');refreshMutes();}
+  refreshMutes();}
 const back=to=>`<div class="round tap" data-a="nav" data-v="${to||'village'}">◀</div>`;
 function claimable(){dqRefresh();return QUESTS.filter(q=>regUnlocked(q.reg)&&S.q[q.id]!=='claimed'&&questProg(q).ok).length+S.daily.list.filter(q=>!q.c&&q.p>=q.n).length;}
 
@@ -3533,6 +3533,12 @@ function lvMus(){if(!L||!L.D)return 'menu';
   if(L.state==='play'&&!L.musEnd)setMusic(lvMus());else if(L.state==='lose'&&AU.musMode!=='defeat')setMusic('defeat');};}
 {const o=finishLevel;finishLevel=function(){if(L)L.musEnd=1;return o.apply(this,arguments);};}
 {const o=show;show=function(s){o.apply(this,arguments);if(s==='level')return;setMusic(s==='title'||s==='pick'?'menu':s==='map'?'map':'village');};}
+/* smooth switches: the old theme's already-scheduled notes fade out on their own gain node instead of overlapping the new one */
+{const o=setMusic;setMusic=function(m){if(AU.musMode===m)return;const a=AU.ctx;
+  if(a&&AU.musG&&AU.master){const old=AU.musG,now=a.currentTime,g=a.createGain();
+    try{old.gain.cancelScheduledValues(now);old.gain.setValueAtTime(old.gain.value,now);old.gain.linearRampToValueAtTime(0,now+.35);setTimeout(()=>{try{old.disconnect();}catch(e){}},1500);}catch(e){}
+    g.gain.setValueAtTime(0,now);g.gain.linearRampToValueAtTime(.16,now+.5);g.connect(AU.master);AU.musG=g;}
+  o.apply(this,arguments);if(a)AU.nextT=a.currentTime+.12;};}
 
 /* ================= COMBAT STALEMATE BREAKER =================
    Nothing pathfinds: heroes and monsters walk straight at each other. On maze, canyon and river levels a camp
@@ -4470,6 +4476,111 @@ addEventListener('keydown',e=>{if(e.code!=='Enter'&&e.code!=='NumpadEnter'&&e.co
 {let saved=false;const o=update;if(typeof o==='function')update=function(){const r=o.apply(this,arguments);if(!saved&&S&&S.dragOK){saved=true;try{save();}catch(e){}}return r;};}
 // M1: in a tall dialog that scrolls, the main button row stays visible at the bottom
 {const st=document.createElement('style');st.textContent='#modal .in>.mbt:last-child{position:sticky;bottom:-.1em;padding:.5em 0 .3em;background:linear-gradient(rgba(29,22,48,0),#1d1630 40%);z-index:2}';document.head.appendChild(st);}
+
+// village7.js: the village on a phone held upright (body.m7). Layout only: the painting, labels and actions stay the same.
+// - Menu screens use the whole screen height (levels keep their 9:16 frame), so no black bars above and below.
+// - Resources on top; Story / World / Quests / Settings in a bottom bar for the thumb.
+// - Pinch to zoom (1x to 3x) and drag to pan; at 1x the whole walled village is visible.
+// - Building names always shown and kept apart; a tap opens a card with what the building does and an Enter button.
+const M7DESC={hall:'Quests, daily tasks and the treasury. Claim your rewards here.',heroes:'Your party: gear, skills and subclasses.',
+  shop:'Buy weapons, armour and potions, or sell what you no longer need.',forge:'Upgrade your gear with wood, stone and gold.',
+  kennel:'Companions who fight beside your heroes.',gate:'Leave the village and travel to your next quest on the world map.',
+  well:'The materials you have gathered on your quests.',portal:'Sealed. Its power will wake later in the campaign.'};
+let Z7={z:1,cx:null,cy:null},M7SEL=-1;
+const m7on=()=>document.body.classList.contains('m7');
+// ---- full-height menu screens in portrait ----
+{const o=resize;resize=function(){o.apply(this,arguments);const si=safeIns(),vw=innerWidth-si.l-si.r,vh=innerHeight-si.t-si.b,p=vw/vh<=.75;
+  document.body.classList.toggle('m7',p);
+  if(p&&typeof screen!=='undefined'&&screen!=='level'&&vh>parseFloat(wrap.style.height)){wrap.style.height=vh+'px';wrap.style.width=Math.min(vw,parseFloat(wrap.style.width)||vw)+'px';}
+  if(window.vcv&&screen==='village')setTimeout(placeHot,0);};}
+{const o=show;show=function(s){const prev=screen;if(s==='village'&&prev!=='village'){Z7={z:1,cx:null,cy:null};M7SEL=-1;}const r=o.apply(this,arguments);if((s==='level')!==(prev==='level')||s!==prev)resize();return r;};}
+resize();
+// ---- camera: zoom and pan in portrait ----
+{const o=v3T;v3T=function(){const T=o.apply(this,arguments);if(!T||V6M!==1)return T;const {w,h}=T,s0=Math.min(w/(V6X1-V6X0),h/V3H),s=s0*Z7.z;
+  const mx=(V6X0+V6X1)/2,my=V3H/2,hw=w/2/s,hh=h/2/s;if(Z7.cx==null){Z7.cx=mx;Z7.cy=my;}
+  Z7.cx=V6X1-V6X0>2*hw?Math.min(V6X1-hw,Math.max(V6X0+hw,Z7.cx)):mx;Z7.cy=V3H>2*hh?Math.min(V3H-hh,Math.max(hh,Z7.cy)):my;
+  v3pan.x=w/2-Z7.cx*s;v3pan.y=h/2-Z7.cy*s;return {w,h,s,ox:v3pan.x,oy:v3pan.y};};}
+// meadow above and below whatever part of the village is on screen
+v6edges=function(g,T){if(V6M!==1)return;const top=-T.oy/T.s-4,bot=(T.h-T.oy)/T.s+4;if(top>=0&&bot<=V3H)return;
+  for(const [y0,y1,d] of [[Math.min(top,0),0,-1],[V3H,Math.max(bot,V3H),1]]){if(y1-y0<1)continue;const gr=g.createLinearGradient(0,d<0?0:V3H,0,d<0?y0:y1);gr.addColorStop(0,'#2c3d2e');gr.addColorStop(.35,'#3e5a35');gr.addColorStop(1,'#456239');g.fillStyle=gr;g.fillRect(-200,y0-1,V3W+400,y1-y0+2);}
+  if(bot>V3H){const b=bot+10;g.fillStyle='#8a7350';g.beginPath();g.moveTo(722,V3H-8);g.bezierCurveTo(716,V3H+80,690,V3H+150,700,b);g.lineTo(800,b);g.bezierCurveTo(790,V3H+150,786,V3H+80,782,V3H-8);g.fill();
+    g.fillStyle='rgba(60,45,25,.25)';for(let y=V3H+10;y<bot;y+=26)g.fillRect(735+Math.sin(y*.07)*8,y,10,5);}
+  for(const d of v6deco())if(d.y>top-10&&d.y<bot+90)v5spr(g,d.k,d.x,d.y,d.s,d.f);};
+function z7set(z,ax,ay){const a=$('vArea');if(!a)return;const T=v3T();if(!T)return;z=Math.max(1,Math.min(3,z));
+  const ix=(ax-T.ox)/T.s,iy=(ay-T.oy)/T.s,s1=T.s/Z7.z*z;Z7.z=z;Z7.cx=ix-(ax-T.w/2)/s1;Z7.cy=iy-(ay-T.h/2)/s1;placeHot();}
+{const P=new Map();let g0=null,moved7=false;
+  const loc=e=>{const r=$('vArea').getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top];};
+  addEventListener('pointerdown',e=>{const a=$('vArea');if(screen!=='village'||V6M!==1||!a||!a.contains(e.target))return;P.set(e.pointerId,loc(e));moved7=false;
+    const ps=[...P.values()];if(ps.length===1){const T=v3T();g0={x:ps[0][0],y:ps[0][1],cx:Z7.cx,cy:Z7.cy,s:T?T.s:1};}
+    else if(ps.length===2){const [p,q]=ps;g0={d:Math.hypot(p[0]-q[0],p[1]-q[1])||1,z:Z7.z};}},true);
+  addEventListener('pointermove',e=>{if(!P.has(e.pointerId)||screen!=='village')return;P.set(e.pointerId,loc(e));const ps=[...P.values()];if(!g0)return;
+    if(ps.length===1&&g0.x!=null){const dx=ps[0][0]-g0.x,dy=ps[0][1]-g0.y;if(Math.abs(dx)+Math.abs(dy)>8)moved7=true;if(moved7&&Z7.z>1){Z7.cx=g0.cx-dx/g0.s;Z7.cy=g0.cy-dy/g0.s;placeHot();}}
+    else if(ps.length===2&&g0.d){const [p,q]=ps;moved7=true;z7set(g0.z*Math.hypot(p[0]-q[0],p[1]-q[1])/g0.d,(p[0]+q[0])/2,(p[1]+q[1])/2);}});
+  const up=e=>{if(!P.has(e.pointerId))return;P.delete(e.pointerId);const ps=[...P.values()];
+    if(ps.length===1){const T=v3T();g0={x:ps[0][0],y:ps[0][1],cx:Z7.cx,cy:Z7.cy,s:T?T.s:1};}else if(!ps.length)g0=null;};
+  addEventListener('pointerup',up);addEventListener('pointercancel',up);
+  addEventListener('click',e=>{const a=$('vArea');if(moved7&&a&&a.contains(e.target)){e.stopPropagation();e.preventDefault();moved7=false;}},true);
+  addEventListener('wheel',e=>{const a=$('vArea');if(screen!=='village'||V6M!==1||!a||!a.contains(e.target))return;e.preventDefault();const [x,y]=loc(e);z7set(Z7.z*Math.exp(-e.deltaY*.002),x,y);},{passive:false});
+  document.addEventListener('gesturestart',e=>{if(screen==='village')e.preventDefault();});}
+// ---- labels: kept on screen and apart from each other ----
+{const o=placeHot;placeHot=function(){o.apply(this,arguments);const va=$('vArea');if(va&&!va.n7){va.n7=1;va.addEventListener('scroll',()=>{va.scrollLeft=0;va.scrollTop=0;});}if(va){va.scrollLeft=0;va.scrollTop=0;}if(!m7on()||screen!=='village')return;const T=v3T();if(!T)return;
+  const ls=[...document.querySelectorAll('#vArea .vhot .vl')];ls.forEach(l=>{l.style.top='0px';});
+  const R=ls.map(l=>({l,r:l.getBoundingClientRect()})).filter(o=>o.r.width).sort((a,b)=>a.r.top-b.r.top),done=[];
+  for(const o of R){let dy=0;for(let k=0;k<4;k++){let hit=null;for(const p of done){if(o.r.left<p.r.right+2&&o.r.right>p.r.left-2&&o.r.top+dy<p.r.bottom+p.dy+2&&o.r.bottom+dy>p.r.top+p.dy-2){hit=p;break;}}
+      if(!hit)break;dy=hit.r.bottom+hit.dy+3-o.r.top;}
+    o.dy=dy;o.l.style.top=dy+'px';done.push(o);}
+  const ar=$('vArea').getBoundingClientRect();R.forEach(o=>{const cy=o.r.top+o.dy-ar.top;if(cy<-10||cy>ar.height-10)o.l.style.visibility='hidden';});};}
+// ---- tap a building: a card first, Enter (or a second tap) goes in ----
+function m7card(i){M7SEL=i;v3hover=i;let c=$('m7card');if(!c){c=document.createElement('div');c.id='m7card';$('s-village').appendChild(c);}
+  if(i<0){c.classList.remove('on');v3hover=-1;return;}
+  const b=VLAY[i],kOpen=regDone(0)||S.pets.length,lock=b.k==='kennel'&&!kOpen;
+  c.innerHTML=`<div class="x7 tap" data-a="m7x">✕</div><b>${b.n}</b><p>${M7DESC[b.k]||b.s}</p>${lock?'<p class="lk7">Clear Whisperwood first.</p>':''}<div class="btn gold tap" data-a="${b.a}" data-v="${b.v||''}">${b.k==='gate'?'Travel':b.k==='portal'?'Look':'Enter'}</div>`;
+  c.classList.add('on');sfx('click');}
+addEventListener('click',e=>{if(!m7on()||screen!=='village')return;const a=$('vArea');if(!a||!a.contains(e.target))return;
+  // a building's label wins over another building's tap area lying on top of it
+  const lab=document.elementsFromPoint(e.clientX,e.clientY).find(x=>x.classList&&x.classList.contains('vl')&&a.contains(x));
+  const h=(lab||e.target).closest('.vhot');
+  if(h){const i=+h.dataset.i,b=VLAY[i];e.stopPropagation();e.preventDefault();if(M7SEL===i){m7card(-1);act(b.a,b.v||'');return;}m7card(i);return;}
+  if(a&&a.contains(e.target)&&M7SEL>=0){m7card(-1);}},true);
+{const o=act;act=function(a,v){if(a==='m7x'){m7card(-1);return;}
+  if(a==='set7'){m7set();return;}
+  if(M7SEL>=0&&a!=='m7x')m7card(-1);
+  const r=o.apply(this,arguments);if(a==='mute'&&$('m7set'))m7set();return r;};}
+function m7set(){modal(`<div id="m7set"><div class="mh h">Settings</div><div class="m7rows">
+  <div class="btn b tap" data-a="fs">⛶ Full screen</div><div class="btn b tap" data-a="mute">${AU.on?'🔊 Sound on':'🔇 Sound off'}</div><div class="btn b tap" data-a="menu">☰ Main menu</div></div>
+  <div class="mbt"><div class="btn gold tap" data-a="close">Close</div></div></div>`);}
+// ---- bottom bar ----
+const M7I={story:'<path d="M3 5.5C6 4 9 4 12 6c3-2 6-2 9-.5V19c-3-1.5-6-1.5-9 .5-3-2-6-2-9-.5z"/><path d="M12 6v13.5"/>',
+  world:'<path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/>',
+  quests:'<path d="M7 3h11a2 2 0 0 1 2 2v1h-3"/><path d="M17 5v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-2h9v2a2 2 0 0 0 2 2"/><path d="M7 3a2 2 0 0 0-2 2v12M9 8h5M9 12h5"/>',
+  set:'<circle cx="12" cy="12" r="3"/><path d="M12 2.5l2 2.6 3.2-.6.9 3.1 3 1.3-1.2 3.1 1.2 3.1-3 1.3-.9 3.1-3.2-.6-2 2.6-2-2.6-3.2.6-.9-3.1-3-1.3L4.1 12 2.9 8.9l3-1.3.9-3.1 3.2.6z"/>'};
+const m7ic=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round">${M7I[k]}</svg>`;
+{const o=renderVillage;renderVillage=function(){const r=o.apply(this,arguments);const v=$('s-village'),qn=claimable();
+  const f=v.querySelector('.vfoot');if(f)f.classList.add('vfoot7');
+  v.insertAdjacentHTML('beforeend',`<div class="vnav7"><div class="tap" data-a="book">${m7ic('story')}<span>Story</span></div><div class="tap" data-a="nav" data-v="map">${m7ic('world')}<span>World</span></div>
+   <div class="tap" data-a="quests">${m7ic('quests')}<span>Quests</span>${qn?`<i class="bdg">${qn}</i>`:''}</div><div class="tap" data-a="set7">${m7ic('set')}<span>Settings</span></div></div>`);
+  return r;};}
+{const st=document.createElement('style');st.textContent=`
+.vnav7,#m7card{display:none}
+body.m7 #s-village .topbar .round{display:none}
+body.m7 #s-village .topbar{padding-top:.5em}
+body.m7 #vArea{touch-action:none}
+body.m7 .vnav7{display:flex;flex:none;justify-content:space-around;align-items:center;background:linear-gradient(#17111f,#0d0914);border-top:.1em solid #c8a060;padding:.35em 0 calc(.35em + env(safe-area-inset-bottom))}
+.vnav7>div{position:relative;display:flex;flex-direction:column;align-items:center;gap:.1em;color:#e8d6a8;font:600 .78em Georgia,serif;min-width:4.4em;padding:.15em .3em;cursor:pointer}
+.vnav7 svg{width:1.9em;height:1.9em;color:#f2c66a}
+.vnav7 .bdg{position:absolute;top:-.1em;right:.9em;background:#c0392b;color:#fff;font:700 .8em sans-serif;border-radius:1em;padding:0 .4em;font-style:normal}
+body.m7 .vfoot7{margin:0;padding:.25em .5em;font-size:.72em;background:rgba(0,0,0,.6)}
+body.m7 #vArea .vhot .vl{font-size:.8em;padding:.18em .55em;transition:top .15s}
+body.m7 #vArea .vhot .vl small{display:none}
+body.m7 #m7card{display:block;position:absolute;left:50%;bottom:6.2em;transform:translate(-50%,1em);width:min(88%,22em);background:rgba(16,11,26,.96);border:.13em solid #c8a060;border-radius:.7em;padding:.8em 1em 1em;text-align:center;opacity:0;pointer-events:none;transition:opacity .15s,transform .15s;z-index:5;box-shadow:0 .4em 1.4em rgba(0,0,0,.6)}
+body.m7 #m7card.on{opacity:1;pointer-events:auto;transform:translate(-50%,0)}
+#m7card b{display:block;font:700 1.1em Cinzel,serif;color:#f2c66a;margin-bottom:.3em}
+#m7card p{margin:0 0 .7em;color:#efe4cc;font-size:.92em;line-height:1.35}
+#m7card .lk7{color:#ff9a8a}
+#m7card .x7{position:absolute;right:.5em;top:.35em;color:#c8a060;font-size:1.1em;cursor:pointer;padding:.1em .3em}
+#m7set .m7rows{display:flex;flex-direction:column;gap:.5em;margin:.6em 0 .8em}`;document.head.appendChild(st);}
+// some phones report the new size a moment after the resize event (rotation, browser bars)
+{let t=null;const re=()=>{clearTimeout(t);t=setTimeout(resize,250);};addEventListener('orientationchange',re);if(window.visualViewport)visualViewport.addEventListener('resize',re);addEventListener('resize',re);}
 
 // walk5.js: hand-drawn 6-frame walk cycles (art/walk/<sprite key>.webp, embedded as W5).
 // Frames become SPR['<key>#0'..'#5'] at the idle sprite's on-screen size; while a hero, monster or
