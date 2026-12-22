@@ -2696,7 +2696,7 @@ function renderMap(){const C=[50,52];
   <div class="vfoot frame">${diffHTML()}</div>`;}
 function regionModal(i){const R=REGIONS[i],un=regUnlocked(i);
   modal(`<div class="ms" style="letter-spacing:.2em">REGION ${i+1} OF 9</div><div class="mh hd">${R.n}</div>
-  <div class="ms"><img src="${icon(R.spec)}" style="width:1.3em;vertical-align:middle"> Rare material: ${SPEC[R.spec].n}${R.portal?' · reached through the portal by Oakhaven':''}</div>
+  <div class="ms"><img src="${icon(R.spec)}" style="width:1.3em;vertical-align:middle"> Rare material: ${SPEC[R.spec].n}${R.portal?' · the last and most dangerous land':''}</div>
   ${un?'':`<p class="mp" style="color:#ffb0a0">Defeat the boss of ${REGIONS[i-1].n} to open this land.</p>`}
   <div class="lvl-list">${R.lv.map((D,j)=>{const ok=un&&lvUnlocked(D),st=lvStars(D),dn=S.lv[D.id]&&S.lv[D.id].done;
     return `<div class="lrow ${ok?'tap':'lock'} ${j===4?'boss':''}" ${ok?`data-a="play" data-v="${D.idx}"`:''}><span class="ln">${j===4?`<img src="${icon('skull')}">`:j+1}</span><div class="lt"><b>${D.n}</b><small>${j===4?'Boss · '+EN[R.boss].n:'Monster level '+[...new Set([monLv(D.lvMin),monLv(D.lvTop)])].join('–')}</small></div>
@@ -2828,7 +2828,7 @@ function showChapterEnd(){const D=L.D,e=$('story'),st=lvStars(D);e.style.backgro
   const lb=D.chal?['Victory','No hero lost','Fast win']:['Story','Prisoners','Treasure'];
   e.innerHTML=`<div class="chn">${D.ch.toUpperCase()} COMPLETE</div><div class="ttl hd">Victory</div><div class="rule"></div><div class="txt">${D.outro}</div>
   <div class="starsrow">${lb.map((s,k)=>`<div><img src="${icon(st[k]?'star':'star0')}">${s}</div>`).join('')}</div>
-  ${D.bossLv&&D.reg<8?`<p class="mp" style="color:#9fff8a">A new land opens: ${REGIONS[D.reg+1].n}${D.reg+1===8?' (through the portal by Oakhaven)':''}.</p>`:''}
+  ${D.bossLv&&D.reg<8?`<p class="mp" style="color:#9fff8a">A new land opens: ${REGIONS[D.reg+1].n}. Travel there from the World Gate.</p>`:''}
   ${L.ls.petOffer&&!S.pets.length?`<p class="mp" style="color:#f2c66a">The beast-keeper in Oakhaven wants to see you. A companion awaits!</p>`:''}
   <div class="mbt">${canNext&&nx.reg===D.reg?`<div class="btn gold tap" data-a="play" data-v="${nx.idx}">Next: ${nx.n}</div>`:''}<div class="btn ${canNext&&nx.reg===D.reg?'b':'gold'} tap" data-a="tovillage">Return to Oakhaven</div><div class="btn b tap" data-a="stay">Keep exploring</div></div>`;e.classList.add('on');}
 
