@@ -1020,7 +1020,7 @@ for(const k in G){const [[a,b],g]=G[k];
 const AU={ctx:null,on:false,master:null,sfxG:null,musG:null,nb:null,last:{},mus:null,musMode:null,nextT:0,step:0};
 function audioStart(){
   if(AU.ctx){if(AU.ctx.state==='suspended')AU.ctx.resume();return;}
-  try{const AC=window.AudioContext||window.webkitAudioContext;const a=AU.ctx=new AC();
+  try{const AC=window.AudioContext||window.webkitAudioContext;const a=AU.ctx=new AC((window.matchMedia&&matchMedia('(pointer:coarse)').matches)?{latencyHint:'playback'}:undefined);
     AU.master=a.createGain();AU.master.gain.value=0;
     const comp=a.createDynamicsCompressor();comp.threshold.value=-14;comp.ratio.value=4;
     AU.master.connect(comp);comp.connect(a.destination);
@@ -2601,7 +2601,7 @@ function renderTitle(){const has=(()=>{try{return !!localStorage.getItem(SAVE_KE
   <div style="position:absolute;right:.6em;top:.6em">${muteBtn()}</div>
   <div class="logo hd">CROWN<br>LEGION</div><div class="tag">Four heroes. One mist. A darkness beneath the world.</div>
   <div class="heroes">${['fighter','wizard','druid','paladin'].map(c=>`<img src="${full(c)}">`).join('')}</div>
-  <div class="bt"><div class="btn b tap fsbtn" data-a="fs">⛶ Full screen</div>${has?`<div class="btn gold tap" data-a="cont">Continue</div>`:''}<div class="btn tap" data-a="new">New Adventure</div></div>`;}
+  <div class="bt"><div class="btn b tap fsbtn" data-a="fs">⛶ Full screen</div>${has?`<div class="btn gold tap" data-a="cont">Continue</div>`:''}<div class="btn tap" data-a="new">New Adventure</div>${/Electron/.test(navigator.userAgent)?'<div class="btn tap" data-a="quit">Quit</div>':''}</div>`;}
 function renderPick(){$('s-pick').innerHTML=`<div class="ph"><div class="t h title-h">Choose your first hero</div>${muteBtn()}</div>
   <div class="mp" style="padding:0 .9em;opacity:.85">Free more heroes from cages across the world, or hire them at the tavern. You always travel with four.</div>
   <div class="cards">${CLS_ORDER.filter(c=>CLS[c].starter).map(c=>{const d=CLS[c];return `<div class="card frame tap" data-a="pickinfo" data-v="${c}"><img class="pt" src="${full(c)}"><div class="nm">${d.name}</div><div class="cl">${d.cl}</div><div class="role">${ROLE[d.role]}</div></div>`;}).join('')}</div>`;}
@@ -2634,7 +2634,7 @@ function claimable(){dqRefresh();return QUESTS.filter(q=>regUnlocked(q.reg)&&S.q
 
 /* ---------- village ---------- */
 function renderVillage(){const qn=claimable(),kOpen=regDone(0)||S.pets.length;
-  $('s-village').innerHTML=`<div class="topbar">${resPills('v',['gems'])}<span class="sp"></span><div class="round tap" data-a="fs" title="Full screen">⛶</div>${muteBtn()}</div>
+  $('s-village').innerHTML=`<div class="topbar">${resPills('v',['gems'])}<span class="sp"></span><div class="round tap" data-a="menu" title="Main menu">☰</div><div class="round tap" data-a="fs" title="Full screen">⛶</div>${muteBtn()}</div>
   <div id="vArea"><canvas id="vcv"></canvas>${VLAY.map((b,i)=>`<div class="vhot tap ${b.k==='kennel'&&!kOpen?'lock':''}" data-i="${i}" data-a="${b.a}" data-v="${b.v||''}"><div class="vl">${b.n}<small>${b.k==='kennel'&&!kOpen?'Clear Whisperwood first':b.s}</small>${b.k==='hall'&&qn?`<span class="bdg">${qn}</span>`:''}</div></div>`).join('')}</div>
   <div class="vfoot">${isPatron()?'<b style="color:#f2c66a">Patron</b> · ':''}${S.qn} quests done · Lord's gift in ${10-(S.qn%10)}</div>`;
   vcv=$('vcv');vctx=vcv.getContext('2d');vcv.width=0;setTimeout(placeHot,0);}
@@ -2798,6 +2798,8 @@ function act(a,v){sfx('click');
   switch(a){
     case 'close':if(modalCtx&&modalCtx.noclose)return;closeModal();break;
     case 'fs':toggleFS();break;
+    case 'menu':if(S)save();show('title');break;
+    case 'quit':if(S)save();window.close();break;
     case 'mute':if(!AU.ctx){audioStart();setAudio(true);}else setAudio(!AU.on);refreshMutes();break;
     case 'new':if((()=>{try{return localStorage.getItem(SAVE_KEY)}catch(e){}})())modal(`<div class="mh h">Start a new adventure?</div><p class="mp">Your current save will be erased.</p><div class="mbt"><div class="btn tap" data-a="newok">Yes, start over</div><div class="btn b tap" data-a="close">Cancel</div></div>`);else show('pick');break;
     case 'newok':closeModal();S=null;try{localStorage.removeItem(SAVE_KEY);}catch(e){}show('pick');break;
@@ -3475,7 +3477,7 @@ function drumHit(c,t,v){switch(c){
 AU.intense=0;AU.int=0;
 function musTick(){const a=AU.ctx;if(!a||!AU.on||!AU.musMode)return;const M=MUS2[AU.musMode]||MUS2.menu,sc=SC[M.sc],sp=60/M.bpm/2;
   if(AU.nextT<a.currentTime)AU.nextT=a.currentTime+.05;
-  while(AU.nextT<a.currentTime+.35){const st=AU.step,bar=Math.floor(st/8),i=st%8,t=AU.nextT-a.currentTime;
+  while(AU.nextT<a.currentTime+.9){const st=AU.step,bar=Math.floor(st/8),i=st%8,t=AU.nextT-a.currentTime;
     AU.int+=((M.boss?1:AU.intense)-AU.int)*.15;const I=AU.int,hot=I>.5;
     const cd=M.prog[bar%M.prog.length],ch=[0,2,4].map(k=>degSemi(sc,cd+k)),R=M.root;
     /* pad + drone */
