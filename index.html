@@ -1557,7 +1557,7 @@ function update(dt){
   const cmd=L.cmdT>0;
   collide(Ld,18);
   for(const c of L.camps){if(c.aggro||c.cleared)continue;const al=c.mons.filter(m=>!m.dead);if(!al.length)continue;
-    const cx=al.reduce((s,m)=>s+m.hx,0)/al.length,cy=al.reduce((s,m)=>s+m.hy,0)/al.length;if(Math.hypot(Ld.x-cx,Ld.y-cy)<c.r)aggroCamp(al[0]);}
+    const cx=al.reduce((s,m)=>s+m.hx,0)/al.length,cy=al.reduce((s,m)=>s+m.hy,0)/al.length;if(Math.hypot(Ld.x-cx,Ld.y-cy)<c.r&&campNear18(c,al[0]))aggroCamp(al[0]);}
   const inC=L.mons.some(m=>!m.dead&&m.aggro);L.inCombat=inC;
   if(L.wasCombat&&!inC){L.heroes.forEach(h=>{h.used={};if(h.bear>0)endBear(h);});L.mark=null;}
   L.wasCombat=inC;
@@ -1566,7 +1566,7 @@ function update(dt){
      comes within the ranged heroes' reach and fall back to them when it leaves or when the player drags. */
   const isMelee=h=>h.d.melee||h.bear>0,rgd=HS.filter(h=>!isMelee(h)),anc=rgd.length?{x:rgd.reduce((s,h)=>s+h.x,0)/rgd.length,y:rgd.reduce((s,h)=>s+h.y,0)/rgd.length}:Ld,leash=rgd.length?Math.max(...rgd.map(h=>h.range)):260;
   L.leash={x:anc.x,y:anc.y,r:leash};
-  const meleeTgt=h=>{let b=null,bd=1e9;for(const m of L.mons){if(m.dead||m.hide||!m.aggro)continue;const d=dist(h,m)-m.rad;if(d<bd&&(dist(anc,m)-m.rad<=leash||d<=h.range+6)){bd=d;b=m;}}return b;};
+  const meleeTgt=h=>{let b=null,bd=1e9;for(const m of L.mons){if(m.dead||m.hide||!m.aggro)continue;const d=dist(h,m)-m.rad;if(d<bd&&(d<=h.range+6||(dist(anc,m)-m.rad<=leash&&reach18(h,m)))){bd=d;b=m;}}return b;};
   if(inC&&!cmd&&L.state==='play'&&!L.mons.some(m=>!m.dead&&!m.hide&&m.aggro&&(dist(anc,m)-m.rad<=leash||HS.some(h=>dist(h,m)-m.rad<=h.range+6)))){L.noTgt=(L.noTgt||0)+dt;if(L.noTgt>2.5)msg('reach','The enemy is out of reach. Drag to move closer.',9);}else L.noTgt=0;
   for(const h of L.heroes){
     h.atk=Math.max(0,h.atk-dt*5);h.flash=Math.max(0,h.flash-dt);
@@ -1675,12 +1675,11 @@ function updateMons(dt){
     if(L.pet&&!L.pet.dead){const d=dist(L.pet,m)-(L.pet.k==='bear'?60:0);if(d<td){td=d;tgt=L.pet;}}
     if(m.tauntT>0){m.tauntT-=dt;if(m.taunt&&!m.taunt.dead)tgt=m.taunt;}
     if(m.hide){if(m.e.ai)bossAI(m,tgt||L.heroes[0],dt);continue;}
-    if(!tgt)continue;m.tgt=tgt;const realD=dist(tgt,m);
-    if(!m.boss&&Math.hypot(m.x-m.hx,m.y-m.hy)>750&&realD>350&&!m.wave){m.aggro=false;m.x=m.hx;m.y=m.hy;m.hp=m.maxHp;if(m.camp)m.camp.aggro=false;continue;}
+    tgt=pick18(m,tgt);if(!tgt)continue;m.tgt=tgt;const realD=dist(tgt,m);
+    if(!m.boss&&Math.hypot(m.x-m.hx,m.y-m.hy)>750&&realD>350&&!m.wave){home18(m);if(m.camp)m.camp.aggro=false;continue;}
     m.face=tgt.x<m.x?-1:1;
     const spd=m.spd*(m.slow>0?.6:1)*dt,reach=m.range+m.rad+10;
-    if(m.e.ranged){if(realD>m.range){m.x+=(tgt.x-m.x)/realD*spd;m.y+=(tgt.y-m.y)/realD*spd;}else if(realD<m.range*.45){m.x-=(tgt.x-m.x)/realD*spd*.6;m.y-=(tgt.y-m.y)/realD*spd*.6;}}
-    else if(realD>reach){m.x+=(tgt.x-m.x)/realD*spd;m.y+=(tgt.y-m.y)/realD*spd;}
+    moveMon18(m,tgt,realD,spd,reach,dt);
     m.t-=dt*(m.slow>0?.7:1);
     if(m.t<=0){const rk=m.e.ranged;
       if(rk&&realD<=m.range+20){m.t=m.cd;m.atk=1;const kind=rk==='fire'?'efire':rk==='rock'?'rock':rk==='shadowbolt'?'shadowbolt':rk==='web'?'web':'earrow';L.eproj.push({x:m.x,y:m.y-m.e.h*.6,tgt,lx:tgt.x,ly:tgt.y,spd:rk==='fire'||rk==='shadowbolt'||rk==='web'?380:520,kind,by:m,dmg:m.dmg,web:rk==='web'?1:0,t:rk==='fire'?'fire':rk==='shadowbolt'?'shadow':m.e.hit||null});}
@@ -3000,7 +2999,7 @@ function updateHud(force){if(!L)return;hudLayout();
   if(sig!==barSig||force){barSig=sig;$('bar').innerHTML=L.heroes.map((h,i)=>{/* only usable abilities take room here; the slot that opens at level 4 is shown on the hero's page */
     const ab=h.abil.map((a,s)=>a&&[a,s]).filter(Boolean);return `<div class="hc" id="hc${i}">
       <div class="abs n${Math.min(4,ab.length)}">${ab.map(([a,s])=>`<div class="ab ${s>=2?'x':''}" data-ab="${i}|${s}"><img src="${icon('ab_'+a.ab)}"><div class="cd"></div><span class="kk">${ABLBL[s][i]}</span></div>`).join('')}</div>
-      <div class="plate frame"><div class="top">${portHTML(h.c)}<div class="nm h">${(h.d.name||h.d.cl).split(' ')[0]}<br><span style="color:#f2c66a">Lv ${h.rec.lvl}</span> ${roleTag(h.role,1)}</div></div><div class="hp"><div></div></div>
+      <div class="plate frame tap" data-a="status" data-v="${i}"><div class="top">${portHTML(h.c)}<div class="nm h">${(h.d.name||h.d.cl).split(' ')[0]}<br><span style="color:#f2c66a">Lv ${h.rec.lvl}</span> ${roleTag(h.role,1)}</div></div><div class="hp"><div></div></div>
       <div class="bf tap" data-a="status" data-v="${i}"></div></div></div>`;}).join('');}
   L.heroes.forEach((h,i)=>{const c=$('hc'+i);if(!c)return;c.classList.toggle('dead',h.dead);c.querySelector('.hp div').style.width=(h.dead?0:h.hp/h.maxHp*100)+'%';
     const bk=Object.keys(BUFN).filter(k=>h.b[k]>0),pas=(h.bonus.atk||h.bonus.hp||h.bonus.arm||h.bonus.crit||h.bonus.spd)?1:0;
@@ -3775,7 +3774,7 @@ function lvMus(){if(!L||!L.D)return 'menu';
    for(const m of L.mons){if(m.dead||!m.aggro||m.hide)continue;   // bosses too: hit through a rockslide they would keep the party in combat forever
      if(m.wave){/* wave monsters have nowhere to go home to: bring them round to the defenders */
        const a=R()*6.28;m.x=L.leader.x+Math.cos(a)*200;m.y=L.leader.y+Math.sin(a)*200;collide(m,Math.min(m.rad,26));moved++;continue;}
-     m.aggro=false;m.x=m.hx;m.y=m.hy;m.hp=m.maxHp;m.tgt=null;if(m.camp){m.camp.aggro=true;m.camp.calm=L.t+15;}moved++;}
+     home18(m);if(m.camp){m.camp.aggro=true;m.camp.calm=L.t+15;}moved++;}
    for(const h of L.heroes){if(h.dead||dist(h,L.leader)<260)continue;h.x=L.leader.x+h.slot[0];h.y=L.leader.y+h.slot[1];burst(h.x,h.y-20,'#fff',8,100,4);moved++;}
    if(L.pet&&!L.pet.dead&&dist(L.pet,L.leader)>260){L.pet.x=L.leader.x-40;L.pet.y=L.leader.y+40;}
    if(moved)msg('stale','The fight breaks off. Your party regroups.',20);};}
@@ -4184,36 +4183,62 @@ function roleGate(){const m=missingRoles();const row=role=>{const l=Object.keys(
 
 /* ================= GUIDE and BESTIARY (title screen, pause menu) ================= */
 /* --- guide --- */
+/* one row of the guide: symbol, name, one short sentence. The symbols (gl19, ty19 ...) come from sheet19.js */
+const gr19=(ic,t,x)=>`<div class="gr19">${ic}<div><b>${t}</b><p>${x}</p></div></div>`;
 const GUIDE={
- start:['Start',()=>`<p class="mp"><b>Drag</b> anywhere to move the party. Your heroes attack on their own; <b>you</b> decide where they stand and when they use their abilities.</p>
-  <ul class="gl"><li><b>Ranged heroes hold their place</b> and shoot whatever comes into reach. They only move when you drag.</li><li><b>Melee heroes</b> fight what comes near and fall back to the ranged heroes when it leaves or when you drag.</li>
-  <li><b>Red and glowing areas</b> on the ground are about to be hit. Drag the party out of them.</li><li><b>Ability buttons</b> sit above each hero's name plate. Use them when they glow; a number shows the seconds left.</li><li>The <b>campfire</b> at the start of a level heals the living. <b>A fallen hero stays down</b> until you revive them in Oakhaven.</li></ul>
-  <p class="mp">From the second level on every party needs a <b style="color:${RC_.tank}">tank</b> and a <b style="color:${RC_.healer}">healer</b>.</p>`],
- roles:['Roles',()=>`${['tank','healer','damage'].map(r=>`<div class="gx">${roleTag(r)}<p>${ROLED[r]}</p></div>`).join('')}<p class="mp">Up to level 2 the class gives the role. At level 3 you choose a subclass, and it decides. You can change it any time in the village.</p>
+ start:['Start',()=>[
+  gr19(gl19('leap','#8dff9a'),'Move','Drag anywhere. The whole party follows.'),
+  gr19(gl19('sword','#ff9a5a'),'Fight','Heroes attack on their own. Ranged heroes stand still, melee heroes fight what comes near.'),
+  gr19(gl19('bolt','#ffd45a'),'Abilities','Tap the big buttons above a hero. The number shows the seconds left.'),
+  gr19(gl19('burst','#ff6a5a'),'Red ground','A blow is about to land there. Drag the party out.'),
+  gr19(gl19('flame','#ffb04a'),'Campfire','Heals the living at the start of a level.'),
+  gr19(gl19('skull','#c4c0d0'),'Fallen heroes','They stay down until you revive them in Oakhaven.'),
+  gr19(gl19('shield',RC_.tank),'Tank and healer','From the second level on every party needs one of each.'),
+  gr19(gl19('hood','#c79bff'),'Your party in battle','Tap a hero\'s plate to see health, abilities and effects. Tap again to open the hero\'s page.'),
+  gr19(gl19('lock','#c4c0d0'),'Rivers and walls','Enemies walk around trees and over bridges. If no way leads to you, they pull back and go home.')].join('')],
+ sym:['Symbols',()=>`<div class="sec">Numbers of a hero</div>${ST19.map(([k,n,d])=>gr19(st19(k),n,d)).join('')}
+  <div class="sec">Bonuses</div>${[['ls','Life steal','Heals the hero by a share of the damage dealt.'],['splash','Splash','Part of the damage also hits enemies nearby.'],['crits','Crit damage','Critical hits hurt even more.'],['dodge','Dodge','Chance to avoid a hit completely.'],['cdr','Faster abilities','Shorter wait between two uses.'],['boss','Vs bosses','More damage to bosses and elites.'],['exec','Vs wounded','More damage to enemies below 35% health.'],['regen','Health per second','Heals a little all the time in battle.'],['petp','Companion','Your companion is stronger.']].map(([k,n,d])=>gr19(mo19(k),n,d)).join('')}
+  <div class="sec">Damage types</div><p class="mp">A shield percentage on a hero means that much less damage of the type.</p><div class="g4">${RESK.map(k=>`<div class="rs19">${ty19(k)}<span>${DT[k].n}</span></div>`).join('')}</div>`],
+ roles:['Roles',()=>`${['tank','healer','damage'].map(r=>gr19(gl19(ROL19[r][0],RC_[r]),`<span style="color:${RC_[r]}">${RN[r]}</span>`,{tank:'Stands in front and draws the enemies. +2 armor, +20% health, 15% less damage dealt.',healer:'Heals whoever is hurt the most. Attacks when nobody is in danger.',damage:'Brings enemies down. Keep them behind the tank.'}[r])).join('')}
+  <p class="mp">At level 3 you choose a subclass, and it decides the role. You can change it for free in the village.</p>
   <div class="gt">${CLS_ORDER.map(c=>`<div><b>${CLS[c].cl}</b><span>${SUB[c].map(s=>`${s.n} ${roleTag(subRole(s.id),1)}`).join('<br>')}</span></div>`).join('')}</div>`],
- fight:['Combat',()=>`<div class="gd">${[['Attack roll','Every hit is a roll of a 20-sided die plus the attacker\'s "to hit" bonus. If it reaches the target\'s Armor Class, it hits. A 1 always misses, a 20 always hits.'],
-  ['Armor Class (AC)','How hard someone is to hit. One point means 5 in 100 blows more are blocked.'],['Damage','1d8+4 means: roll an 8-sided die and add 4. Attack % raises the result.'],['Critical hit','A lucky strike for double damage. The base chance is 5%.'],
-  ['Saving throw','Spells and marked areas do not roll to hit. The target rolls against the caster\'s Save DC with one attribute, and takes half damage if it succeeds.'],['Healing','Healers mend the ally with the lowest share of health. Medicine and the healer subclasses make it stronger.'],
-  ['Hit Dice','Once per fight a hero below 40% health recovers at least 25% of it. Constitution makes it more.'],['Resistance','20% fire resistance means 20% less fire damage. Weakness works the other way round.'],['Speed','Attacks per second. Haste raises it for a short time.'],['Cooldown','The seconds until an ability can be used again.']].map(([a,b])=>`<div><b>${a}</b><p>${b}</p></div>`).join('')}</div>
-  <div class="sec">Damage types and the attribute that saves against them</div><div class="gt two">${RESK.map(k=>`<div><b style="color:${DT[k].c}">${DT[k].n}</b><span>${ATTRL[SAVE_OF[k]]}</span></div>`).join('')}</div>`],
- attr:['Attributes',()=>`<p class="mp">What counts in battle is the <b>modifier</b>: 10 gives +0, and every 2 points above it give +1. So 14 is +2 and 16 is +3. An odd number brings nothing until the next point.</p>
-  <div class="gd">${ATTRS.map(k=>`<div><b>${ATTRL[k]} (${ATTRN[k]})</b><p>${ATTRD[k].replace(/^[^:]+: /,'')}</p><small>Key attribute of: ${CLS_ORDER.filter(c=>CATTR[c][0]===k).map(c=>CLS[c].cl).join(', ')||'nobody, but everyone needs it'}</small></div>`).join('')}</div>
-  <p class="mp">The <b>key attribute</b> of a class adds to its attack roll, its damage and its Save DC.</p>`],
- skill:['Skills',()=>`<p class="mp">Every level brings one skill point. A skill has 5 ranks. Its attribute's modifier is added too, but never more than the rank. "Party's best" means only the highest value in the party counts, so one hero is enough.</p>
-  <div class="gd">${Object.values(SKILLS).map(s=>`<div><b>${s.n}</b> <small>${ATTRL[s.a]}</small><p>${s.t(s.v).replace(/^./,x=>x.toUpperCase())} per point.</p></div>`).join('')}</div>`],
- grow:['Growth',()=>`<div class="gd">${[['Levels','Kills, objectives, finished levels and quests give experience. Level 20 comes at the end of the campaign.'],['Attribute points','2 points at levels 4, 8, 12, 16 and 19. No attribute goes above 20.'],['Subclass','Chosen at level 3. Brings a spell at level 6 and bonuses at 3, 9, 12, 15 and 18.'],
-  ['Gear','Buy weapons, armor and trinkets from the Merchant, and relics that give an ability.'],['Forge','Every forge level adds a small permanent bonus. It counts for every copy of the item.'],['Heroes at home','Only heroes who travel with the party gain experience. Quest experience goes to those who did the quest. Take a hero along to train them; finished levels can be replayed.'],['Difficulty','Every land has five tiers. A full run opens the next one there. See Runs.']].map(([a,b])=>`<div><b>${a}</b><p>${b}</p></div>`).join('')}</div>`],
- run:['Runs',()=>`<p class="mp">A <b>run</b> is the five stages of a land in one go. Going back to Oakhaven or to the map ends it.</p><div class="gd">${[['Legendary items','Each land\'s boss guards one. It can only drop at the end of a run that started at stage I. The chance is small, and certain on the '+RUN15.pity+'th full run.'],['One of a kind','There is one copy of every epic (purple) and legendary (orange) item. Common and blue items can be bought again and again.'],
-  ['Fallen heroes','They stay down for the rest of the run. The temple in Oakhaven revives them for '+RUN15.revive+' gold, and for twice as much after every further fall of the same hero, up to '+RUN15.reviveMax+'. Every region boss a hero survives brings the price one step down.'],['Tiers','A full run opens the next of five tiers in that land: more and stronger enemies, up to 10 waves at the watchtower, and from tier II a rule of its own. The boss raises a legendary item you own to the rank of the tier.'],
-  ['Tier I',TIERNEED[0]+'. Finished lands keep up with your level.'],...[1,2,3,4].map(t=>['Tier '+ROM15[t],TIERNEED[t]+'.'])].map(([a,b])=>`<div><b>${a}</b><p>${b}</p></div>`).join('')}</div>
-  <div class="sec">What each land does from tier II</div><div class="gd">${REGIONS.map(r=>{const Z=LAND15[r.id];return `<div><b>${r.n}: ${Z.n}</b><p>${Z.d(1).replace(/^./,x=>x)} It grows with every tier. Resists ${DT[Z.ward].n}, weak to ${DT[Z.weak].n}.</p></div>`;}).join('')}</div>`],
- combo:['Combos',()=>`<p class="mp">Every ability <b>marks</b> the enemies it hits for ${CMB.mark} seconds (a small diamond shows it). When <b>another hero's</b> ability hits a marked enemy, the mark goes off for <b>+20% damage</b>. Taunts and shields mark the enemies around the tank.</p><p class="mp">Healing and blessing abilities <b>empower</b> the other heroes: their next ability within ${CMB.emp} seconds deals 20% more. After <b>War Cry</b>, <b>Vanish</b> or <b>Haste</b> the hero's own next blow is a strike of 160% that also sets off marks.</p>
-  <div class="sec">Named combos</div><div class="gt two">${Object.entries(CMBN).map(([k,v])=>{const [a,b]=k.split('+');return `<div><b>${v[0]}</b><span><b style="color:${DT[a].c}">${DT[a].n}</b> + ${b?`<b style="color:${DT[b].c}">${DT[b].n}</b>`:'any other'}<br>${v[1]}</span></div>`;}).join('')}</div><p class="mp">Same type twice still makes a plain combo. Fireball, Meteor and Chain Lightning hit a lone enemy 50% harder.</p>`],
- tips:['Tips',()=>`<ul class="gl">${['Not sure how to spend points? <b>Auto</b> on the hero screen picks a sound build for the role, and <b>Reset points</b> is free.','On tanks, raise Constitution and Dexterity. On healers, the key attribute and Medicine. On damage heroes, the key attribute first.','An attribute at an odd number is worth one more point: that is where the modifier rises.',
-  'Before a boss, open the <b>Bestiary</b>. A fire hero against a fire boss is a wasted place.','Undead hate holy damage. Beasts give less trouble to heroes with Animal Handling.','Keep an ability for the boss\'s rage: most of them get faster below 35% health.','Kill healing and summoned helpers first when the text on the boss tells you so.',
-  'If the enemy stays out of reach, drag closer. Your heroes will not run ahead of you.','Two damage heroes of different types are safer than two of the same.','Stuck? Replay a finished level for experience and gold, then forge the weapon of your strongest hero.','A hero about to die is worth an ability. Reviving costs more every time.'].map(x=>`<li>${x}</li>`).join('')}</ul>`]};
+ fight:['Combat',()=>[
+  gr19(gl19('aim','#ffd45a'),'To hit','A 20-sided die + <b>aim</b> must reach the target\'s <b>armor</b>. A 20 always hits, a 1 always misses.'),
+  gr19(st19('arm'),'Armor','One point more: 5 in 100 blows less get through.'),
+  gr19(st19('atk'),'Damage','6–13 means: every hit deals something between 6 and 13.'),
+  gr19(st19('crit'),'Crit','Double damage. Everyone has at least 5%.'),
+  gr19(gl19('star4','#ff9aff'),'Spells and marked ground','They do not roll to hit. The target may save itself with an attribute and then takes half.'),
+  gr19(gl19('plus','#7dff8a'),'Second breath','Once per fight a hero below 40% health gets at least 25% back.'),
+  gr19(gl19('glass','#7cc0ff'),'Cooldown','The seconds until an ability is ready again.')].join('')+
+  `<div class="sec">What saves against what</div><div class="g4">${RESK.map(k=>`<div class="rs19">${ty19(k)}<span>${DT[k].n}</span>${at19(SAVE_OF[k])}<span>${ATTRL[SAVE_OF[k]]}</span></div>`).join('')}</div>`],
+ attr:['Attributes',()=>`<p class="mp">Every <b>2 points</b> above 10 give <b>+1</b>. So 14 is +2 and 16 is +3. The golden one on the hero\'s page is the most important for the class.</p>
+  ${ATTRS.map(k=>gr19(at19(k),ATTRL[k],{str:'Damage and aim of warriors.',dex:'+1 armor, +1% crit and +1% speed per point of bonus. Heavy armor limits the armor part.',con:'More health at every level, and a stronger second breath.',int:'Abilities are ready 1% sooner per point of bonus.',wis:'1% resistance to all magic per point of bonus.',cha:'0.5% more damage for the whole party per point of bonus.'}[k]+` <small>Most important for: ${CLS_ORDER.filter(c=>CATTR[c][0]===k).map(c=>CLS[c].cl).join(', ')||'nobody, but everyone needs it'}</small>`)).join('')}`],
+ skill:['Skills',()=>`<p class="mp">One point per level, up to rank 5. The attribute of the skill helps too. <b style="color:#7cc0ff">Party</b>: only the best hero counts, so one is enough.</p>
+  ${Object.keys(SKILLS).map(k=>gr19(sk19(k),SKILLS[k].n,`${SK19[k][1].replace(/^./,x=>x.toUpperCase())}${SK19[k][2]?' <i style="color:#7cc0ff;font-style:normal">party</i>':''} <small>${ATTRL[SKILLS[k].a]}</small>`)).join('')}`],
+ grow:['Growth',()=>[
+  gr19(img19('star'),'Levels','Kills, objectives and quests give experience. Level 20 comes at the end of the campaign.'),
+  gr19(gl19('up','#7dff8a'),'Attribute points','2 points at levels 4, 8, 12, 16 and 19. The limit is 20.'),
+  gr19(gl19('crown','#ffd45a'),'Subclass','Chosen at level 3. Gives a spell at level 6 and bonuses at 3, 9, 12, 15 and 18.'),
+  gr19(img19('w3'),'Gear','Five places: weapon, armor, trinket and two abilities. <b>Take everything off</b> on the Gear tab empties one hero; the button under the inventory empties all.'),
+  gr19(img19('anvil'),'Forge','A small lasting bonus for every copy of the item.'),
+  gr19(img19('hero'),'Heroes at home','Only heroes who travel gain experience.'),
+  gr19(gl19('skull','#ffb04a'),'Tiers','Every land has five. A full run opens the next one. See Runs.')].join('')],
+ run:['Runs',()=>`<p class="mp">A <b>run</b> is the five stages of a land in one go. Going to Oakhaven or to the map ends it.</p>${[
+  [img19('lw1'),'Legendary items','Each land\'s boss guards one. It drops only at the end of a full run. The chance is small, but certain on the '+RUN15.pity+'th run.'],
+  [gl19('star4','#d09aff'),'One of a kind','There is one copy of every epic (purple) and legendary (orange) item. Common and blue ones can be bought again.'],
+  [gl19('skull','#ff8a7a'),'Fallen heroes','Reviving costs '+RUN15.revive+' gold in Oakhaven, and twice as much after every further fall, up to '+RUN15.reviveMax+'. Surviving a region boss lowers the price.'],
+  [gl19('up','#ffd45a'),'Tiers','A full run opens the next of five tiers there: stronger enemies, more waves, and from tier II a rule of the land. The boss raises the rank of a legendary item you own.']].map(x=>gr19(...x)).join('')}
+  <div class="sec">What you need</div><div class="gt">${[0,1,2,3,4].map(t=>`<div><b>Tier ${ROM15[t]}</b><span>${TIERNEED[t]}${t?'':'. Finished lands keep up with your level'}</span></div>`).join('')}</div>
+  <div class="sec">Rules of the lands from tier II</div>${REGIONS.map(r=>{const Z=LAND15[r.id];return gr19(ty19(Z.ward),`${r.n}: ${Z.n}`,`${Z.d(1)} <span class="cs19"><span class="ch19 bad">${ty19(Z.ward)}resists</span><span class="ch19 good">${ty19(Z.weak)}weak</span></span>`);}).join('')}`],
+ combo:['Combos',()=>`${[[gl19('aim','#7cc0ff'),'1. Mark','Every ability marks the enemies it hits for '+CMB.mark+' seconds. A small diamond shows it.'],[gl19('burst','#ffd45a'),'2. Set it off','Another hero\'s ability on a marked enemy deals <b>20% more</b>.'],
+  [gl19('plus','#7dff8a'),'Healing and blessings','The next ability of the other heroes within '+CMB.emp+' seconds deals 20% more.'],[gl19('axe','#ff9a5a'),'War Cry, Vanish, Haste','The hero\'s own next blow deals 160% and also sets off marks.'],[gl19('shield',RC_.tank),'Tanks','Taunts and shields mark the enemies around them.']].map(x=>gr19(...x)).join('')}
+  <div class="sec">Named combos</div>${Object.entries(CMBN).map(([k,v])=>{const [a,b]=k.split('+');return `<div class="gr19 co19"><span class="tw19">${ty19(a)}${b?ty19(b):gl19('up','#c4c0d0')}</span><div><b>${v[0]}</b><small>${DT[a].n} + ${b?DT[b].n:'any other'}</small><p>${v[1]}</p></div></div>`;}).join('')}
+  <p class="mp">Order does not matter. The same type twice makes a plain combo. Fireball, Meteor and Chain Lightning hit a lone enemy 50% harder.</p>`],
+ tips:['Tips',()=>[[gl19('up','#7dff8a'),'Points','<b>Auto</b> picks a sound build. <b>Reset points</b> is free in the village.'],[gl19('shield',RC_.tank),'Tank','Constitution and Dexterity first.'],[gl19('plus',RC_.healer),'Healer','The golden attribute and Medicine.'],[gl19('sword',RC_.damage),'Damage','The golden attribute first.'],
+  [gl19('book','#7cc0ff'),'Before a boss','Open the <b>Bestiary</b>. A fire hero against a fire boss is a wasted place.'],[gl19('skull','#ffb04a'),'Boss below 35% health','Most of them get faster. Keep an ability ready.'],[gl19('sun','#ffe27a'),'Undead','They hate holy damage.'],
+  [gl19('leap','#8dff9a'),'Out of reach?','Drag closer. Heroes do not run ahead of you.'],[img19('anvil'),'Stuck?','Replay a finished level for gold and forge the weapon of your best hero.'],[gl19('heart','#ff7a8a'),'Hero in danger','Use an ability. Reviving costs more every time.']].map(x=>gr19(...x)).join('')]};
 let guideTab='start';
-function guideModal(){modal(`<div class="mh hd">Adventurer's Guide</div><div class="tabs gtabs">${Object.keys(GUIDE).map(k=>`<div class="tab tap ${k===guideTab?'on':''}" data-a="guidetab" data-v="${k}">${GUIDE[k][0]}</div>`).join('')}</div><div class="gbody">${GUIDE[guideTab][1]()}</div>`);const m=$('modal').querySelector('.in');if(m)m.scrollTop=0;}
+function guideModal(){page19(`<div class="mh hd">Adventurer's Guide</div><div class="tabs gtabs">${Object.keys(GUIDE).map(k=>`<div class="tab tap ${k===guideTab?'on':''}" data-a="guidetab" data-v="${k}">${GUIDE[k][0]}</div>`).join('')}</div><div class="bd19 gbody">${GUIDE[guideTab][1]()}</div>`,'b19');}
 
 /* --- bestiary: every monster of the campaign, in the order the player meets it --- */
 const BEST=(()=>{const o={},put=(k,lv,reg)=>{if(EN[k]&&!o[k])o[k]={k,lv,reg};};
@@ -4258,7 +4283,7 @@ function monsterModal(k){const e=EN[k],b=BEST.find(x=>x.k===k),reg=REGIONS[b.reg
  <div class="mbt"><div class="btn b tap" data-a="codex">Back to the Bestiary</div></div>`);const m=$('modal').querySelector('.in');if(m)m.scrollTop=0;}
 {const o=killMon;killMon=function(m){const n=S.kills[m.k]||0,r=o.apply(this,arguments);if(!n&&BEST.some(b=>b.k===m.k))msg('codex'+m.k,`New in the Bestiary: ${m.e.n}`,1e9);return r;};}
 {const o=act;act=function(a,v){if(a==='guide'){sfx('click');guideModal();return;}if(a==='guidetab'){sfx('click');guideTab=v;guideModal();return;}if(a==='codex'){sfx('click');codexModal();return;}if(a==='monster'){sfx('click');if(KNOWN(v))monsterModal(v);return;}return o.apply(this,arguments);};}
-{const st=document.createElement('style');st.textContent=`.gtabs{flex-wrap:wrap;gap:.25em;margin:.4em 0 .6em}.gtabs .tab{flex:1 0 auto;padding:.4em .6em}.gl{margin:.4em 0;padding-left:1.2em;text-align:left;font-size:.92em;line-height:1.45}.gl li{margin:.35em 0}
+{const st=document.createElement('style');st.textContent=`.gtabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));flex:none;gap:.2em;margin:.3em 0 .3em}.gtabs .tab{padding:.45em 0;font-size:.78em;text-align:center;letter-spacing:0}.gr19{display:flex;align-items:center;gap:.65em;text-align:left;padding:.45em .55em;margin:0 0 .35em;border-radius:.45em;background:linear-gradient(90deg,rgba(92,60,160,.42),rgba(20,12,42,.4));border:.07em solid rgba(216,164,65,.28)}.gr19>.gl19{width:2.7em;height:2.7em}.gr19>div{flex:1;min-width:0}.gr19 b{font-family:Cinzel,serif;color:#f2c66a}.gr19 p{margin:.05em 0 0;font-size:.98em;line-height:1.32}.gr19 p b{font-family:inherit}.co19 .tw19{display:flex;flex:none}.co19 .tw19 .gl19{width:2.3em;height:2.3em}.co19 .tw19 .gl19+.gl19{margin-left:-.35em}.gr19 .cs19{margin-top:.25em}.gr19 small{display:block;color:#cbbfe6;font-size:.88em}.gbody .g4 .rs19 .gl19+span+.gl19{margin-top:.35em}.gl{margin:.4em 0;padding-left:1.2em;text-align:left;font-size:.92em;line-height:1.45}.gl li{margin:.35em 0}
 .gd{display:grid;gap:.4em;margin:.5em 0;text-align:left}.gd>div,.gx{background:rgba(255,255,255,.05);border-radius:.4em;padding:.45em .6em}.gd b{color:#f2c66a}.gd p,.gx p{margin:.15em 0 0;font-size:.9em;line-height:1.4}.gd small{opacity:.8}.gx{margin:.4em 0;text-align:left}
 .gt{display:grid;gap:.25em;margin:.5em 0}.gt>div{display:flex;justify-content:space-between;gap:.6em;align-items:center;background:rgba(255,255,255,.05);border-radius:.4em;padding:.4em .6em;font-size:.9em}.gt span{text-align:right;line-height:1.55}.gt.two{grid-template-columns:1fr 1fr}
 .bgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.4em;padding:.2em 0 .4em}.bc{display:flex;flex-direction:column;align-items:center;padding:.35em .2em;gap:.2em;text-align:center}.bc img{width:100%;height:3.6em;object-fit:contain}.bc small{font-size:.66em;line-height:1.15;min-height:2.3em}.bc.lock img{filter:brightness(0) opacity(.55)}.bc.boss{border-color:#c8323c}`;document.head.appendChild(st);}
@@ -6471,6 +6496,172 @@ for(const k of Object.keys(AB)){const o=AB[k],ty=ABDT[k]||'phys';AB[k]=function(
 const SUBM={'fighter:guardian':0.88,'paladin:aegis':1.18,'barbarian:totem':1.04,'monk:palm':0.97,'druid:moon':0.97,'cleric:life':1.22,'druid:land':0.73,'bard:warchant':1.19,'wizard:chrono':0.91,'fighter:champion':0.9,'wizard:evoker':0.77,'bard:lore':1.3,'paladin:vengeance':0.83,'cleric:tempest':0.98,'monk:shade':0.93,'barbarian:berserker':1.18,'ranger:hunter':0.75,'ranger:beast':0.95,'rogue:assassin':0.93,'rogue:trickster':1.05,'sorcerer:draconic':1.05,'sorcerer:storm':1.12,'warlock:fiend':1.35,'warlock:hex':1.15};
 {const o=calcStats;calcStats=function(c,rec){const r=o.apply(this,arguments),m=rec&&rec.sub&&rec.lvl>=3&&SUBM[c+':'+rec.sub];if(m)r.dmg*=1+(m-1)*Math.min(1,(rec.lvl-2)/6);return r;};}
 
+// sheet19.js: the hero's page and the battle status, redrawn. Big portrait, big numbers, a symbol for everything,
+// short sentences, one subject per tab. The same symbols are explained in the Guide ("Symbols").
+/* --- symbols: one faceted medal per idea. The painted icons (sword, heart, shield, star, bolt) stay as they are --- */
+const P19={sword:'M19 3L21 5L11 15L9 13ZM7 12L12 17L10 19L5 14ZM6.5 16L8 17.5L5 21L3 19Z',fist:'M2 9H5V15H2ZM5 7H8V17H5ZM8 11H16V13H8ZM16 7H19V17H16ZM19 9H22V15H19Z',feather:'M20 3C11 4 6 9 5 16L3 21H5L7 17C14 17 19 12 20 3Z',
+ heart:'M12 21L3 11.5V7L6.5 4H9.5L12 6.5L14.5 4H17.5L21 7V11.5Z',book:'M3 5L11 7V20L3 18ZM21 5L13 7V20L21 18Z',eye:'M2 12L8 6H16L22 12L16 18H8ZM12 8.5A3.5 3.5 0 1 0 12 15.5A3.5 3.5 0 1 0 12 8.5Z',crown:'M3 8L7.5 12L12 5L16.5 12L21 8L19 19H5Z',
+ leap:'M3 19C4 8 13 6 17 11V7H20V17H10V14H14C11 10 7 12 6 19Z',hood:'M12 3L19 9V15L15 21H9L5 15V9ZM8 10L11 12V14L8 12ZM16 10L13 12V14L16 12Z',coin:'M12 3A9 9 0 1 0 12 21A9 9 0 1 0 12 3ZM12 7L16 12L12 17L8 12Z',star4:'M12 2L14.5 9.5L22 12L14.5 14.5L12 22L9.5 14.5L2 12L9.5 9.5Z',
+ lens:'M10 3A7 7 0 1 0 13.9 15.8L19 21L21 19L15.8 13.9A7 7 0 0 0 10 3ZM10 6A4 4 0 1 1 10 14A4 4 0 1 1 10 6Z',leaf:'M20 3C8 3 4 9 5 17L3 20L5 21L7 18C16 19 20 13 20 3ZM16 7L8 15L7 14Z',cross:'M10 2H14V7H19V11H14V22H10V11H5V7H10Z',plus:'M9 3H15V9H21V15H15V21H9V15H3V9H9Z',
+ flame:'M12 2C13 7 19 9 19 15A7 7 0 0 1 5 15C5 11 8 10 8 6C10 7 11 9 11 11C13 9 13 5 12 2Z',paw:'M12 11L17 16V19L14 20H10L7 19V16ZM3 9L5 7L7 9V12L5 13L3 12ZM17 9L19 7L21 9V12L19 13L17 12ZM8 4L10 3L11 6L10 9L8 8ZM16 4L14 3L13 6L14 9L16 8Z',
+ skull:'M12 3L19 7V14L16 16V20H8V16L5 14V7ZM8 9L10.5 10.5V13L8 12ZM16 9L13.5 10.5V13L16 12Z',note:'M9 4L19 2V16A3 3 0 1 1 16 13V7L12 8V18A3 3 0 1 1 9 15Z',talk:'M3 4H21V16H12L7 21V16H3Z',frost:'M12 2L14 8.5L20.7 7L16 12L20.7 17L14 15.5L12 22L10 15.5L3.3 17L8 12L3.3 7L10 8.5Z',
+ bolt:'M14 2L5 13H11L9 22L19 10H13Z',sun:'M12 1L14.5 5L19.5 4.5L19 9.5L23 12L19 14.5L19.5 19.5L14.5 19L12 23L9.5 19L4.5 19.5L5 14.5L1 12L5 9.5L4.5 4.5L9.5 5Z',moon:'M15 3A9 9 0 1 0 21 15A8 8 0 0 1 15 3Z',aim:'M11 1H13V4A8 8 0 0 1 20 11H23V13H20A8 8 0 0 1 13 20V23H11V20A8 8 0 0 1 4 13H1V11H4A8 8 0 0 1 11 4ZM12 7A5 5 0 1 0 12 17A5 5 0 1 0 12 7ZM12 10A2 2 0 1 1 12 14A2 2 0 1 1 12 10Z',
+ drop:'M12 2C15 7 19 11 19 15A7 7 0 0 1 5 15C5 11 9 7 12 2Z',glass:'M5 2H19V5L14 12L19 19V22H5V19L10 12L5 5Z',shield:'M12 2L20 5V12C20 17 16 20 12 22C8 20 4 17 4 12V5Z',axe:'M5 21L14 8L16 9.5L7 22ZM12 3L20 4L21 12L16 9L12 7Z',up:'M12 3L21 13H15V21H9V13H3Z',lock:'M7 10V7A5 5 0 0 1 17 7V10H19V21H5V10ZM9.5 10H14.5V7A2.5 2.5 0 0 0 9.5 7Z',burst:'M12 1L14 8L20 4L16 10L23 12L16 14L20 20L14 16L12 23L10 16L4 20L8 14L1 12L8 10L4 4L10 8Z'};
+const GC19={};
+function gl19(p,col){const k=p+col;if(GC19[k])return GC19[k];
+  return GC19[k]=`<svg class="gl19" viewBox="0 0 40 40"><path d="M20 1L37 10.5V29.5L20 39L3 29.5V10.5Z" fill="#160d2c" stroke="#d9a441" stroke-width="1.8"/><path d="M20 4.2L34.2 12.1V27.9L20 35.8L5.8 27.9V12.1Z" fill="${col}" opacity=".34"/><path d="M20 4.2L34.2 12.1L20 20L5.8 12.1Z" fill="#fff" opacity=".1"/><path transform="translate(9.2 9.2) scale(.9)" fill-rule="evenodd" d="${P19[p]}" fill="${col}"/></svg>`;}
+const img19=k=>`<img class="gl19" src="${icon(k)}">`;
+/* damage types, attributes, skills, bonuses */
+const TY19={phys:'sword',fire:'flame',frost:'frost',storm:'bolt',nature:'leaf',holy:'sun',shadow:'moon',arcane:'star4'};
+const ty19=k=>gl19(TY19[k]||'sword',k==='shadow'?'#c79bff':DT[k].c);
+const AT19={str:['fist','#ff9a5a','warrior damage'],dex:['feather','#8dff9a','armor, crit, speed'],con:['heart','#ff7a8a','health'],int:['book','#7cc0ff','faster abilities'],wis:['eye','#c79bff','magic resistance'],cha:['crown','#ffd45a','party damage']};
+const at19=k=>gl19(AT19[k][0],AT19[k][1]);
+const SK19={athletics:['sword','melee damage'],acrobatics:['leap','dodge'],stealth:['burst','critical chance'],sleight:['coin','gold found',1],arcana:['star4','magic damage'],investigation:['skull','damage to bosses and elites'],nature:['leaf','fire, frost, storm and nature resistance'],
+ religion:['cross','damage to undead and fiends'],medicine:['plus','healing',1],perception:['eye','less damage from marked areas'],survival:['drop','health per second in battle'],animal:['paw','companion power',1],intimidation:['axe','weaker enemy blows',1],performance:['note','longer blessings',1],persuasion:['talk','cheaper shop and forge',1]};
+const sk19=k=>gl19((SK19[k]||['star4'])[0],AT19[SKILLS[k].a][1]);
+const MO19={atk:['s_atk','damage'],hp:['s_hp','health'],arm:['s_arm','less damage taken'],crit:['s_crit','crit chance'],spd:['s_spd','speed'],cdr:['glass','faster abilities','#7cc0ff'],ls:['drop','life steal','#ff7a8a'],splash:['burst','splash','#ff9a5a'],boss:['skull','vs bosses','#ffb04a'],exec:['axe','vs wounded','#ff7a5a'],dodge:['leap','dodge','#8dff9a'],
+ crits:['burst','crit damage','#ffd45a'],regen:['plus','health per second','#7dff8a'],petp:['paw','companion','#ffd45a'],pAtk:['s_atk','party damage'],pHp:['s_hp','party health'],pArm:['s_arm','party: less damage taken'],pSpd:['s_spd','party speed']};
+const mo19=k=>{const m=MO19[k];return !m?'':m[2]?gl19(m[0],m[2]):img19(m[0]);};
+const chip19=(k,v)=>`<span class="ch19">${mo19(k)}<b>+${+(+v).toFixed(2)}%</b>${MO19[k]?MO19[k][1]:''}</span>`;
+const mods19=m=>Object.keys(m).filter(k=>MO19[k]&&m[k]).map(k=>chip19(k,m[k])).join('');
+/* the six numbers of a hero, in plain words. The same list feeds the Guide */
+const ST19=[['atk','Damage','One hit deals this much, before the enemy\'s resistance.'],['hp','Health','At zero the hero falls and stays down.'],['arm','Armor','Higher armor: enemies miss more often.'],['crit','Crit','Chance that a hit deals double damage.'],['spd','Speed','Attacks per second.'],['aim','Aim','Added to the hit roll. Higher aim: fewer misses.']];
+const st19=k=>k==='aim'?gl19('aim','#ffd45a'):img19('s_'+k);
+const dmg19=st=>{const a=Math.max(1,Math.round(1+st.flat)),b=Math.round(st.wd+st.flat);return a>=b?''+b:a+'–'+b;};
+const crit19=(c,b)=>Math.round((.05+(CLS[c].crit||0)+(b.crit||0)/100)*100)+'%';
+const vals19=(c,st)=>({atk:dmg19(st),hp:st.maxHp,arm:st.ac,crit:crit19(c,st.bonus),spd:(1/st.cd).toFixed(1),aim:'+'+st.hitB});
+const ROL19={tank:['shield','Stands in front and takes the blows.'],healer:['plus','Heals whoever is hurt the most.'],damage:['sword','Brings enemies down from behind the tank.']};
+const role19=r=>`<span class="ro19" style="--rc:${RC_[r]}">${gl19(ROL19[r][0],RC_[r])}${RN[r]}</span>`;
+/* class abilities that were long to read */
+{const T={'Thorn Whip':'Lashes with thorns. Every 6 s a goodberry heals the most wounded ally.','Wild Shape':'Moon: fights as a bear with 40% more health. Land: Goodberry heals two allies.','Agonizing Blast':'Two beams when a second enemy is near, 62% damage each.','Uncanny Dodge':'Big hits deal 25% less damage to her.','Chaos Bolt':'Fire burns, frost slows or lightning jumps, at random.',
+  'Sneak Attack':'+25% damage to enemies that are not attacking her.','Rage':'Below 60% health: +15% damage, 15% less damage taken.','Wild Magic':'Every 10 s: an explosion, healing or haste, at random.','Hex':'The target takes 10% more damage for 4 s.','Extra Attack':'Every strike is followed by a second one for 40% damage.'};
+ for(const c in CLS)CLS[c].feats.forEach(f=>{if(T[f.n]){f.d=T[f.n];FEATD[f.n.toLowerCase().replace(/[^a-z]/g,'')]=f.d;}});}
+
+/* --- a page of its own size: modal(...) with the class s19 on #modal --- */
+let keep19=0;
+{const o=modal;modal=function(){if(!keep19)$('modal').classList.remove('s19','b19');return o.apply(this,arguments);};}
+function page19(html,cls,ctx){keep19=1;try{modal(html,ctx);}finally{keep19=0;}const m=$('modal');m.classList.add('s19');m.classList.toggle('b19',cls==='b19');}
+/* which abilities a hero can press now or later: gear, weapon, subclass spell */
+function abil19(c,r){const o=[];for(const k of SLOTS){const id=r.eq[k],it=id&&ITEMS[id];if(!it)continue;const ab=it.ab||it.wab;if(ab)o.push({ab,cd:it.cd,from:it.n});}
+  const s=r.sub&&SUB[c].find(x=>x.id===r.sub);if(s)o.push({ab:s.sp,cd:SPCD[s.sp],from:s.n,lv:6});return o;}
+const abRow19=(a,lvl)=>`<div class="pw19 ${a.lv&&lvl<a.lv?'off':''}"><img src="${icon('ab_'+a.ab)}"><div><b>${ABN[a.ab]}</b><p>${ABD[a.ab]||''}</p><small>${a.lv&&lvl<a.lv?`${gl19('lock','#c4c0d0')}Level ${a.lv}`:`${gl19('glass','#7cc0ff')}${a.cd?a.cd+' s':''}`}<i>${a.from}</i></small></div></div>`;
+let tab19='hero',ctx19='';   // ctx19 'b': opened from the battle status, the way back leads there
+const TABS19={hero:'Stats',gear:'Gear',skills:'Skills',powers:'Powers',story:'Story'};
+heroModal=function(c,pick,sel){const d=CLS[c],r=(S&&S.roster[c])||newRec(),st=S&&!pick?calcStats(c,r):calcStats(c,r,1),b=st.bonus,P=st.P||{},lv=screen==='level'&&!!L;
+  const m=$('modal'),was=m.classList.contains('on')&&m.classList.contains('s19')&&heroSel&&heroSel.c===c&&heroSel.p===!!pick,ob=was&&m.querySelector('.bd19'),oldTab=tab19;let top=ob?ob.scrollTop:0;
+  const af=pick?0:asiFree(r),sf=pick?0:skFree(r),needSub=!pick&&r.lvl>=3&&!r.sub;
+  if(sel)tab19='gear';else if(!was)tab19=needSub?'powers':af?'hero':sf?'skills':'hero';if(pick&&tab19==='gear')tab19='hero';if(tab19!==oldTab)top=0;
+  heroSel={c,sel,p:!!pick};
+  const role=roleOf(c,r),sub=r.sub&&SUB[c].find(x=>x.id===r.sub),V=vals19(c,st),bn={atk:b.atk,hp:b.hp,arm:b.arm,crit:b.crit,spd:b.spd};
+  const alert={hero:af,skills:sf,powers:needSub?1:0};
+  const auto=(af||sf)?`<div class="pt19"><span>${gl19('up','#7dff8a')}<b>${tab19==='skills'?sf||af:af||sf}</b> ${(tab19==='skills'&&sf)||!af?'skill':'attribute'} point${(tab19==='skills'?sf||af:af||sf)===1?'':'s'}</span><div class="btn g sm tap" data-a="autobuild" data-v="${c}">Auto</div></div>`:'';
+  const B={};
+  B.hero=()=>`${auto}<div class="g3 st19">${ST19.map(([k,n])=>`<div class="t19 tap" data-a="stat19" data-v="${k}">${st19(k)}<b>${V[k]}</b><span>${n}</span>${bn[k]?`<i>+${+(+bn[k]).toFixed(1)}${k==='arm'?'':'%'}</i>`:''}</div>`).join('')}</div>
+   <div class="sec">Attributes</div><div class="g3 at19">${ATTRS.map(k=>{const v=st.attr.a[k],mo=amod(v),can=af>0&&baseAttr(c,r,k)<ATTR_MAX;return `<div class="t19 ${k===st.attr.key?'key':''} tap" data-a="attrinfo" data-v="${k}">${at19(k)}<b>${v}<em>${mo>=0?'+':''}${mo}</em></b><span>${ATTRL[k]}</span><small>${AT19[k][2]}</small>${can?`<div class="btn g sm tap ad19" data-a="asi" data-v="${c}|${k}">+</div>`:''}</div>`;}).join('')}</div>
+   <div class="sec">Resistances</div><div class="g4">${RESK.map(k=>`<div class="rs19 ${st.res[k]?'':'nil'} tap" data-a="res19" data-v="${k}|${st.res[k]}">${ty19(k)}<b>${st.res[k]}%</b><span>${DT[k].n}</span></div>`).join('')}</div>
+   ${(()=>{const x=mods19(Object.fromEntries(['ls','splash','boss','exec','dodge','crits','cdr','regen','petp'].map(k=>[k,P[k]])));return x?`<div class="sec">Bonuses</div><div class="cs19">${x}</div>`:'';})()}`;
+  const slot=k=>{const id=r.eq[k],lock=k==='ab1'&&r.lvl<4,it=id&&ITEMS[id];return `<div class="sl19 ${sel==='slot:'+k?'sel':''} ${lock?'':'tap'}" ${lock?'':`data-a="slotsel" data-v="${c}|${k}"`}><div class="ic ${it?'r'+rarOf(id):'empty'} ${sel==='slot:'+k?'sel':''}"><img src="${icon(lock?'lock':it?it.ic:k==='weapon'?'w1':k==='armor'?'a1':k==='trinket'?'t1':'quest')}">${it&&upLv(id)?`<span class="cnt">+${upLv(id)}</span>`:''}</div><span>${lock?'Level 4':SLOTN[k]}</span></div>`;};
+  const tip=()=>{if(!sel)return `<p class="hint19">Tap a slot or an item.</p>`;
+    if(sel.startsWith('slot:')){const k=sel.slice(5),id=r.eq[k];return id?itemTip(id,`<div class="mbt bl19"><div class="btn sm tap" data-a="unequip" data-v="${c}|${k}">Take off</div></div>`):`<p class="hint19">${SLOTN[k]} is empty. Pick an item below.</p>`;}
+    const it=ITEMS[sel],k=it.slot==='ability'?(!r.eq.ab0||r.lvl<4?'ab0':(!r.eq.ab1?'ab1':'ab0')):it.slot,can=!(it.caster&&!CASTERS[c]),al=Object.values(r.eq).includes(sel);
+    return itemTip(sel,`<div class="mbt bl19">${al?'<span class="ok19">Equipped</span>':!can?'<span class="no19">Only for spellcasters.</span>':invFree(sel)<=0?'<span class="no19">Another hero wears it.</span>':`<div class="btn g sm tap" data-a="equip" data-v="${c}|${k}|${sel}">Equip</div>`}${it.slot==='ability'&&!al&&can&&invFree(sel)>0&&r.lvl>=4&&r.eq.ab0&&r.eq.ab1?`<div class="btn sm tap" data-a="equip" data-v="${c}|ab1|${sel}">Equip to II</div>`:''}</div>`);};
+  const worn=SLOTS.filter(k=>r.eq[k]).length;
+  B.gear=()=>`<div class="sls19">${SLOTS.map(slot).join('')}</div><div class="tp19">${tip()}</div><div class="sec">Inventory</div><div class="inv">${invIcons(c,sel)}</div>
+   <div class="mbt"><div class="btn tap ${worn?'':'d'}" data-a="strip19" data-v="${c}">Take everything off${worn?' · '+worn:''}</div></div>`;
+  const good=k=>(AUTO_SK[c]||[]).includes(k);
+  B.skills=()=>`${auto}${!pick&&!lv&&(asiSpent(r)||skSpent(r))?`<div class="mbt bl19"><div class="btn sm tap" data-a="respec" data-v="${c}">Reset points</div></div>`:''}
+   <div class="sk19">${Object.keys(SKILLS).filter(k=>!pick||RC[c].sk.includes(k)).sort((x,y)=>(good(y)-good(x))||(skRank(c,r,y)-skRank(c,r,x))).map(k=>{const s=SKILLS[k],rk=skRank(c,r,k),v=skVal(c,r,k,st.attr.a),nx=+(skCalc(rk+1,amod(st.attr.a[s.a]))*s.v).toFixed(2),pre=['perception','intimidation','persuasion'].includes(k)?'':'+';
+     return `<div class="sr19 ${rk?'':'off'}">${sk19(k)}<div><b>${s.n}${good(k)?'<u>★</u>':''}</b><p>${pre}${rk?v:nx}% ${SK19[k][1]}${SK19[k][2]?' <i>party</i>':''}</p><span class="pip19">${Array.from({length:SK_MAX},(_,i)=>`<i class="${i<rk?'on':''}"></i>`).join('')}</span></div>${sf>0&&rk<SK_MAX?`<div class="btn g sm tap" data-a="skill" data-v="${c}|${k}">+</div>`:''}</div>`;}).join('')}</div>
+   <p class="hint19">★ suits this class. "Party": only the best hero counts.</p>`;
+  const ms=[...d.feats.map(f=>({lv:f.lv,n:f.n,t:f.d})),...(pick?[]:[...MILE[mileKey(c,r)].map((m,i)=>({lv:[7,10,14,17,20][i],n:MILEN[i],m})),...(sub?sub.p:[])])].sort((x,y)=>x.lv-y.lv);
+  B.powers=()=>{const A=pick?[]:abil19(c,r);return `${A.length?`<div class="sec">Ability buttons</div>${A.map(a=>abRow19(a,r.lvl)).join('')}`:''}
+   ${pick?'':`<div class="sec">${needSub?'Choose a subclass':'Subclass'}</div>${r.lvl<3?'<p class="hint19">Opens at level 3. It decides the role.</p>':needSub?'<p class="hint19">It decides the role. You can change it later for free.</p>':''}`}
+   ${pick?'':SUB[c].map(s=>`<div class="sb19 ${r.sub===s.id?'on':''} ${r.lvl<3?'off':'tap'}" ${r.lvl>=3?`data-a="setsub" data-v="${c}|${s.id}"`:''}><img src="${icon('ab_'+s.sp)}"><div><b>${s.n}</b>${role19(subRole(s.id))}<p>${SUBHINT[s.id]}.</p><small>Spell at level 6: ${ABN[s.sp]}</small></div>${r.sub===s.id?'<em>Chosen</em>':''}</div>`).join('')}
+   <div class="sec">Learned by level</div>${ms.map(f=>`<div class="lv19 ${!pick&&r.lvl<f.lv?'off':''}"><span>${f.lv}</span><div><b>${f.n}</b>${f.t?`<p>${f.t}</p>`:`<div class="cs19">${mods19(f.m)}</div>`}</div></div>`).join('')}`;};
+  B.story=()=>d.story.map(p=>`<p class="sty19">${p}</p>`).join('');
+  const inP=S&&S.party.includes(c),xp=r.lvl>=MAXLV?100:Math.round(r.xp/XPNEED(r.lvl)*100);
+  const foot=pick?`<div class="btn gold tap" data-a="choose" data-v="${c}">Choose ${d.name.split(' ')[0]}</div>`:lv?(ctx19==='b'?'<div class="btn b tap" data-a="status" data-v="0">Party</div>':'<div class="btn b tap" data-a="party15">Party</div>')+'<div class="btn gold tap" data-a="close">Resume</div>'
+    :inP?(S.party.length>1?`<div class="btn tap" data-a="party" data-v="${c}">Leave party</div>`:''):S.party.length<4?`<div class="btn g tap" data-a="party" data-v="${c}">Add to party</div>`:'<div class="btn d">Party is full</div>';
+  page19(`<div class="hs hs19" style="--pc:${d.color}"><img class="big" src="${full(c)}"><div class="id19"><div class="mh h">${d.name}</div><div class="cl19">${sub?sub.n:d.cl}</div>${role19(role)}
+     ${pick?`<p>${ROL19[role][1]}</p>`:`<div class="lx19"><b>${r.lvl}</b><div class="xpb"><div style="width:${xp}%"></div></div></div>`}<div class="dt19">${ty19(d.dt)}${DT[d.dt].n} damage</div></div></div>
+   <div class="tb19">${Object.keys(TABS19).filter(k=>!(pick&&k==='gear')).map(k=>`<div class="tap ${k===tab19?'on':''}" data-a="tab19" data-v="${k}">${TABS19[k]}${alert[k]?'<i>!</i>':''}</div>`).join('')}</div>
+   <div class="bd19">${B[tab19]()}</div><div class="mbt ft19">${foot}</div>`);
+  const bd=m.querySelector('.bd19');bd.scrollTop=top;if(sel&&!top){const t=bd.querySelector('.tip');if(t)t.scrollIntoView({block:'nearest'});}};
+
+/* --- battle status: four large cards that fill the screen; a tap opens the hero's page --- */
+const BF19={insp:['up','#7dff8a','+15% damage'],haste:['bolt','#ffd45a','Fast attacks'],dr:['shield','#7cc0ff','Less damage taken'],inv:['sun','#ffd45a','Cannot be hurt'],regen:['plus','#7dff8a','Healing'],slow:['frost','#ff8a7a','Slowed']};
+statusModal=function(){ctx19='b';
+  const card=h=>{const V=vals19(h.c,h),q=h.dead?0:Math.max(0,Math.min(1,h.hp/h.maxHp)),bf=Object.keys(BF19).filter(k=>h.b[k]>0),ab=h.abil.filter(Boolean),al=hasPoints(h.rec)||(h.rec.lvl>=3&&!h.rec.sub);
+   return `<div class="bc19 ${h.dead?'dead':''} tap" data-a="hero" data-v="${h.c}" style="--pc:${CLS[h.c].color}"><div class="pr19">${sq8(h.c)}<span class="lvb">${h.rec.lvl}</span>${al?'<span class="bdg">!</span>':''}</div><div class="in19"><div class="nm19"><b>${h.d.name.split(' ')[0]}</b>${role19(h.role)}</div>
+    <div class="hp19 ${q<.35?'low':''}"><div style="width:${q*100}%"></div><span>${img19('s_hp')}${h.dead?'Fallen':Math.max(1,Math.round(h.hp))+' / '+h.maxHp}</span></div>
+    <div class="nr19">${['atk','arm','crit','spd'].map(k=>`<span>${st19(k)}${V[k]}</span>`).join('')}</div>
+    ${bf.length?`<div class="cs19">${bf.map(k=>`<span class="ch19" style="color:${BF19[k][1]}">${gl19(BF19[k][0],BF19[k][1])}${BF19[k][2]} <b>${Math.ceil(h.b[k])} s</b></span>`).join('')}</div>`:''}</div>
+    <div class="ar19">${ab.map(a=>`<div class="${a.cd>0?'cool':''}"><img src="${icon('ab_'+a.ab)}">${a.cd>0?`<b>${Math.ceil(a.cd)}</b>`:''}<span>${ABN[a.ab]}</span></div>`).join('')}</div></div>`;};
+  const boss=L.mons.find(m=>(m.boss||m.elite)&&!m.dead&&m.aggro),rs=boss?Object.entries(boss.e.res||{}).filter(x=>x[1]):[];
+  page19(`<div class="mh h">Your party</div><div class="bd19 bl4">
+   ${boss?`<div class="bs19"><img src="${monImg(boss.k)}"><div><b>${boss.e.n}</b><div class="nr19"><span>${img19('s_hp')}${Math.round(boss.hp/boss.maxHp*100)}%</span><span>${img19('s_arm')}${boss.ac}</span></div><div class="cs19">${rs.map(([k,v])=>`<span class="ch19 ${v>0?'bad':'good'}">${ty19(k)}<b>${v>=1?'immune':(v>0?'−':'+')+Math.round(Math.abs(v)*100)+'%'}</b></span>`).join('')||'<span class="ch19">No resistances</span>'}</div></div></div>`:''}
+   ${L.heroes.map(card).join('')}
+   ${L.pet?`<div class="pe19"><img src="${petImg(L.pet.k)}"><div><b>${L.pet.p.n}</b> ${L.pet.dead?'is resting':Math.round(L.pet.hp)+' / '+L.pet.maxHp}<p>${L.pet.p.dd} +${petVal(L.pet.k)}</p></div></div>`:''}</div>
+   <div class="mbt ft19"><div class="btn b sm tap" data-a="guide">? Guide</div><div class="btn gold tap" data-a="close">Resume</div></div>`,'b19');};
+
+/* --- take everything off: one hero, or all of them --- */
+function strip19(list){let n=0;for(const c of list){const r=S.roster[c];if(!r)continue;for(const k of SLOTS)if(r.eq[k]){r.eq[k]=null;n++;}
+   const h=n&&L&&screen==='level'&&L.heroes.find(x=>x.c===c);if(h){const q=h.hp/h.maxHp;Object.assign(h,calcStats(c,h.rec));h.hp=h.maxHp*q;refreshAbil(h);}}
+  if(n){save();sfx('shield');}return n;}
+const worn19=()=>Object.keys(S.roster).reduce((s,c)=>s+SLOTS.filter(k=>S.roster[c].eq[k]).length,0);
+{const o=renderHeroes;renderHeroes=function(){const x=o.apply(this,arguments),iv=document.querySelector('#s-heroes .scroll .inv');if(iv){const n=worn19();iv.insertAdjacentHTML('afterend',`<div class="mbt all19"><div class="btn tap ${n?'':'d'}" data-a="strip19" data-v="*">Take gear off all heroes${n?' · '+n:''}</div></div>`);}return x;};}
+{const o=act;act=function(a,v){
+  if(a==='tab19'){sfx('click');tab19=v;if(heroSel){heroSel.sel=null;heroModal(heroSel.c,heroSel.p);}return;}
+  if(a==='stat19'){const s=ST19.find(x=>x[0]===v);sfx('click');toast(`${s[1]}: ${s[2]}`,v==='aim'?undefined:'s_'+v);return;}
+  if(a==='res19'){const [k,n]=v.split('|');sfx('click');toast(`Takes ${n}% less ${DT[k].n} damage.`);return;}
+  if(a==='strip19'){const all=v==='*',n=all?worn19():SLOTS.filter(k=>S.roster[v].eq[k]).length;if(!n){sfx('deny');toast(all?'Nobody wears anything.':'Nothing to take off.');return;}
+    if(all){sfx('click');modal(`<div class="mh h">Take off all gear?</div><p class="mp">${n} item${n>1?'s':''} go back to the inventory. Nothing is lost.</p><div class="mbt"><div class="btn gold tap" data-a="strip19ok">Take off</div><div class="btn b tap" data-a="close">Cancel</div></div>`);return;}
+    strip19([v]);if(screen==='heroes')renderHeroes();heroModal(v);toast(`${n} item${n>1?'s':''} back in the inventory.`);return;}
+  if(a==='strip19ok'){const n=strip19(Object.keys(S.roster));closeModal();renderHeroes();toast(`${n} items back in the inventory.`);return;}
+  if(a==='party15')ctx19='';if(a==='close'||a==='nav')ctx19='';
+  return o.apply(this,arguments);};}
+{const st=document.createElement('style');st.textContent=`
+.gl19{width:2em;height:2em;flex:none;object-fit:contain;display:inline-block;vertical-align:middle}
+#modal.s19 .box{width:97%;height:calc(100% - 4.6em);max-height:none;margin-top:1.6em}#modal.s19 .box .in{flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column;padding:.2em .1em 0}
+.bd19{flex:1;min-height:0;overflow-y:auto;touch-action:pan-y;padding:.35em .15em .6em;-webkit-overflow-scrolling:touch}#modal.s19 .sec{font-size:1em;margin:.9em 0 .45em}
+#modal.s19 .in>.ft19{position:static;flex:none;padding:.45em 0 .1em;background:none!important;margin:0}
+.hs19{flex:none;gap:.5em;position:relative;padding:.3em .6em .3em .2em;border-radius:.5em;background:radial-gradient(ellipse at 24% 60%,var(--pc) -40%,rgba(74,44,134,.55) 38%,rgba(18,10,38,.1) 78%)}
+.hs19 img.big{width:7.8em;height:9em;object-fit:contain;filter:drop-shadow(0 .35em .35em rgba(0,0,0,.65))}.id19{flex:1;min-width:0}.id19 .mh{font-size:1.28em;line-height:1.1;text-align:left;margin:0 1.2em .1em 0}.id19 p{margin:.4em 0;font-size:.95em;line-height:1.3}
+.cl19{color:#f2c66a;font-family:Cinzel,serif;font-weight:700;margin:.1em 0 .35em}.dt19{display:flex;align-items:center;gap:.35em;font-size:.92em;margin-top:.35em}.dt19 .gl19{width:1.6em;height:1.6em}
+.ro19{display:inline-flex;align-items:center;gap:.3em;font-family:Cinzel,serif;font-weight:900;color:var(--rc);font-size:.95em}.ro19 .gl19{width:1.65em;height:1.65em}
+.lx19{display:flex;align-items:center;gap:.45em;margin-top:.4em}.lx19 b{flex:none;min-width:1.7em;height:1.7em;display:flex;align-items:center;justify-content:center;background:linear-gradient(#ffd163,#c07f1c);color:#33190a;font:900 1.02em Cinzel,serif;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}.lx19 .xpb{flex:1;margin:0;height:.62em}
+.tb19{flex:none;display:flex;gap:.18em;margin:.45em 0 0;border-bottom:.14em solid #c8922e}.tb19>div{flex:1;position:relative;text-align:center;font:700 .86em Cinzel,serif;padding:.72em 0 .6em;color:#cbbfe6;background:rgba(0,0,0,.28);border-radius:.4em .4em 0 0;cursor:pointer}.tb19>.on{color:#33190a;background:linear-gradient(#ffdf86,#c98a24)}
+.tb19 i{position:absolute;right:.1em;top:-.45em;width:1.35em;height:1.35em;border-radius:50%;background:#e2382e;color:#fff;font:900 .82em/1.35em sans-serif}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.4em}.g4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.35em}
+.t19,.rs19{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;padding:.5em .15em .45em;border-radius:.45em;background:linear-gradient(rgba(92,60,160,.42),rgba(20,12,42,.55));border:.07em solid rgba(216,164,65,.38)}
+.t19 .gl19{width:2.5em;height:2.5em}.t19 b{font:900 1.35em/1.15 Cinzel,serif;color:#fff;margin-top:.12em}.t19 b em{font-style:normal;font-size:.62em;color:#7dff8a;margin-left:.3em}.t19 span{font-size:.88em;color:#f2c66a}.t19 small{font-size:.8em;line-height:1.15;opacity:.88}.t19 i{position:absolute;right:.35em;top:.3em;font-style:normal;font-size:.78em;color:#7dff7a}
+.t19.key{border-color:#ffd163;background:linear-gradient(rgba(190,130,40,.45),rgba(60,34,20,.55))}.ad19{margin-top:.35em;min-width:3em}
+.rs19{padding:.4em 0}.rs19 b{font:900 1.05em Cinzel,serif}.rs19 span{font-size:.78em;opacity:.9}.rs19.nil{opacity:.5}
+.cs19{display:flex;flex-wrap:wrap;gap:.3em}.ch19{display:inline-flex;align-items:center;gap:.3em;font-size:.9em;padding:.12em .5em .12em .2em;background:rgba(0,0,0,.32);border-radius:1em}.ch19 .gl19{width:1.55em;height:1.55em}.ch19.good b{color:#7dff8a}.ch19.bad b{color:#ff9a8a}
+.pt19{display:flex;align-items:center;justify-content:space-between;gap:.5em;padding:.3em .5em;margin-bottom:.45em;border-radius:.45em;background:rgba(50,120,50,.35);border:.07em solid rgba(125,255,138,.5)}.pt19 b{font:900 1.25em Cinzel,serif;color:#7dff8a}
+.sls19{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.3em}.sl19{text-align:center}.sl19 .ic{width:100%;height:auto;aspect-ratio:1;margin:0}.sl19 span:not(.cnt){font-size:.82em;color:#f2c66a}.sl19 .ic img{width:86%;height:86%}
+.tp19{margin:.5em 0;min-height:3em}.tp19 .tip{font-size:1.02em}.tp19 .abl,.tp19 .tx{font-size:1em;line-height:1.35}.bl19{justify-content:flex-start!important;margin:.4em 0!important;background:none!important;position:static!important}.hint19{margin:.4em .2em;opacity:.8;font-size:.92em;line-height:1.35}.ok19{color:#9fff8a;font-family:Cinzel,serif}.no19{color:#ffb0a0}
+#modal.s19 .inv{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:.4em}#modal.s19 .inv .ic{width:100%;height:auto;aspect-ratio:1;margin:0}#modal.s19 .inv .ic>img{width:86%;height:86%}
+.sk19{display:flex;flex-direction:column;gap:.35em}.sr19,.pw19,.sb19,.lv19{display:flex;align-items:center;gap:.6em;text-align:left;padding:.45em .5em;border-radius:.45em;background:linear-gradient(90deg,rgba(92,60,160,.42),rgba(20,12,42,.4));border:.07em solid rgba(216,164,65,.28);margin:0 0 .35em}.sk19 .sr19{margin:0}
+.sr19>div:not(.btn),.pw19>div,.sb19>div,.lv19>div{flex:1;min-width:0}.sr19>.gl19{width:2.6em;height:2.6em}.sr19 b,.pw19 b,.sb19 b,.lv19 b{font-family:Cinzel,serif;color:#f2c66a;font-size:1.02em}.sr19 u{text-decoration:none;color:#ffe27a;margin-left:.3em}.sr19 p,.pw19 p,.sb19 p,.lv19 p{margin:.08em 0;font-size:.96em;line-height:1.28}.sr19 p i{font-style:normal;color:#7cc0ff}.sr19.off>.gl19{opacity:.5}.sr19.off p{opacity:.72}
+.pip19{display:flex;gap:.22em;margin-top:.2em}.pip19 i{width:1.25em;height:.42em;background:rgba(0,0,0,.5);transform:skewX(-20deg);border:.06em solid rgba(216,164,65,.5)}.pip19 i.on{background:linear-gradient(#ffe27a,#d8901c)}.sr19 .btn{flex:none}
+.pw19>img,.sb19>img{width:3.5em;height:3.5em;flex:none;border-radius:.4em}.pw19 small,.sb19 small{display:flex;align-items:center;gap:.3em;font-size:.86em;color:#cbe4ff}.pw19 small .gl19{width:1.4em;height:1.4em}.pw19 small i{margin-left:auto;font-style:normal;color:#cbbfe6}.pw19.off,.lv19.off,.sb19.off{opacity:.55}
+.sb19{position:relative}.sb19 .ro19{margin-left:.5em;font-size:.85em}.sb19.on{border-color:#8dff8a;background:linear-gradient(90deg,rgba(60,130,70,.5),rgba(20,30,42,.4))}.sb19 em{position:absolute;right:.6em;bottom:.4em;font:700 .8em Cinzel,serif;color:#8dff8a}
+.lv19>span{flex:none;width:2em;height:2.1em;display:flex;align-items:center;justify-content:center;font:900 .95em Cinzel,serif;color:#33190a;background:linear-gradient(#ffd163,#c07f1c);clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}.lv19 .cs19{margin-top:.15em}
+.sty19{font-size:1.1em;line-height:1.55;margin:.6em .4em}
+/* battle status */
+#modal.b19 .mh{flex:none;text-align:center;font-size:1.3em;margin:.1em 0 .2em}.bl4{display:flex;flex-direction:column;gap:.45em}
+.bc19{flex:1 0 auto;display:flex;align-items:center;gap:.6em;padding:.45em .55em;border-radius:.5em;border:.1em solid rgba(216,164,65,.55);background:radial-gradient(ellipse at 12% 50%,var(--pc) -60%,rgba(74,44,134,.6) 40%,rgba(18,10,38,.6) 100%);cursor:pointer;position:relative}
+.bc19.dead{filter:grayscale(.85);opacity:.7}.pr19{position:relative;flex:none;width:5.3em}.pr19 .sq8{width:100%}.pr19 .lvb{right:-.1em;top:-.1em}.pr19 .bdg{left:-.4em;top:-.4em;right:auto}.in19{flex:1;min-width:0;text-align:left}
+.nm19{display:flex;align-items:center;justify-content:space-between;gap:.4em}.nm19>b{font:900 1.12em Cinzel,serif;color:#ffd77e}.nm19 .ro19{font-size:.82em}
+.hp19{position:relative;height:1.55em;margin:.25em 0;background:#0e0620;border:.08em solid #1a0c1e;border-radius:.3em;overflow:hidden}.hp19>div{height:100%;background:linear-gradient(#7de05a,#2f8a2a)}.hp19.low>div{background:linear-gradient(#ff7a5a,#a8261c)}.hp19 span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:.3em;font:900 .95em Cinzel,serif;color:#fff;text-shadow:0 0 .25em #000,0 0 .25em #000}.hp19 .gl19{width:1.3em;height:1.3em}
+.nr19{display:flex;flex-wrap:wrap;gap:.1em .75em}.nr19 span{display:inline-flex;align-items:center;gap:.22em;font:700 1em Cinzel,serif}.nr19 .gl19{width:1.45em;height:1.45em}.in19 .cs19{margin-top:.25em}.in19 .nr19{display:grid;grid-template-columns:1fr 1fr;gap:.2em .5em;margin-top:.35em}.in19 .nr19 span{font-size:1.06em}.in19 .nr19 .gl19{width:1.6em;height:1.6em}
+.ar19{flex:none;display:flex;flex-direction:column;flex-wrap:wrap;max-height:9em;gap:.3em}.ar19>div{position:relative;width:3.7em;text-align:center}.ar19 img{width:3em;height:3em;border-radius:.4em;display:block;margin:0 auto}.ar19 .cool img{filter:grayscale(.8) brightness(.45)}.ar19 b{position:absolute;left:0;right:0;top:.35em;font:900 1.5em Cinzel,serif;color:#fff;text-shadow:0 0 .2em #000}.ar19 span{display:block;font-size:.72em;line-height:1.05;margin-top:.1em}
+.bs19,.pe19{flex:none;display:flex;align-items:center;gap:.6em;padding:.4em .6em;border-radius:.5em;border:.1em solid #c8503a;background:linear-gradient(90deg,rgba(130,34,30,.65),rgba(30,12,30,.6));text-align:left}.bs19>img{width:4.4em;height:4.4em;object-fit:contain}.bs19 b,.pe19 b{font-family:Cinzel,serif;color:#ffd77e}.pe19{border-color:rgba(216,164,65,.4);background:rgba(0,0,0,.25);padding:.25em .6em}.pe19 img{width:2.8em;height:2.8em;object-fit:contain}.pe19 p{margin:0;font-size:.9em}
+.all19{padding:0 .7em 1.4em}
+body.m7 #modal.s19 .box .in{font-size:1.15em}body.m7 .pr19{width:6em}
+body.wide #modal.s19 .box{max-width:40em}`;document.head.appendChild(st);}
+
 // runs15.js: biome runs, fallen heroes, five difficulty tiers per region, boss-only legendary items.
 //  - A RUN is the five stages of a region in one go, on one tier. Going back to Oakhaven or the map ends it.
 //  - Every region boss guards one legendary item (LEG_ORDER, by region). Only a full run can bring it: a small chance,
@@ -6852,6 +7043,104 @@ if(ON17){
 }
 {const st=document.createElement('style');st.textContent=`#modal:has(.nc17) .x{display:none}.col17{display:flex;flex-direction:column;gap:.55em;align-items:stretch;max-width:17em;margin:.7em auto}.col17 .btn{justify-content:center;text-align:center}
 .two17{display:flex;gap:.6em}.sv17{flex:1;border:.1em solid rgba(242,198,106,.4);border-radius:.5em;padding:.55em .4em;text-align:center;font-size:.9em}.sv17 p{margin:.4em 0 .6em;line-height:1.45}.sv17 img{width:1.1em;vertical-align:-.2em}#note17:empty{display:none}#note17{color:#ffe0a0;text-align:center}`;document.head.appendChild(st);}
+
+// nav18.js: path finding for the monsters. They used to walk straight at their target and pressed against rivers,
+// hedges and unbuilt bridges. Now they walk around walls and trees and over bridges that are built; where no way
+// leads to the party they shoot back if they can, and otherwise back off out of its reach and go home.
+// game.js calls: moveMon18 (updateMons), campNear18 (waking a camp), reach18 (targets of melee heroes and monsters).
+const N18={C:24,FAR:900,TRUNK:6,lv:null,key:'',gw:0,gh:0,c:null,comp:null,ver:0,tr:[],left:0};
+const TREE18={tree:15,tree2:15,oak:19,snowpine:15,deadtree:13,mushroom:15,rock:19,snowrock:19,darkrock:19,crystal:15,vcrystal:15,stalag:15,spike:14,grave:14,tent:36};
+function grid18(){
+  const D=L.D;if(N18.lv===L&&L.t<N18.nx&&N18.nb===L.blockers.length)return;N18.nx=L.t+.25;N18.nb=L.blockers.length;
+  let key='';for(const b of L.blockers)key+=!b.on||b.on()?1:0;for(const n of L.nodes)if(n.tool)key+=n.dead?1:0;
+  if(N18.lv===L&&N18.key===key)return;N18.lv=L;N18.key=key;N18.ver++;
+  const C=N18.C,gw=N18.gw=Math.ceil(D.W/C),gh=N18.gh=Math.ceil(D.H/C),c=N18.c=new Uint8Array(gw*gh).fill(1);   // 0 = closed, else the cost of a step
+  const near=(o,r,f)=>{const x0=Math.max(0,Math.floor((o.x-r)/C)),x1=Math.min(gw-1,Math.floor((o.x+(o.w||0)+r)/C)),y0=Math.max(0,Math.floor((o.y-r)/C)),y1=Math.min(gh-1,Math.floor((o.y+(o.h||0)+r)/C));
+    for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const px=x*C+C/2,py=y*C+C/2,d=Math.hypot(px-clamp(px,o.x,o.x+(o.w||0)),py-clamp(py,o.y,o.y+(o.h||0)));if(d<r)f(y*gw+x,d);}};
+  N18.tr=[];const base=k=>k.split('@')[0];
+  for(const d of L.decor){const r=TREE18[base(d.k)];if(r)N18.tr.push({x:d.x,y:d.y,r:r*(d.s||1)});}
+  for(const n of L.nodes)if(!n.dead&&n.tool)N18.tr.push({x:n.x,y:n.y,r:n.k==='tree'?15:20});
+  for(const t of N18.tr)near(t,t.r+13,i=>{c[i]=N18.TRUNK;});
+  const wall=L.blockers.filter(b=>!b.on||b.on());
+  for(const b of wall)near(b,30,(i,d)=>{if(d<15)c[i]=0;else if(c[i]===1)c[i]=2;});
+  for(let y=0;y<gh;y++)for(let x=0;x<gw;x++){const px=x*C+C/2,py=y*C+C/2;if(px<30||py<40||px>D.W-30||py>D.H-30)c[y*gw+x]=0;}
+  // which parts of the map hang together: decides at once whether there is a way at all
+  const cp=N18.comp=new Uint16Array(gw*gh),q=new Int32Array(gw*gh);let id=0;
+  for(let s=0;s<c.length;s++){if(!c[s]||cp[s])continue;id++;let a=0,b=0;q[b++]=s;cp[s]=id;
+    while(a<b){const i=q[a++],x=i%gw;for(const j of [x>0?i-1:-1,x<gw-1?i+1:-1,i-gw,i+gw])if(j>=0&&j<c.length&&c[j]&&!cp[j]){cp[j]=id;q[b++]=j;}}}
+  // trunks by coarse square, for the push away from a trunk
+  N18.tb=new Map();for(const t of N18.tr){const k=(t.x>>7)+','+(t.y>>7);(N18.tb.get(k)||N18.tb.set(k,[]).get(k)).push(t);}}
+/* nearest open cell (an actor pushed against a wall stands in a closed one) */
+function cell18(x,y){const C=N18.C,gw=N18.gw,gx=clamp(Math.floor(x/C),0,gw-1),gy=clamp(Math.floor(y/C),0,N18.gh-1),i=gy*gw+gx;if(N18.c[i])return i;
+  let b=-1,bd=1e9;for(let dy=-3;dy<=3;dy++)for(let dx=-3;dx<=3;dx++){const xx=gx+dx,yy=gy+dy;if(xx<0||yy<0||xx>=gw||yy>=N18.gh)continue;const j=yy*gw+xx;if(!N18.c[j])continue;const d=Math.hypot(xx*C+C/2-x,yy*C+C/2-y);if(d<bd){bd=d;b=j;}}return b;}
+/* is there a way from a to b? */
+function reach18(a,b){if(!L||!L.blockers)return true;grid18();const i=cell18(a.x,a.y),j=cell18(b.x,b.y);return i<0||j<0||N18.comp[i]===N18.comp[j];}
+/* straight line free of walls and trunks */
+function see18(x0,y0,x1,y1,walls){const C=N18.C,gw=N18.gw,n=Math.ceil(Math.hypot(x1-x0,y1-y0)/10),lim=walls?99:N18.TRUNK,s=Math.floor(y0/C)*gw+Math.floor(x0/C),e=Math.floor(y1/C)*gw+Math.floor(x1/C);
+  for(let k=1;k<n;k++){const i=Math.floor((y0+(y1-y0)*k/n)/C)*gw+Math.floor((x0+(x1-x0)*k/n)/C);if(i===s||i===e)continue;const c=N18.c[i];if(!c||c>=lim)return false;}return true;}
+/* distance field to a target, shared by every monster that hunts it; at most two are computed in one step */
+function field18(t){const i=cell18(t.x,t.y),f=t.nf18;if(i<0)return f&&f.ver===N18.ver?f:null;
+  if(f&&f.ver===N18.ver&&(f.i===i||L.t-f.t<.3||N18.left<=0))return f;if(N18.left<=0&&(!f||f.ver!==N18.ver))return null;
+  N18.left--;const gw=N18.gw,c=N18.c,d=f&&f.d.length===c.length?f.d.fill(-1):new Int32Array(c.length).fill(-1),B=[];for(let k=0;k<128;k++)B.push([]);
+  d[i]=0;B[0].push(i);let n=1;
+  for(let v=0;n>0&&v<N18.FAR+100;v++){const b=B[v&127];while(b.length){const p=b.pop();n--;if(d[p]!==v)continue;const x=p%gw,w=x>0,e=x<gw-1;
+      const go=(j,s)=>{if(j<0||j>=c.length||!c[j])return;const nv=v+s*c[j];if(d[j]<0||nv<d[j]){d[j]=nv;B[nv&127].push(j);n++;}};
+      if(w)go(p-1,10);if(e)go(p+1,10);go(p-gw,10);go(p+gw,10);
+      if(w&&c[p-1]){if(p>=gw&&c[p-gw])go(p-gw-1,14);if(c[p+gw])go(p+gw-1,14);}if(e&&c[p+1]){if(p>=gw&&c[p-gw])go(p-gw+1,14);if(c[p+gw])go(p+gw+1,14);}}}
+  return t.nf18={i,d,t:L.t,ver:N18.ver};}
+/* a way that is worth walking: a camp behind a hedge with a detour of half the map counts as cut off */
+function open18(m,t){if(!reach18(m,t))return false;if(dist(m,t)<900&&see18(m.x,m.y,t.x,t.y,1))return true;const f=field18(t);if(!f)return true;const i=cell18(m.x,m.y);return i<0||(f.d[i]>=0&&f.d[i]<=N18.FAR);}
+/* the next point to walk to: the furthest cell of the way that is in plain sight */
+function way18(m,t){if(see18(m.x,m.y,t.x,t.y))return[t.x,t.y];
+  const f=field18(t);if(!f)return null;const C=N18.C,gw=N18.gw;let i=cell18(m.x,m.y);if(i<0||f.d[i]<0)return null;let best=null;
+  for(let s=0;s<16;s++){let n=-1,nd=f.d[i];const x=i%gw;
+    for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){if(!dx&&!dy)continue;const xx=x+dx;if(xx<0||xx>=gw)continue;const j=i+dy*gw+dx;if(j<0||j>=f.d.length||f.d[j]<0||f.d[j]>=nd)continue;if(dx&&dy&&(!N18.c[i+dx]||!N18.c[i+dy*gw]))continue;nd=f.d[j];n=j;}
+    if(n<0)break;i=n;const wx=(i%gw)*C+C/2,wy=Math.floor(i/gw)*C+C/2;if(!best||see18(m.x,m.y,wx,wy))best=[wx,wy];else break;}
+  return best;}
+function step18(m,x,y,spd){const d=Math.hypot(x-m.x,y-m.y);if(d<1)return;const s=Math.min(spd,d);m.x+=(x-m.x)/d*s;m.y+=(y-m.y)/d*s;}
+function walk18(m,t,spd,dt){
+  if(!m.wp18||L.t>m.wpT18||Math.hypot(m.wp18[0]-m.x,m.wp18[1]-m.y)<8){m.wp18=way18(m,t)||[t.x,t.y];m.wpT18=L.t+.16+R()*.1;}
+  // hardly any progress (a crowd at a bridge, a corner): one step to the side
+  m.jt18=(m.jt18||0)+dt;if(m.jt18>=.7){if(m.jx18!=null&&!(m.slow>0)&&Math.hypot(m.x-m.jx18,m.y-m.jy18)<spd/dt*.7*.2){m.side18=L.t+.35;m.sd18=R()<.5?-1:1;}m.jt18=0;m.jx18=m.x;m.jy18=m.y;}
+  let [x,y]=m.wp18;if(L.t<(m.side18||0)){const a=Math.atan2(y-m.y,x-m.x)+m.sd18*1.35;x=m.x+Math.cos(a)*60;y=m.y+Math.sin(a)*60;}
+  step18(m,x,y,spd);}
+/* away from the party: the open direction that ends furthest from every hero */
+function flee18(m,spd){
+  if(!m.fl18||L.t>m.flT18){let b=null,bs=-1e9;const hs=alive();for(let k=0;k<16;k++){const a=k/16*6.283,x=m.x+Math.cos(a)*84,y=m.y+Math.sin(a)*84;if(!N18.c[clamp(Math.floor(y/N18.C),0,N18.gh-1)*N18.gw+clamp(Math.floor(x/N18.C),0,N18.gw-1)]||!see18(m.x,m.y,x,y,1))continue;
+      let s=1e9;for(const h of hs)s=Math.min(s,Math.hypot(h.x-x,h.y-y));if(m.fl18&&Math.cos(a-m.fa18)>.7)s+=14;if(!see18(m.x,m.y,x,y))s-=30;if(s>bs){bs=s;b=[x,y,a];}}
+    m.fl18=b;m.fa18=b?b[2]:0;m.flT18=L.t+.3;}
+  if(m.fl18){m.face=m.fl18[0]<m.x?-1:1;step18(m,m.fl18[0],m.fl18[1],spd);}}
+/* called by updateMons for every awake monster; true = there is no way to the target and it keeps out of the fight */
+function moveMon18(m,tgt,realD,spd,reach,dt){
+  if(m.e.float){const want=m.e.ranged?m.range:reach;if(realD>want)step18(m,tgt.x,tgt.y,spd);else if(m.e.ranged&&realD<m.range*.45)step18(m,2*m.x-tgt.x,2*m.y-tgt.y,spd*.6);return false;}
+  const open=open18(m,tgt);m.cut18=!open;
+  if(m.e.ranged){
+    if(realD<=m.range){if(realD<m.range*.45&&open)step18(m,2*m.x-tgt.x,2*m.y-tgt.y,spd*.6);return false;}
+    if(open){walk18(m,tgt,spd,dt);return false;}
+    if(realD<m.range+90){step18(m,tgt.x,tgt.y,spd);return false;}}           // one more step to the bank and it can shoot
+  else{if(realD<=reach)return false;if(open){walk18(m,tgt,spd,dt);return false;}}
+  const far=Math.max(260,...alive().map(h=>h.range))+90;let nd=1e9;for(const h of alive())nd=Math.min(nd,dist(h,m));
+  if(nd<far)flee18(m,spd);return true;}
+/* a trunk is solid for a monster: it slides around it */
+function trunk18(m){const r0=Math.min(m.rad,20)*.5,cx=m.x>>7,cy=m.y>>7;for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const l=N18.tb.get((cx+a)+','+(cy+b));if(l)for(const t of l){const r=t.r*.7+r0,dx=m.x-t.x,dy=m.y-t.y;if(Math.abs(dx)>r||Math.abs(dy)>r)continue;const d=Math.hypot(dx,dy)||1;if(d<r){m.x+=dx/d*(r-d);m.y+=dy/d*(r-d);}}}}
+/* a camp on the far bank of a river without a bridge does not wake up because somebody walks by */
+function campNear18(c,m){return m.e.float||open18({x:m.hx,y:m.hy},L.leader);}
+/* who to hunt: a hero it can get to comes before one it cannot */
+function pick18(m,tgt){if(m.e.float||!tgt||m.tauntT>0||open18(m,tgt))return tgt;let b=null,bd=1e9;for(const h of L.pet&&!L.pet.dead?[...L.heroes,L.pet]:L.heroes){if(h.dead||!open18(m,h))continue;const d=dist(h,m);if(d<bd){bd=d;b=h;}}return b||tgt;}
+/* going home on foot after a fight that broke off */
+function home18(m){m.aggro=false;m.tgt=null;m.hp=m.maxHp;m.wp18=null;m.home18=L.t+12;}
+{const o=updateMons;updateMons=function(dt){if(L.state==='play'){grid18();
+   for(const m of L.mons){if(!m.home18)continue;if(m.dead||m.aggro){m.home18=0;continue;}
+     const h=m.hs18||(m.hs18={x:m.hx,y:m.hy}),d=Math.hypot(m.x-m.hx,m.y-m.hy);
+     if(d<8||L.t>m.home18||!(m.e.float||reach18(m,h))){m.x=m.hx;m.y=m.hy;m.home18=0;continue;}
+     m.face=m.hx<m.x?-1:1;const s=m.spd*1.5*dt;if(m.e.float)step18(m,m.hx,m.hy,s);else{walk18(m,h,s,dt);collide(m,Math.min(m.rad,26));}}}
+   const r=o.apply(this,arguments);
+   if(L.state==='play'&&N18.tb)for(const m of L.mons)if(!m.dead&&m.aggro&&!m.e.float&&!m.hide&&!m.boss)trunk18(m);
+   return r;};}
+/* everybody who still fights is cut off from the party and out of its reach: the fight is over, no need to wait 6 s */
+{const o=update;update=function(dt){N18.left=2;if(L&&L.state==='play')grid18();o.apply(this,arguments);if(!L||L.state!=='play'||!L.inCombat){if(L)L.cutT18=0;return;}
+   const a=L.mons.filter(m=>!m.dead&&m.aggro);L.cutT18=a.length&&a.every(m=>m.cut18&&!m.wave&&!m.hide)&&L.t-(L.hitT||0)>1.6?(L.cutT18||0)+dt:0;
+   if(L.cutT18>1.2){L.cutT18=0;for(const m of a){home18(m);if(m.camp){m.camp.aggro=true;m.camp.calm=L.t+15;}}msg('cut','They cannot get to you and pull back.',12);}};}
 
 /* ================= MAIN ================= */
 let firstTouchDone=false;
