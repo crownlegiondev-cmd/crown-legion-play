@@ -398,7 +398,7 @@ relic_heal:{n:'Sacred Chalice',slot:'ability',ic:'relic_heal',ab:'holylight',cd:
 cloak_shadow:{n:'Shadow Cloak',slot:'ability',ic:'cloak_shadow',ab:'shadowstrike',cd:10,st:{crit:5},price:95,tier:2,d:'Shadowstep: teleports behind a target and strikes for 3x damage.'},
 hammer_quake:{n:'Earthshaker',slot:'ability',ic:'hammer_quake',ab:'quake',cd:15,st:{atk:5},price:140,tier:2,d:'Earthquake: damages and stuns everything nearby for 2 s.'},
 crystal_ice:{n:'Frost Crystal',slot:'ability',ic:'crystal_ice',ab:'frostnova',cd:14,st:{},price:150,tier:2,d:'Frost Nova: freezes everything around the party for 2.5 s.'},
-feather_phoenix:{n:'Phoenix Feather',slot:'ability',ic:'feather_phoenix',ab:'phoenix',cd:40,st:{hp:10},price:200,tier:3,d:'Rebirth: revives fallen allies at 50% health.'},
+feather_phoenix:{n:'Phoenix Feather',slot:'ability',ic:'feather_phoenix',ab:'phoenix',cd:40,st:{hp:10},price:200,tier:3,d:'Death Ward: heals the party; whoever would fall in the next 10 seconds stays up instead.'},
 sp_haste:{n:'Scroll of Haste',slot:'ability',ic:'sp_haste',ab:'haste',cd:16,st:{},price:90,tier:1,caster:1,d:'Haste: the hero attacks 65% faster for 6 s.'},
 sp_fireball:{n:'Tome of Fire',slot:'ability',ic:'sp_fireball',ab:'fireball',cd:8,st:{},price:120,tier:2,caster:1,d:'Fireball: a huge fiery explosion.'},
 sp_meteor:{n:'Codex of Meteors',slot:'ability',ic:'sp_meteor',ab:'meteor',cd:22,st:{},price:260,tier:3,caster:1,d:'Meteor Storm: six meteors crash down.'},
@@ -1173,9 +1173,11 @@ function lvStars(D){const ls=S.lv[D.id];if(!ls)return [0,0,0];if(D.chal)return [
 function invCount(id){return S.inv.filter(x=>x===id).length;}
 function invFree(id){let used=0;for(const c in S.roster){const e=S.roster[c].eq;for(const k in e)if(e[k]===id)used++;}return invCount(id)-used;}
 function itemStats(rec){const t={atk:0,hp:0,arm:0,crit:0,spd:0};for(const k in rec.eq){const id=rec.eq[k];if(!id)continue;const st=itemSt(id);for(const s in st)t[s]=(t[s]||0)+st[s];}return t;}
-function partyAura(){const a={atk:0,arm:0,dr:0,hp:0,spd:0,crit:0,regen:0};if(!S)return a;for(const c of S.party){const P=perkSum(c,S.roster[c]);a.atk+=P.pAtk||0;a.dr+=P.pArm||0;a.hp+=P.pHp||0;a.spd+=P.pSpd||0;}
+/* fallen heroes stay out of everything until they are revived in the village (runs15.js) */
+const isFallen=c=>!!(S&&S.fallen&&S.fallen[c]),liveParty=()=>S.party.filter(c=>!isFallen(c));
+function partyAura(){const a={atk:0,arm:0,dr:0,hp:0,spd:0,crit:0,regen:0};if(!S)return a;for(const c of liveParty()){const P=perkSum(c,S.roster[c]);a.atk+=P.pAtk||0;a.dr+=P.pArm||0;a.hp+=P.pHp||0;a.spd+=P.pSpd||0;}
   
-  for(const c of S.party){const m=amod(heroAttrs(c,S.roster[c]).a.cha);if(m>0)a.atk+=m*.5;}
+  for(const c of liveParty()){const m=amod(heroAttrs(c,S.roster[c]).a.cha);if(m>0)a.atk+=m*.5;}
   if(S.pet&&PETS[S.pet]){const p=PETS[S.pet],v=petVal(S.pet);if(p.stat==='pAtk')a.atk+=v;else if(p.stat==='pHp')a.hp+=v;else if(p.stat==='crit')a.crit+=v;else a.regen+=v;}return a;}
 function calcStats(c,rec,noAura){const d=CLS[c],K=RC[c],role=roleOf(c,rec),RP=ROLEPACK(c,role),lv=rec.lvl,b=itemStats(rec),P=perkSum(c,rec),A=noAura?{}:partyAura();
   for(const k of ['atk','hp','arm','crit','spd'])b[k]=(b[k]||0)+(A[k]||0)+(k==='arm'?0:P[k]||0);P.regen=(P.regen||0)+(A.regen||0);
@@ -1202,7 +1204,7 @@ function startLevel(idx){
   (D.gates||[]).forEach(g=>{const G={...g,open:stepDoneId(g.step)?1:0};L.gates.push(G);B([g.x,g.y,g.w,g.h],'gate',()=>!stepDoneId(g.step));});
   (D.zones||[]).forEach(z=>{const Z={...z,paid:{},payT:0,built:!!ls.zones[z.id]||z.kind==='altar',pop:1,busy:false,shootT:0};L.zones.push(Z);
     if(z.kind==='bridge')B([z.x-z.w/2,z.y-z.h/2,z.w,z.h],'gap',()=>!ls.zones[z.id]);});
-  S.party.forEach(c=>addHeroRT(c,D.start[0]+(R()-.5)*30,D.start[1]+(R()-.5)*30));
+  liveParty().forEach(c=>addHeroRT(c,D.start[0]+(R()-.5)*30,D.start[1]+(R()-.5)*30));
   /* every visit: all camps come back; a finished level becomes a replay hunt; monsters match the party */
   for(const k in ls.cleared)delete ls.cleared[k];L.replay=ls.done?{won:false}:null;L.diff=levelDiff(D);
   D.camps.forEach(cd=>{if(!cd.respawn&&ls.cleared[cd.id])return;const camp={id:cd.id,r:cd.r,aggro:false,mons:[],respawn:!!cd.respawn,boss:!!cd.boss};L.camps.push(camp);
@@ -1427,6 +1429,7 @@ function hurtHero(h,d,o){if(h.pet)return hurtPet(h,d,o);if(h.dead||L.state!=='pl
   if(h.hp>0&&h.hp<h.maxHp*.4&&!h.used.hd){h.used.hd=1;healHero(h,h.maxHp*(.25+.03*Math.max(0,amod(h.attr.a.con))));callout(h,'Hit Dice','#7dffa0','Once per fight, recovers health. More with Constitution.');}
   if(h.hp<=0){
     if(h.c==='fighter'&&!h.used.sw){h.used.sw=1;h.hp=h.maxHp*.25;callout(h,'Second Wind!','#9fd4ff');ring(h.x,h.y-20,10,60,'#9fd4ff',.4,6);return;}
+    if(h.ward>L.t){h.ward=0;h.hp=h.maxHp*.3;callout(h,'Death Ward!','#ffe066');ring(h.x,h.y-20,10,70,'#ffe066',.4,8);sfx('holy');return;}
     h.dead=true;h.hp=0;L.deaths++;sfx('heroDie');burst(h.x,h.y-25,['#fff','#ff8080','#ffd24a'],18,220,5);assignSlots();hudDirty=true;
     if(alive().length===0)onWipe();}}
 function healHero(h,amt,silent){if(h.dead)return;if(L.inCombat)amt*=1+pSkill('medicine')/100;const a=Math.min(amt,h.maxHp-h.hp);if(a<=0)return;h.hp+=a;if(!silent){txt(h.x,h.y-62,'+'+Math.round(a),'#5dff8a',16,{life:.6});burst(h.x,h.y-30,['#7dffa0','#fff'],5,80,4,-60);}}
@@ -1496,8 +1499,7 @@ const AB={
     burst(h.x,h.y-20,['#2a2e3e','#9a6aff'],16,160,6);dmgMon(t,h.dmg*dmgMult(h)*3,{crit:true,t:'shadow',src:h,sure:1});h.atk=1;sfx('sword');hitstop(.08);},
   quake(h){monsNear(h.x,h.y,170).forEach(m=>{dmgMon(m,h.dmg*1.6,{t:'phys',src:h,sure:1});m.stun=Math.max(m.stun,m.boss?.6:2);});ring(h.x,h.y,10,180,'#c9a06a',.5,14);burst(h.x,h.y,['#c9a06a','#8a6a3a','#fff'],30,320,7);shake(12);sfx('slam');hitstop(.08);},
   frostnova(h){const c=L.leader;monsNear(c.x,c.y,200).forEach(m=>{m.freeze=m.boss?1.2:2.5;dmgMon(m,h.dmg,{t:'frost',src:h,sure:1});});ring(c.x,c.y,10,210,'#5fd7ff',.5,12);burst(c.x,c.y-20,['#a8e8ff','#fff'],34,320,5);sfx('ice');shake(5);},
-  phoenix(h){const dead=L.heroes.filter(x=>x.dead);if(!dead.length)alive().forEach(x=>healHero(x,x.maxHp*.3));else dead.forEach(x=>{x.dead=false;x.hp=x.maxHp*.5;x.x=h.x+(R()-.5)*40;x.y=h.y+(R()-.5)*40;burst(x.x,x.y-30,['#ff7a2a','#ffe066','#fff'],24,260,6,-120);callout(x,'Rebirth!','#ff9a3a');});
-    assignSlots();sfx('holy');ring(h.x,h.y,10,160,'#ff9a3a',.6,10);},
+  phoenix(h){alive().forEach(x=>{healHero(x,x.maxHp*.15);x.ward=L.t+10;burst(x.x,x.y-30,['#ff7a2a','#ffe066','#fff'],14,180,5,-100);});sfx('holy');ring(h.x,h.y,10,160,'#ff9a3a',.6,10);},
   fireball(h){const t=densest(h,500)||nearestMon(h,450);if(!t)return false;castFireball(h,t,2.4);},
   haste(h){h.b.haste=6*pfm();h.b.hasteM=.6;callout(h,'Haste!','#d38aff');sfx('magic');},
   meteor(h){const ts=L.mons.filter(m=>!m.dead&&dist(h,m)<520);if(!ts.length)return false;for(let i=0;i<6;i++){const t=ts[i%ts.length];later(i*.18,()=>{const x=t.x+(R()-.5)*40,y=t.y+(R()-.5)*30;L.fx.push({k:'meteor',x,y,t:0,life:.38});L.tele.push({x,y,r:80,t:0,life:.38,col:'255,140,40'});
@@ -1517,7 +1519,7 @@ function useAbility(hi,si){if(!L||L.state!=='play')return;const h=L.heroes[hi];i
   const r=AB[a.ab](h);if(r===false){msg('notgt','No enemy in range',1.5);sfx('deny');return;}a.cd=a.max;hudDirty=true;dq('abil');
   callout(h,ABN[a.ab],DT[ABDT[a.ab]].c,ABD[a.ab],1);}
 const ABD={chain:'Lightning arcs through 5 enemies: 2x damage.',shieldwall:'Party takes 40% less damage for 4 s.',warcry:'Party attacks 25% faster for 6 s.',holylight:'Heals the party for 25%.',shadowstrike:'Blinks behind a foe: 3x damage.',
-  quake:'Damages and stuns nearby enemies.',frostnova:'Freezes nearby enemies.',phoenix:'Revives fallen heroes at 50%.',fireball:'Huge fire explosion.',haste:'Attacks 65% faster for 6 s.',meteor:'Six meteors strike enemies.',
+  quake:'Damages and stuns nearby enemies.',frostnova:'Freezes nearby enemies.',phoenix:'Heals the party for 15%. For 10 s a deadly blow leaves a hero at 30% health instead.',fireball:'Huge fire explosion.',haste:'Attacks 65% faster for 6 s.',meteor:'Six meteors strike enemies.',
   regen:'Restores 40% health over 4 s.',dragonshield:'Party is immune for 2 s.',souldrain:'Drains life from nearby enemies.',taunt:'Enemies attack this hero. Takes 40% less damage for 4 s.',smite:'3.5x holy damage and a stun.',
   entangle:'Roots and damages enemies around the party.',bless:'Party deals +15% damage for 6 s.',vanish:'Untouchable for 2 s, then faster attacks.',rainarrows:'Ten arrows strike the thickest crowd.',curse:'Enemies nearby take +10% damage for 6 s.'};
 
@@ -1528,16 +1530,8 @@ function updateWaves(dt){const w=L.wave;if(!w)return;const W_=L.D.waves;
       w.state='fight';banner(`Wave ${w.i+1}`,`of ${W_.list.length}`);sfx('roar');}}
   else if(w.state==='fight'){if(w.mons.every(m=>m.dead)){w.i++;if(w.i>=W_.list.length){L.ls.waves[w.zid]=true;L.wave=null;advanceSteps();}else{w.state='spawn';w.t=3;toast(`Wave ${w.i+1} is coming…`);}}}}
 
-/* ---------- wipe / respawn ---------- */
+/* ---------- the party is down: there is no second try inside a level (runs15.js) ---------- */
 function onWipe(){L.state='lose';inp.active=false;later(1.1,()=>showDefeat());}
-function respawn(){const D=L.D;L.state='play';L.leader.x=D.start[0];L.leader.y=D.start[1];
-  L.heroes.forEach(h=>{h.dead=false;if(h.bear>0)endBear(h);h.hp=h.maxHp;h.x=D.start[0]+(R()-.5)*40;h.y=D.start[1]+(R()-.5)*40;h.b={insp:0,haste:0,hasteM:1,dr:0,drV:0,inv:0,regen:0,regenR:0,flame:0,flameT:0,slow:0};});
-  if(L.wave){L.wave.mons.forEach(m=>{m.dead=true;m.deadT=1;});L.wave=null;}
-  L.camps.forEach(c=>{c.aggro=false;c.mons=c.mons.filter(m=>!m.add);c.mons.forEach(m=>{if(!m.dead){m.aggro=false;m.hp=m.maxHp;m.x=m.hx;m.y=m.hy;m.stun=m.freeze=m.slow=m.hex=m.burn=0;m.enr=0;}});});
-  /* the boss fell but its helpers finished the party: the helpers are gone now, so the camp counts as cleared */
-  L.camps.forEach(c=>{if(!c.respawn&&!c.cleared&&c.mons.length&&c.mons.every(m=>m.dead)){c.cleared=true;L.ls.cleared[c.id]=true;}});
-  L.mons=L.mons.filter(m=>!m.wave&&!m.add);L.proj=[];L.eproj=[];L.tele=[];L.timers=[];assignSlots();setMusic(lvMus());
-  const cx=clamp(L.leader.x-W/2,0,D.W-W),cy=clamp(L.leader.y-H*.6,0,camMaxY());L.cam.x=cx;L.cam.y=cy;hudDirty=true;advanceSteps();}
 function endBear(h){h.bear=0;h.maxHp-=h.bearAdd||0;h.hp=Math.min(h.hp,h.maxHp);h.range=CLS.druid.range;burst(h.x,h.y-30,['#8a5530','#5fbf4a'],14,200,5);}
 
 /* ---------- harvesting ---------- */
@@ -1608,14 +1602,14 @@ function update(dt){
   for(const g of L.gates){if(stepDoneId(g.step)){g.open=Math.min(1,g.open+dt*.8);continue;}if(Math.abs(Ld.x-(g.x+g.w/2))<g.w&&Math.abs(Ld.y-(g.y+g.h/2))<100&&!inC)msg('gate'+g.id,'The way is sealed. Follow your objective to open it.',7);}
   updateMons(dt);updatePet(dt,inC,cmd);updateHazards(dt);
   for(let i=L.calls.length-1;i>=0;i--){L.calls[i].t+=dt;if(L.calls[i].t>=L.calls[i].life)L.calls.splice(i,1);}
-  if(TH().erupt&&L.state==='play'){L.eruptT-=dt;if(L.eruptT<=0){L.eruptT=3.5+R()*3;const a=R()*6.28,r=40+R()*220,x=Ld.x+Math.cos(a)*r,y=Ld.y+Math.sin(a)*r,dm=(5+L.D.lvTop*.8)*(L.diff?L.diff.dmg:1);
+  if(TH().erupt&&L.state==='play'){L.eruptT-=dt;if(L.eruptT<=0){L.eruptT=3.5+R()*3;const a=R()*6.28,r=40+R()*220,x=Ld.x+Math.cos(a)*r,y=Ld.y+Math.sin(a)*r,dm=(5+L.D.lvTop*.8)*(L.diff?L.diff.dmg:1)*(L.erX||1);
     L.tele.push({x,y,r:70,t:0,life:1.3,col:'255,120,30'});later(1.3,()=>{if(L.state!=='play')return;sfx('boom');ring(x,y,8,80,'#ff8a2a',.35,10);burst(x,y,['#ff8a2a','#ffd24a','#555'],16,260,6,-200);shake(4);alive().forEach(h=>{if(Math.hypot(h.x-x,h.y-y)<70)hurtHero(h,dm,{t:'fire'});});});}}
   if(L.state==='play'){
     for(let i=L.cages.length-1;i>=0;i--){const c=L.cages[i];if(dist(Ld,c)<62&&!inC){L.cages.splice(i,1);freeCage(c);}}
     for(let i=L.chests.length-1;i>=0;i--){const c=L.chests[i];if(dist(Ld,c)<54){L.ls.chests[c.i]=true;L.chests.splice(i,1);openChest(c);}}
     for(let i=L.items.length-1;i>=0;i--){const it=L.items[i];if(dist(Ld,it)<54&&!inC){L.items.splice(i,1);takeItem(it);}}
     updateZones(dt);
-    if(dist(Ld,L.fire)<90&&!inC){let rev=false;L.heroes.forEach(h=>{if(h.dead){h.dead=false;h.hp=h.maxHp*.3;h.x=L.fire.x;h.y=L.fire.y;rev=true;burst(h.x,h.y-20,['#ffb03a','#fff'],14,160,5,-100);}healHero(h,h.maxHp*.25*dt,true);});if(rev){assignSlots();msg('fire','The campfire revives your fallen heroes.',8);sfx('heal');}}
+    if(dist(Ld,L.fire)<90&&!inC){L.heroes.forEach(h=>healHero(h,h.maxHp*.25*dt,true));}
     updateWaves(dt);}
   for(let i=L.proj.length-1;i>=0;i--){const p=L.proj[i];if(p.tgt&&!p.tgt.dead){p.lx=p.tgt.x;p.ly=p.tgt.y-p.tgt.e.h*.45;}
     const dx=p.lx-p.x,dy=p.ly-p.y,d=Math.hypot(dx,dy),st=p.spd*dt;p.a=Math.atan2(dy,dx);
@@ -1993,9 +1987,9 @@ REGIONS.forEach(R=>{R.lv=[];for(let li=0;li<5;li++){let D;
   D.idx=LEVELS.length;R.lv.push(D);LEVELS.push(D);}});
 /* level helpers */
 const regDone=i=>{const D=REGIONS[i].lv[4];return !!(S&&S.lv[D.id]&&S.lv[D.id].done);};
-const regUnlocked=i=>i===0||!!(S&&S.diff>0)||regDone(i-1)||(REGIONS[i].portal&&regDone(7));
+const regUnlocked=i=>i===0||regDone(i-1)||(REGIONS[i].portal&&regDone(7));
 const lvUnlocked=D=>regUnlocked(D.reg)&&(D.li===0||!!(S.lv[REGIONS[D.reg].lv[D.li-1].id]||{}).done);
-const CH_TIER=()=>S&&S.diffMax>0?10:1+REGIONS.filter((r,i)=>regDone(i)).length;
+const CH_TIER=()=>1+REGIONS.filter((r,i)=>regDone(i)).length;
 
 /* ================= LEVELS v2 =================
    Generated levels (stages II-IV of every region) now come in four shapes instead of one road:
@@ -2586,7 +2580,7 @@ const ITEM4={
  feather_phoenix:[3,4,520,{hp:15,wis:2}],sp_meteor:[3,5,640,{int:2}],troll_ring:[3,0,600,{hp:20,con:2}],dragon_shield:[3,0,900,{arm:6,r_fire:20}],
  lw1:[4,6,2400,{atk:150,crit:10,wis:2,r_nature:20}],lw2:[4,6,2600,{atk:170,crit:16,dex:2,r_shadow:15}],la1:[4,7,3200,{hp:160,arm:20,con:2,r_frost:25}],lw3:[4,7,3600,{atk:200,spd:20,dex:2,r_nature:15}],
  lt1:[4,8,4400,{atk:60,crit:16,spd:20,int:2,r_fire:20}],la2:[4,8,5000,{hp:200,arm:22,spd:12,cha:2,r_shadow:25}],lw4:[4,9,6200,{atk:250,crit:16,str:2,r_frost:25}],
- lw5:[4,9,7500,{atk:320,crit:12,hp:40,str:3,r_fire:25}],lt2:[4,10,10000,{atk:140,hp:140,arm:10,crit:16,spd:25,str:1,dex:1,con:1,int:1,wis:1,cha:1,r_shadow:20,r_arcane:20}],phylactery:[4,0,3000,{atk:40,int:2,r_shadow:20}]};
+ lw5:[4,9,7500,{atk:320,crit:12,hp:40,str:3,r_fire:25}],lt2:[4,10,10000,{atk:140,hp:140,arm:10,crit:16,spd:25,str:1,dex:1,con:1,int:1,wis:1,cha:1,r_shadow:20,r_arcane:20}],phylactery:[3,0,900,{atk:40,int:2,r_shadow:20}]};
 for(const id in ITEM4){const [r,t,p,st]=ITEM4[id];Object.assign(ITEMS[id],{rar:r,tier:t||ITEMS[id].tier||1,price:p,st});if(r===4)ITEMS[id].leg=1;}
 SHOP_ORDER.splice(SHOP_ORDER.indexOf('a5')+1,0,'a6');
 const rarOf=id=>ITEMS[id].rar||1;
@@ -2853,9 +2847,7 @@ function renderPick(){$('s-pick').innerHTML=`<div class="ph"><div class="t h tit
 /* ---------- level HUD & story ---------- */
 let barSig='';
 const BGC={green:'radial-gradient(ellipse at 50% 40%,rgba(30,60,20,.92),rgba(6,10,4,.97))',snow:'radial-gradient(ellipse at 50% 40%,rgba(40,60,90,.92),rgba(6,8,16,.97))',under:'radial-gradient(ellipse at 50% 40%,rgba(10,50,50,.92),rgba(2,6,8,.98))',abyss:'radial-gradient(ellipse at 50% 40%,rgba(60,10,80,.92),rgba(6,0,10,.98))'};
-function showDefeat(){if(screen!=='level'||!L||L.state!=='lose')return;modal(`<div class="mh h" style="color:#ff8a7a">Your party has fallen</div><p class="mp">Everything you gathered is kept. Rest at the campfire and try again, or improve your heroes: spend their points, buy better gear, forge what you have.</p>
-  <p class="mp" style="font-size:.8em;opacity:.85"><b>Tip:</b> move out of the red circles, and tap your ability buttons at the right moment.</p>
-  <div class="mbt"><div class="btn gold tap" data-a="respawn">Rise at the campfire</div><div class="btn b tap" data-a="exit">World map</div></div>`,{noclose:1});}
+function showDefeat(){}   // runs15.js
 
 /* ---------- actions ---------- */
 $('ui').addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(!t)return;e.stopPropagation();act(t.dataset.a,t.dataset.v);});
@@ -2986,7 +2978,7 @@ function heroModal(c,pick,sel){const d=CLS[c],r=(S&&S.roster[c])||newRec(),st=S&
 function renderShop(){const tabs={gear:'Gear',legend:'Legendary',relic:'Relics',spell:'Spells',tavern:'Tavern',sell:'Sell'},tier=CH_TIER();
   let body='';
   if(shopTab==='tavern')body=`<div class="mp" style="padding:0 .8em;opacity:.85">Heroes for hire, 150 gold each.</div>`+S.tavern.map(c=>{const has=S.roster[c];return `<div class="row frame">${portHTML(c).replace('class="port ','style="width:3.2em;height:3.2em;--pc:'+CLS[c].color+'" class="port ')}<div class="tx"><b class="h">${CLS[c].name}</b><br><span style="color:#f2c66a">${CLS[c].cl}</span> ${roleTag(BASEROLE[c])}</div>${has?'<b style="color:#9fff8a">Hired</b>':`<div class="btn gold sm tap" data-a="hire" data-v="${c}"><img src="${icon('gold')}" style="width:1.2em">150</div>`}</div>`;}).join('');
-  else if(shopTab==='sell'){const ids=[...new Set(S.inv)].filter(id=>invFree(id)>0);body=`<div class="mp" style="padding:0 .8em;opacity:.85">Unequipped gear sells for a sixth of its price. Forge levels are lost.</div>`+(ids.length?ids.map(id=>{const it=ITEMS[id];return `<div class="row frame"><div class="ic r${rarOf(id)}" style="font-size:.8em"><img src="${icon(it.ic)}">${upLv(id)?`<span class="cnt">+${upLv(id)}</span>`:''}</div><div class="tx"><b class="h" style="color:${RAR[rarOf(id)].c}">${it.n}</b><br>${RAR[rarOf(id)].n} · ${invFree(id)} unequipped</div><div class="btn gold sm tap" data-a="sellitem" data-v="${id}"><img src="${icon('gold')}" style="width:1.2em">${sellPrice(id)}</div></div>`;}).join(''):'<div class="mp" style="padding:0 .8em;opacity:.6">No unequipped gear. Unequip items in the Hall of Heroes to sell them.</div>')+'<div class="sec">Materials</div>'+['wood','stone'].map(k=>`<div class="row frame"><img src="${icon(k)}" style="width:2.4em"><div class="tx"><b class="h">${k==='wood'?'Wood':'Stone'}</b><br>You have ${S[k]} · sells for ${SELL[k]} gold each</div><div class="btn sm tap ${S[k]?'':'d'}" data-a="sell" data-v="${k}|1">×1</div><div class="btn sm tap ${S[k]>=10?'':'d'}" data-a="sell" data-v="${k}|10">×10</div></div>`).join('')+`<div class="mp" style="padding:0 .8em;opacity:.7">Keep enough for bridges and towers.</div>`;}
+  else if(shopTab==='sell'){const ids=[...new Set(S.inv)].filter(id=>invFree(id)>0&&rarOf(id)<4);body=`<div class="mp" style="padding:0 .8em;opacity:.85">Unequipped gear sells for a sixth of its price. Forge levels are lost.</div>`+(ids.length?ids.map(id=>{const it=ITEMS[id];return `<div class="row frame"><div class="ic r${rarOf(id)}" style="font-size:.8em"><img src="${icon(it.ic)}">${upLv(id)?`<span class="cnt">+${upLv(id)}</span>`:''}</div><div class="tx"><b class="h" style="color:${RAR[rarOf(id)].c}">${it.n}</b><br>${RAR[rarOf(id)].n} · ${invFree(id)} unequipped</div><div class="btn gold sm tap" data-a="sellitem" data-v="${id}"><img src="${icon('gold')}" style="width:1.2em">${sellPrice(id)}</div></div>`;}).join(''):'<div class="mp" style="padding:0 .8em;opacity:.6">No unequipped gear. Unequip items in the Hall of Heroes to sell them.</div>')+'<div class="sec">Materials</div>'+['wood','stone'].map(k=>`<div class="row frame"><img src="${icon(k)}" style="width:2.4em"><div class="tx"><b class="h">${k==='wood'?'Wood':'Stone'}</b><br>You have ${S[k]} · sells for ${SELL[k]} gold each</div><div class="btn sm tap ${S[k]?'':'d'}" data-a="sell" data-v="${k}|1">×1</div><div class="btn sm tap ${S[k]>=10?'':'d'}" data-a="sell" data-v="${k}|10">×10</div></div>`).join('')+`<div class="mp" style="padding:0 .8em;opacity:.7">Keep enough for bridges and towers.</div>`;}
   else{const list=shopTab==='legend'?LEG_ORDER:SHOP_ORDER.filter(id=>{const it=ITEMS[id];return shopTab==='gear'?['weapon','armor','trinket'].includes(it.slot):shopTab==='spell'?it.caster:(it.slot==='ability'&&!it.caster);});
     const lockName=t=>REGIONS[Math.min(8,t-2)].n;
     body=(shopTab==='legend'?`<div class="mp" style="padding:0 .8em;opacity:.85">Masterwork gear. Each piece grants its own active ability and can be forged higher forever.</div>`:'')+`<div class="shopgrid">${list.map(id=>{const it=ITEMS[id],lock=it.tier>tier;return `<div class="sc ${lock?'lock':''} tap" data-a="shopsel" data-v="${id}"><div class="ic r${rarOf(id)} ${shopSel===id?'sel':''}"><img src="${icon(lock?'lock':it.ic)}">${invCount(id)?`<span class="cnt">${invCount(id)}</span>`:''}</div><div class="nm">${lock?lockName(it.tier):it.n}</div><div class="pr"><img src="${icon('gold')}">${it.price}</div></div>`;}).join('')}</div>`;
@@ -3096,8 +3088,7 @@ function act(a,v){sfx('click');
     case 'pause':modal(`<div class="mh h">Paused</div><p class="mp">${L.D.ch}: ${L.D.n}. Leaving keeps everything you have gathered and every objective you finished.</p>
       <div class="mbt"><div class="btn gold tap" data-a="close">Resume</div><div class="btn b tap" data-a="exit">Return to Oakhaven</div></div>
       <div class="mbt"><div class="btn sm b tap" data-a="guide">? Guide</div><div class="btn sm b tap" data-a="codex">Bestiary</div></div>`);break;
-    case 'exit':closeModal();save();show('village');break;
-    case 'respawn':modalCtx=null;closeModal();respawn();break;}}
+    case 'exit':closeModal();save();show('village');break;}}
 
 /* ================= v4: daily quests, Mistgem shop, Patron (TEST MODE: no real payments) ================= */
 const TODAY=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
@@ -3637,33 +3628,33 @@ for(const id in ITEMS){const it=ITEMS[id];if(it.price)it.price=Math.round(it.pri
 
 /* ---- difficulty ---- monsters no longer copy the party's gear: better gear really makes the game easier.
    Harder content comes from the difficulty tiers (rules.js) instead. */
-function levelDiff(D){const d=diffMul(DT_());return D.idx===0&&!DT_()?{...d,dmg:.7}:d;}   // the first level is started alone, so its enemies hit softer
+const T1HP=[1,1.1,1.05,1.15,1.2,1.25,1.25,1.25,1.1],T1DMG=[1,1.12,1.05,1.25,1.35,1.4,1.4,1.28,1.1],T1BOSS=[.94,1.02,1,.95,1.1,1.1,.97,1.02,.9];   // tier I, by region: combos and boss items made the later lands too easy
+function levelDiff(D){const d=diffMul(DT_());return D.idx===0&&!DT_()&&!(L&&L.replay)?{...d,dmg:.7}:DT_()?d:{...d,hp:d.hp*T1HP[D.reg],dmg:d.dmg*T1DMG[D.reg]};}   // the first level is started alone, so its enemies hit softer
 
 /* ---- replay: a finished level becomes a hunt for its boss (or all camps) ---- */
 function replayTargets(){const b=L.camps.filter(c=>c.boss);return b.length?b:L.camps.filter(c=>!c.respawn);}
 function replayText(){const t=replayTargets(),done=t.filter(c=>L.ls.cleared[c.id]).length;
   const boss=t.length&&t[0].boss?t[0].mons.find(m=>m.boss):null;
-  return boss?`Replay · Defeat ${boss.e.n} again`:`Replay · Clear the camps ${done}/${t.length}`;}
+  return boss?`Replay · Defeat ${boss.e.n} again`:`Replay · Clear the camps ${done}/${t.length}${needDef15()?' · Hold the watchtower':''}`;}
 {const o=update;update=function(dt){o.apply(this,arguments);
-  if(L&&L.replay&&!L.replay.won&&L.state==='play'){const t=replayTargets();if(t.length&&t.every(c=>L.ls.cleared[c.id])){L.replay.won=true;
+  if(L&&L.replay&&!L.replay.won&&L.state==='play'){const t=replayTargets();if(t.length&&t.every(c=>L.ls.cleared[c.id])&&!needDef15()){L.replay.won=true;
     const g=Math.round(8*((REGIONS[L.D.reg]||REGIONS[0]).tier||1)*goldMul());S.gold+=g;later(.4,()=>toast(`Replay bonus +${g} gold`,'gold'));finishLevel();}}};}
 
 /* ================= RARE FINDS =================
-   Very rarely a level hides a glinting cache in an out-of-the-way spot (4% per visit, never in boss
-   stages). It holds an epic item, or 1 time in 14 a legendary one. Elites (0.4%) and bosses (3%) can
-   drop one too. A faint sparkle and a hint give it away when the party comes near. */
-const RARE={cache:.04,elite:.004,boss:.03,legend:.07,bossTier:.18,legendTier:.03,legendMax:.35};   // *Tier: on higher difficulties
-function rareItem(){const t=DT_()?10:L&&L.D&&L.D.reg!=null?REGIONS[L.D.reg].tier:1,leg=Math.random()<Math.min(RARE.legendMax,RARE.legend+RARE.legendTier*DT_()),want=leg?4:3;
-  let c=Object.keys(ITEMS).filter(id=>(ITEMS[id].rar||1)===want&&(ITEMS[id].tier||1)<=t+1);if(!c.length)c=Object.keys(ITEMS).filter(id=>(ITEMS[id].rar||1)===want);
-  return c.length?c[Math.floor(Math.random()*c.length)]:null;}
+   Very rarely a level hides a glinting cache in an out-of-the-way spot (3% per visit, never in boss stages) with an
+   epic item. Elites (0.3%) and bosses (2%) can drop one too. Every epic item exists once: when all are owned the find
+   is region material. Legendary items come only from region bosses at the end of a full run (runs15.js). */
+const RARE={cache:.03,elite:.003,boss:.02};
+function rareItem(){const t=DT_()?10:L&&L.D&&L.D.reg!=null?REGIONS[L.D.reg].tier:1,c=epicLeft();const n=c.filter(id=>(ITEMS[id].tier||1)<=t+1),p=n.length?n:c;
+  if(!p.length){const sp=REGIONS[L.D.reg].spec;S[sp]+=4;uiPop(sp,4);return null;}return p[Math.floor(Math.random()*p.length)];}
 function grantRare(id,x,y,src){if(!id)return;S.inv.push(id);sfx('freed');burst(x,y-30,['#fff4a0','#ffd24a','#c06aff','#fff'],34,320,6);
-  txt(x,y-90,(ITEMS[id].rar===4?'LEGENDARY! ':'Rare find! ')+ITEMS[id].n,ITEMS[id].rar===4?'#ff9a3a':'#c08aff',24,{life:2.2});
-  later(.4,()=>toast(`${ITEMS[id].rar===4?'Legendary':'Rare'} ${src}: ${ITEMS[id].n}!`,ITEMS[id].ic));save();}
+  txt(x,y-90,('Rare find! ')+ITEMS[id].n,'#c08aff',24,{life:2.2});
+  later(.4,()=>toast(`Rare ${src}: ${ITEMS[id].n}!`,ITEMS[id].ic));save();}
 {const o=startLevel;startLevel=function(){const res=o.apply(this,arguments);try{const D=L.D;
-  if(!D.bossLv&&Math.random()<RARE.cache*diffMul(DT_()).rare){const sp=(D.secret&&D.secret.length?D.secret:(D.chests||[]).map(c=>[c[0]+60,c[1]-40]));
+  if(!D.bossLv&&Math.random()<RARE.cache*diffMul(DT_()).res){const sp=(D.secret&&D.secret.length?D.secret:(D.chests||[]).map(c=>[c[0]+60,c[1]-40]));
     if(sp.length){const p=sp[Math.floor(Math.random()*sp.length)];L.chests.push({i:'rare',x:p[0],y:p[1],g:5,rare:1});L.rareHint=0;}}}catch(e){}return res;};}
 {const o=openChest;openChest=function(c){o.apply(this,arguments);if(c.rare)grantRare(rareItem(),c.x,c.y,'cache');};}
-{const o=killMon;killMon=function(m){o.apply(this,arguments);if(!L)return;const p=(m.boss?(DT_()&&L.D.bossLv?RARE.bossTier:RARE.boss):m.elite?RARE.elite:0)*diffMul(DT_()).rare;if(p&&Math.random()<p)grantRare(rareItem(),m.x,m.y,'drop');};}
+{const o=killMon;killMon=function(m){o.apply(this,arguments);if(!L)return;const p=(m.boss?RARE.boss:m.elite?RARE.elite:0)*diffMul(DT_()).res;if(p&&Math.random()<p)grantRare(rareItem(),m.x,m.y,'drop');};}
 {const o=update;update=function(dt){o.apply(this,arguments);if(!L||screen!=='level')return;
   for(const c of L.chests){if(!c.rare)continue;if(Math.random()<dt*6)L.parts.push({x:c.x+(Math.random()-.5)*44,y:c.y-20-Math.random()*30,vx:0,vy:-24,life:1,t:0,col:Math.random()<.5?'#fff4a0':'#e0b0ff',size:2.6,grav:-10});
     if(!L.rareHint&&Math.hypot(L.leader.x-c.x,L.leader.y-c.y)<520){L.rareHint=1;toast('Something glints nearby…','star');}}};}
@@ -4001,7 +3992,7 @@ const skSpent=r=>Object.values(r.sk||{}).reduce((a,b)=>a+b,0);
 const skFree=r=>skPoints(r.lvl)-skSpent(r);
 function skScore(c,r,k,at){const rk=skRank(c,r,k);if(!rk)return 0;at=at||heroAttrs(c,r).a;return skCalc(rk,amod(at[SKILLS[k].a]));}
 const skVal=(c,r,k,at)=>+(skScore(c,r,k,at)*SKILLS[k].v).toFixed(2);
-const partyBest=k=>S?S.party.reduce((b,c)=>S.roster[c]?Math.max(b,skVal(c,S.roster[c],k)):b,0):0;
+const partyBest=k=>S?liveParty().reduce((b,c)=>S.roster[c]?Math.max(b,skVal(c,S.roster[c],k)):b,0):0;
 /* party-wide values are read many times a second, so keep them for the length of a level visit */
 function pSkill(k){if(!L)return partyBest(k);const g=L.pbest||(L.pbest={});return g[k]!=null?g[k]:(g[k]=partyBest(k));}
 /* recommended build for the Auto button (and the balance bot) */
@@ -4057,25 +4048,22 @@ function monStats(k,lv,bossLv){const e=EN[k],kd=MK[mKind(k)],at={};const up=Math
   const hp=(e.hp*MON_T.hp*(1+MON_T.hpLv*(lv-1))+(lv-1)*Math.max(0,amod(at.con))*MON_T.con*size)*(e.boss?(bossLv?MON_T.bossLv:MON_T.boss)*clamp(.4+lv*.045,.5,1.1):e.elite?MON_T.elite:1);
   return {at,hp:Math.round(hp),dmg:e.dmg*MON_T.dmg*(1+MON_T.dmgLv*(lv-1))*(e.boss?.37+.0078*lv:e.elite?MON_T.eliteDmg:1),ac:11+kd.ac+Math.min(3,amod(at.dex))+Math.floor(lv*.22),hit:prof(lv)+key-(e.boss?0:1),dc:8+prof(lv)+(e.boss?4:2)};}
 
-/* --- difficulty: finished campaigns can be replayed on higher and higher tiers --- */
-const DIFFN=['Adventure','Heroic','Epic','Mythic','Legendary'];
-const DIFF_MAX=20;
-const diffName=t=>t<5?DIFFN[t]:'Legendary +'+(t-4);
-const DT_=()=>(S&&S.diff)||0;
-const diffMul=t=>t?{hp:1.15*Math.pow(1.17,t-1),dmg:1.12*Math.pow(1.11,t-1),hit:Math.floor(t/3),gold:1+.6*t,res:1+.6*t,rare:1+.8*t}:{hp:1,dmg:1,hit:0,gold:1,res:1,rare:1};
-const monLv=lv=>DT_()?19+Math.round(lv*.15):lv;             // on higher tiers every land is a match for level 20 heroes
-function setDiff(t){if(!S||t<0||t>S.diffMax||t===S.diff)return;S.lvAll[S.diff]=S.lv;S.qAll[S.diff]=S.q;S.diff=t;S.lv=S.lvAll[t]||{};S.q=S.qAll[t]||{};delete S.lvAll[t];delete S.qAll[t];save();}
-const tierDone=()=>REGIONS.every((r,i)=>regDone(i));
-{const o=fixSave;fixSave=function(){o.apply(this,arguments);if(S.diff==null)S.diff=0;if(!S.lvAll)S.lvAll={};if(!S.qAll)S.qAll={};
-  if(S.diffMax==null)S.diffMax=tierDone()?1:0;
-  if(S.rules!==5){for(const c in S.roster)S.roster[c].xp=0;S.rules=5;}};}
+/* --- difficulty: five tiers, opened region by region with full runs (runs15.js). T15 is set while a screen shows another tier --- */
+const DIFFN=['Adventure','Heroic','Epic','Mythic','Nightmare'],TIERS=5;
+const diffName=t=>DIFFN[t];
+let T15=null;
+const DT_=()=>T15!=null?T15:(L&&screen==='level'&&L.tier)||0;
+const TIERM=[{hp:1,dmg:1,hit:0,gold:1,res:1},{hp:1.4,dmg:1.27,hit:0,gold:1.5,res:1.4},{hp:1.65,dmg:1.36,hit:0,gold:2,res:1.8},{hp:2.1,dmg:1.55,hit:1,gold:2.5,res:2.2},{hp:2.7,dmg:1.8,hit:1,gold:3,res:2.6}];   // measured with tools/balance_bot.py --tier
+const diffMul=t=>TIERM[t];
+const monLv=lv=>DT_()?19+Math.round(lv*.15):L&&screen==='level'&&L.replay?Math.max(lv,Math.min(20,Math.max(...L.heroes.map(h=>h.rec.lvl),1)-2)):lv;   // tier II and up: every land is a match for level 20 heroes; a replayed land keeps up with the party
+{const o=fixSave;fixSave=function(){o.apply(this,arguments);  if(S.rules!==5){for(const c in S.roster)S.roster[c].xp=0;S.rules=5;}};}
 
 /* --- levels: monster levels 1-21 over the campaign, about a quarter more enemies --- */
 {const add=(m,i,D)=>{const a=i*2.4+m[2]*.01;return [m[0],m[1],Math.round(clamp(m[2]+Math.cos(a)*46,60,D.W-60)),Math.round(clamp(m[3]+Math.sin(a)*34,70,D.H-60))];};
  for(const D of LEVELS){const base=RBASE(REGIONS[D.reg].tier,D.li);
   if(!D.gen){const all=D.camps.flatMap(c=>c.m).concat(D.waves?D.waves.list.flat():[]),mn=Math.min(...all.map(m=>m[1]));all.forEach(m=>{m[1]=Math.max(1,Math.round(base+(m[1]-mn)*.5));});D.lvOff=0;}
   D.camps.forEach(c=>{const reg=c.m.filter(m=>!EN[m[0]].boss&&!EN[m[0]].elite);if(!reg.length||(D.reg===0&&D.li===0&&c.id==='guard'))return;const n=Math.max(1,Math.round(reg.length*.28));for(let i=0;i<n;i++)c.m.push(add(reg[i%reg.length],i,D));});
-  if(D.waves)D.waves.list.forEach(w=>{const reg=w.filter(m=>!EN[m[0]].elite);w.push([...reg[0]]);});
+  if(D.waves){const l=D.waves.list,n=D.reg===0?1:2;l.forEach(w=>{const reg=w.filter(m=>!EN[m[0]].elite);for(let i=0;i<n;i++)w.push([...reg[i%reg.length]]);});l.push([...l[l.length-1].map(m=>[...m]),[...l[0][0]]]);}   // four waves; higher tiers add more (runs15.js)
   const lv=D.camps.flatMap(c=>c.m.map(m=>m[1]));D.lvMin=Math.min(...lv);D.lvTop=Math.max(...lv);}}
 
 /* --- experience: kills, objectives, finished levels and quests. The table is built from what the campaign really holds,
@@ -4104,8 +4092,7 @@ const goldMul=()=>diffMul(DT_()).gold*(1+pSkill('sleight')/100);
 {const o=startLevel;startLevel=function(){const r=o.apply(this,arguments);L.pbest=null;L.chests.forEach(c=>{c.g=Math.round(c.g*goldMul());});return r;};}
 {const o=completeStep;completeStep=function(i){const s=L.D.steps[i],rw=s.reward||{},g=Math.round((rw.gold||0)*(goldMul()-1)),rm=diffMul(DT_()).res-1;
   const r=o.apply(this,arguments);if(g>0){S.gold+=g;uiPop('gold',g);}if(rw.res&&rm>0)for(const k in rw.res){const n=Math.round(rw.res[k]*rm);S[k]+=n;uiPop(k,n);}partyXp(L.D.xpStep);return r;};}
-{const o=finishLevel;finishLevel=function(){partyXp(L.D.xpDone);{const ls=L.ls,first=!ls.done||ls.by;if(first)ls.by=[...new Set([...(ls.by||[]),...L.heroes.map(h=>h.c)])];}const before=S.diffMax,r=o.apply(this,arguments);if(S.diff===S.diffMax&&S.diffMax<DIFF_MAX&&tierDone()){S.diffMax++;L.newTier=S.diffMax;save();}return r;};}
-{const o=showChapterEnd;showChapterEnd=function(){const nt=L&&L.newTier;o.apply(this,arguments);if(!nt)return;const t=$('story').querySelector('.txt');if(t)t.insertAdjacentHTML('afterend',`<p class="mp" style="color:#ffb84a">New difficulty unlocked: <b>${diffName(nt)}</b>. Choose it at the World Gate: stronger enemies, richer loot.</p>`);};}
+{const o=finishLevel;finishLevel=function(){partyXp(L.D.xpDone);{const ls=L.ls,first=!ls.done||ls.by;if(first)ls.by=[...new Set([...(ls.by||[]),...L.heroes.map(h=>h.c)])];}return o.apply(this,arguments);};}
 
 /* --- hero screen: attribute points and skills --- */
 function attrsHTML(c,r,st,pick){const free=pick?0:asiFree(r);
@@ -4118,15 +4105,12 @@ function skillsHTML(c,r,st,pick){const free=pick?0:skFree(r),at=st.attr.a;
    return `<div class="skr ${rk?'':'off'}"><div class="skt"><b>${s.n}</b> <small>${ATTRN[s.a]} · rank ${rk}/${SK_MAX}</small><br><span>${s.t(rk?v:next)}${rk?'':' at rank 1'}</span></div>${free>0&&rk<SK_MAX?`<div class="btn g sm tap" data-a="skill" data-v="${c}|${k}">+</div>`:''}</div>`;}).join('')}</div>`;}
 {const st=document.createElement('style');st.textContent=`.atr{position:relative}.atr .apl{margin:.25em auto 0;padding:.15em .7em;min-width:0}.sklist{display:flex;flex-direction:column;gap:.25em}.skr{display:flex;align-items:center;gap:.5em;padding:.35em .55em;background:rgba(255,255,255,.05);border-radius:.4em;text-align:left}.skr.off{opacity:.6}.skr .skt{flex:1;font-size:.82em;line-height:1.3}.skr .skt b{color:#f2c66a}
  .difrow{display:flex;align-items:center;justify-content:center;gap:.6em}.difrow b{min-width:8.5em;text-align:center;color:#ffb84a}`;document.head.appendChild(st);}
-function diffHTML(){if(!S.diffMax)return 'Lands grow more dangerous the further the road leads from Oakhaven.';const t=S.diff;
-  return `<div class="difrow"><div class="btn sm tap ${t>0?'':'d'}" data-a="diff" data-v="${t-1}">◀</div><b>${diffName(t)}</b><div class="btn sm tap ${t<S.diffMax?'':'d'}" data-a="diff" data-v="${t+1}">▶</div></div>
-  <small>${t?`Enemies: +${Math.round((diffMul(t).hp-1)*100)}% health, +${Math.round((diffMul(t).dmg-1)*100)}% damage · Loot ×${diffMul(t).gold.toFixed(1)}.`:'The original campaign.'}${t===S.diffMax&&t<DIFF_MAX?` Defeat all nine region bosses to open ${diffName(t+1)}.`:''}</small>`;}
+function diffHTML(){return '';}
 {const o=act;act=function(a,v){const re=c=>{save();sfx('lvl');heroModal(c);if(screen==='heroes')renderHeroes();if(L){L.pbest=null;const h=L.heroes.find(x=>x.c===c);if(h){const q=h.hp/h.maxHp;Object.assign(h,calcStats(c,h.rec));h.hp=h.maxHp*q;refreshAbil(h);}}};
   if(a==='asi'){const [c,k]=v.split('|'),r=S.roster[c];if(asiFree(r)>0&&baseAttr(c,r,k)<ATTR_MAX){r.asi=r.asi||{};r.asi[k]=(r.asi[k]||0)+1;re(c);}return;}
   if(a==='skill'){const [c,k]=v.split('|'),r=S.roster[c];if(skFree(r)>0&&skRank(c,r,k)<SK_MAX){r.sk=r.sk||{};r.sk[k]=(r.sk[k]||0)+1;re(c);}return;}
   if(a==='autobuild'){autoBuild(v,S.roster[v]);re(v);return;}
   if(a==='respec'){if(L)return;S.roster[v].asi={};S.roster[v].sk={};re(v);return;}
-  if(a==='diff'){const t=+v;if(t<0||t>S.diffMax){sfx('deny');return;}sfx('click');setDiff(t);renderMap();return;}
   if(a==='claim'){const q=QUESTS.find(x=>x.id===v),had=S.q[v]==='claimed',res=o.apply(this,arguments);if(q&&!had&&S.q[v]==='claimed'){questXp(questShare(q),()=>q.xp);const g=Math.round(30*REGIONS[q.reg].tier*(diffMul(DT_()).gold-1));if(g)S.gold+=g;save();toast(`Quest experience: +${q.xp}`,'star');}return res;}
   return o.apply(this,arguments);};}
 {const o=dqClaim;dqClaim=function(id){const q=S.daily.list.find(x=>x.id===id),had=q&&q.c,r=o.apply(this,arguments);if(q&&!had&&q.c){const w=q.w||Object.fromEntries(S.party.map(c=>[c,q.n])),sh={};for(const c in w)sh[c]=w[c]/q.n;questXp(sh,r=>XPNEED(r.lvl)*XPB.daily);save();}return r;};}
@@ -4182,19 +4166,19 @@ MODN.heal=['% stronger healing'];
   o(c,r);AUTO_SK[c]=keep;};}
 
 /* --- the party needs a tank and a healer --- */
-const partyRoles=()=>S.party.map(c=>roleOf(c,S.roster[c]));
+const partyRoles=()=>liveParty().map(c=>roleOf(c,S.roster[c]));
 const missingRoles=()=>['tank','healer'].filter(x=>!partyRoles().includes(x));
 const canRole=(c,r,role)=>r.lvl>=3?SUB[c].some(s=>subRole(s.id)===role)||(!r.sub&&BASEROLE[c]===role):BASEROLE[c]===role;
-const firstDone=()=>!!((S.lv[LEVELS[0].id]||{}).done||S.diff>0||S.diffMax>0);
+const firstDone=()=>!!((S.lv[LEVELS[0].id]||{}).done);
 function fillRoles(){const ids=Object.keys(S.roster),got=[];if(!ids.length||!firstDone())return got;for(const [role,c] of [['tank','fighter'],['healer','bard']])if(!Object.keys(S.roster).some(x=>canRole(x,S.roster[x],role))){const h=S.roster[c]?null:c;if(h){S.roster[h]=joinRec();if(S.party.length<4)S.party.push(h);got.push(h);}}return got;}
 {const o=finishLevel;finishLevel=function(){const r=o.apply(this,arguments);fillRoles().forEach(c=>later(1.2,()=>toast(`${CLS[c].name} heard of your deeds and joins you as a ${RN[BASEROLE[c]].toLowerCase()}!`,'hero')));save();return r;};}
 {const o=load;load=function(){const r=o.apply(this,arguments);if(r&&S)fillRoles();return r;};}
 function roleLine(){const m=missingRoles();return ['tank','healer'].map(x=>`<span style="color:${m.includes(x)?'#ff9a8a':'#9fff8a'}">${m.includes(x)?'✗':'✓'} ${RN[x]}</span>`).join(' · ');}
 function roleGate(){const m=missingRoles();const row=role=>{const l=Object.keys(S.roster).filter(c=>canRole(c,S.roster[c],role));
-   return `<div class="sec" style="margin:.7em 0 .4em">Who can be your ${RN[role].toLowerCase()}?</div><div class="qlist">${l.map(c=>{const r=S.roster[c],now=roleOf(c,r)===role,sb=SUB[c].find(s=>subRole(s.id)===role),how=now?(S.party.includes(c)?'':'Add to the party'):sb?`Choose the subclass ${sb.n}`:'';
+   return `<div class="sec" style="margin:.7em 0 .4em">Who can be your ${RN[role].toLowerCase()}?</div><div class="qlist">${l.map(c=>{const r=S.roster[c],now=roleOf(c,r)===role,sb=SUB[c].find(s=>subRole(s.id)===role),how=isFallen(c)?'Fallen. Revive in the Hall of Heroes':now?(S.party.includes(c)?'':'Add to the party'):sb?`Choose the subclass ${sb.n}`:'';
      return `<div class="row frame tap" data-a="hero" data-v="${c}">${portHTML(c).replace('class="port ','style="width:2.8em;height:2.8em;--pc:'+CLS[c].color+'" class="port ')}<div class="tx"><b class="h">${CLS[c].name}</b><br>${how}${!S.party.includes(c)&&!now?', then add to the party':''}</div></div>`;}).join('')||'<p class="mp">Hire one at the Merchant\'s tavern.</p>'}</div>`;};
   modal(`<div class="mh hd">The party is not ready</div><p class="mp">No one leaves Oakhaven without a <b style="color:${RC_.tank}">tank</b> to hold the enemy and a <b style="color:${RC_.healer}">healer</b> to keep everyone standing.</p><div class="ms">${roleLine()}</div>${m.map(row).join('')}<div class="mbt"><div class="btn gold tap" data-a="nav" data-v="heroes">Hall of Heroes</div></div>`);}
-{const o=act;act=function(a,v){if((a==='play'||a==='start')&&S&&(+v!==0||S.diff>0)&&missingRoles().length){sfx('deny');roleGate();return;}return o.apply(this,arguments);};}
+{const o=act;act=function(a,v){if((a==='play'||a==='start')&&S&&(+v!==0||firstDone())&&!runGoes(+v)&&liveParty().length&&missingRoles().length){sfx('deny');roleGate();return;}return o.apply(this,arguments);};}
 {const st=document.createElement('style');st.textContent=`.rl{display:inline-block;font-family:Cinzel,serif;font-weight:700;font-size:.85em;line-height:1.2;padding:.05em .45em;border-radius:.35em;color:#140e22;background:var(--rc);text-shadow:none}
 .pslot .rl,.rc .rl{font-size:.95em}.subc .rl{margin:.25em 0}`;document.head.appendChild(st);}
 
@@ -4203,7 +4187,7 @@ function roleGate(){const m=missingRoles();const row=role=>{const l=Object.keys(
 const GUIDE={
  start:['Start',()=>`<p class="mp"><b>Drag</b> anywhere to move the party. Your heroes attack on their own; <b>you</b> decide where they stand and when they use their abilities.</p>
   <ul class="gl"><li><b>Ranged heroes hold their place</b> and shoot whatever comes into reach. They only move when you drag.</li><li><b>Melee heroes</b> fight what comes near and fall back to the ranged heroes when it leaves or when you drag.</li>
-  <li><b>Red and glowing areas</b> on the ground are about to be hit. Drag the party out of them.</li><li><b>Ability buttons</b> sit above each hero's name plate. Use them when they glow; a number shows the seconds left.</li><li>The <b>campfire</b> at the start of a level heals the party and revives the fallen.</li></ul>
+  <li><b>Red and glowing areas</b> on the ground are about to be hit. Drag the party out of them.</li><li><b>Ability buttons</b> sit above each hero's name plate. Use them when they glow; a number shows the seconds left.</li><li>The <b>campfire</b> at the start of a level heals the living. <b>A fallen hero stays down</b> until you revive them in Oakhaven.</li></ul>
   <p class="mp">From the second level on every party needs a <b style="color:${RC_.tank}">tank</b> and a <b style="color:${RC_.healer}">healer</b>.</p>`],
  roles:['Roles',()=>`${['tank','healer','damage'].map(r=>`<div class="gx">${roleTag(r)}<p>${ROLED[r]}</p></div>`).join('')}<p class="mp">Up to level 2 the class gives the role. At level 3 you choose a subclass, and it decides. You can change it any time in the village.</p>
   <div class="gt">${CLS_ORDER.map(c=>`<div><b>${CLS[c].cl}</b><span>${SUB[c].map(s=>`${s.n} ${roleTag(subRole(s.id),1)}`).join('<br>')}</span></div>`).join('')}</div>`],
@@ -4218,10 +4202,16 @@ const GUIDE={
  skill:['Skills',()=>`<p class="mp">Every level brings one skill point. A skill has 5 ranks. Its attribute's modifier is added too, but never more than the rank. "Party's best" means only the highest value in the party counts, so one hero is enough.</p>
   <div class="gd">${Object.values(SKILLS).map(s=>`<div><b>${s.n}</b> <small>${ATTRL[s.a]}</small><p>${s.t(s.v).replace(/^./,x=>x.toUpperCase())} per point.</p></div>`).join('')}</div>`],
  grow:['Growth',()=>`<div class="gd">${[['Levels','Kills, objectives, finished levels and quests give experience. Level 20 comes at the end of the campaign.'],['Attribute points','2 points at levels 4, 8, 12, 16 and 19. No attribute goes above 20.'],['Subclass','Chosen at level 3. Brings a spell at level 6 and bonuses at 3, 9, 12, 15 and 18.'],
-  ['Gear','Buy weapons, armor and trinkets from the Merchant, and relics that give an ability.'],['Forge','Every forge level adds a small permanent bonus. It counts for every copy of the item.'],['Heroes at home','Only heroes who travel with the party gain experience. Quest experience goes to those who did the quest. Take a hero along to train them; finished levels can be replayed.'],['Difficulty','Finish the campaign to replay it on a higher tier: stronger enemies, more gold, more rare finds. Choose it at the World Gate.']].map(([a,b])=>`<div><b>${a}</b><p>${b}</p></div>`).join('')}</div>`],
+  ['Gear','Buy weapons, armor and trinkets from the Merchant, and relics that give an ability.'],['Forge','Every forge level adds a small permanent bonus. It counts for every copy of the item.'],['Heroes at home','Only heroes who travel with the party gain experience. Quest experience goes to those who did the quest. Take a hero along to train them; finished levels can be replayed.'],['Difficulty','Every land has five tiers. A full run opens the next one there. See Runs.']].map(([a,b])=>`<div><b>${a}</b><p>${b}</p></div>`).join('')}</div>`],
+ run:['Runs',()=>`<p class="mp">A <b>run</b> is the five stages of a land in one go. Going back to Oakhaven or to the map ends it.</p><div class="gd">${[['Legendary items','Each land\'s boss guards one. It can only drop at the end of a run that started at stage I. The chance is small, and certain on the '+RUN15.pity+'th full run.'],['One of a kind','There is one copy of every epic (purple) and legendary (orange) item. Common and blue items can be bought again and again.'],
+  ['Fallen heroes','They stay down for the rest of the run. The temple in Oakhaven revives them for '+RUN15.revive+' gold, and for twice as much after every further fall of the same hero, up to '+RUN15.reviveMax+'. Every region boss a hero survives brings the price one step down.'],['Tiers','A full run opens the next of five tiers in that land: more and stronger enemies, up to 10 waves at the watchtower, and from tier II a rule of its own. The boss raises a legendary item you own to the rank of the tier.'],
+  ['Tier I',TIERNEED[0]+'. Finished lands keep up with your level.'],...[1,2,3,4].map(t=>['Tier '+ROM15[t],TIERNEED[t]+'.'])].map(([a,b])=>`<div><b>${a}</b><p>${b}</p></div>`).join('')}</div>
+  <div class="sec">What each land does from tier II</div><div class="gd">${REGIONS.map(r=>{const Z=LAND15[r.id];return `<div><b>${r.n}: ${Z.n}</b><p>${Z.d(1).replace(/^./,x=>x)} It grows with every tier. Resists ${DT[Z.ward].n}, weak to ${DT[Z.weak].n}.</p></div>`;}).join('')}</div>`],
+ combo:['Combos',()=>`<p class="mp">Every ability <b>marks</b> the enemies it hits for ${CMB.mark} seconds (a small diamond shows it). When <b>another hero's</b> ability hits a marked enemy, the mark goes off for <b>+20% damage</b>. Taunts and shields mark the enemies around the tank.</p><p class="mp">Healing and blessing abilities <b>empower</b> the other heroes: their next ability within ${CMB.emp} seconds deals 20% more. After <b>War Cry</b>, <b>Vanish</b> or <b>Haste</b> the hero's own next blow is a strike of 160% that also sets off marks.</p>
+  <div class="sec">Named combos</div><div class="gt two">${Object.entries(CMBN).map(([k,v])=>{const [a,b]=k.split('+');return `<div><b>${v[0]}</b><span><b style="color:${DT[a].c}">${DT[a].n}</b> + ${b?`<b style="color:${DT[b].c}">${DT[b].n}</b>`:'any other'}<br>${v[1]}</span></div>`;}).join('')}</div><p class="mp">Same type twice still makes a plain combo. Fireball, Meteor and Chain Lightning hit a lone enemy 50% harder.</p>`],
  tips:['Tips',()=>`<ul class="gl">${['Not sure how to spend points? <b>Auto</b> on the hero screen picks a sound build for the role, and <b>Reset points</b> is free.','On tanks, raise Constitution and Dexterity. On healers, the key attribute and Medicine. On damage heroes, the key attribute first.','An attribute at an odd number is worth one more point: that is where the modifier rises.',
   'Before a boss, open the <b>Bestiary</b>. A fire hero against a fire boss is a wasted place.','Undead hate holy damage. Beasts give less trouble to heroes with Animal Handling.','Keep an ability for the boss\'s rage: most of them get faster below 35% health.','Kill healing and summoned helpers first when the text on the boss tells you so.',
-  'If the enemy stays out of reach, drag closer. Your heroes will not run ahead of you.','Two damage heroes of different types are safer than two of the same.','Stuck? Replay a finished level for experience and gold, then forge the weapon of your strongest hero.'].map(x=>`<li>${x}</li>`).join('')}</ul>`]};
+  'If the enemy stays out of reach, drag closer. Your heroes will not run ahead of you.','Two damage heroes of different types are safer than two of the same.','Stuck? Replay a finished level for experience and gold, then forge the weapon of your strongest hero.','A hero about to die is worth an ability. Reviving costs more every time.'].map(x=>`<li>${x}</li>`).join('')}</ul>`]};
 let guideTab='start';
 function guideModal(){modal(`<div class="mh hd">Adventurer's Guide</div><div class="tabs gtabs">${Object.keys(GUIDE).map(k=>`<div class="tab tap ${k===guideTab?'on':''}" data-a="guidetab" data-v="${k}">${GUIDE[k][0]}</div>`).join('')}</div><div class="gbody">${GUIDE[guideTab][1]()}</div>`);const m=$('modal').querySelector('.in');if(m)m.scrollTop=0;}
 
@@ -5868,7 +5858,7 @@ body.m7 #s-heroes .inv{padding:.2em .5em 1em!important}
 // It has health: during the defence some of each wave goes for the tower instead of the party, and afterwards
 // raiders (3, then 4, then 5, a level above the wave) come for it now and then (at most 3 times a visit) when the party is far away. If it falls it is rubble:
 // the arrows and the healing stop, and it has to be rebuilt (half the cost); if it falls during the defence,
-// the defence starts again once it stands.
+// the defence goes on from that wave once it stands. It takes more on higher tiers and is patched up between waves.
 const TW10={raidMax:3};
 function tw10z(){return L&&L.zones.find(z=>z.kind==='tower');}
 function tw10cost(z){if(!z.cost0)z.cost0={...z.cost};return z.cost0;}
@@ -5878,7 +5868,7 @@ function tw10los(z,x,y){const d=Math.hypot(x-z.x,y-z.y),n=Math.ceil(d/20);for(le
 function tw10spot(z,rMin,rMax){const away=Math.atan2(z.y-L.leader.y,z.x-L.leader.x);for(let i=0;i<60;i++){const a=away+(R()-.5)*(i<30?2.2:6.28),r=rMin+R()*(rMax-rMin),x=z.x+Math.cos(a)*r,y=z.y+Math.sin(a)*r;if(tw10los(z,x,y))return [x,y];}return null;}
 // the target the monsters see when they go for the tower
 function tw10tgt(z){return z.tgt||(z.tgt={x:z.x,y:z.y+6,tower:z,dead:false,b:{},rad:40});}
-function tw10hurt(z,d){if(!z.built)return;if(!z.maxHp){z.maxHp=Math.max(24,Math.round(d*8));z.hp=z.maxHp;}
+function tw10hurt(z,d){if(!z.built)return;if(!z.maxHp){z.maxHp=Math.max(24,Math.round(d*(12+7*(L.tier||0))));z.hp=z.maxHp;}
   z.hp-=d;z.hitT=L.t;z.flash=.12;txt(z.x+(R()-.5)*40,z.y-150,'-'+Math.max(1,Math.round(d)),'#ff9a7a',15,{life:.7,vy:-50});
   if(R()<.35)burst(z.x+(R()-.5)*50,z.y-40-R()*80,['#a89a84','#6a5a48'],4,120,4);
   if(L.t>(z.warnT||0)){z.warnT=L.t+12;if(dist(L.leader,z)>420)toast('The watchtower is under attack!','quest');}
@@ -5886,8 +5876,8 @@ function tw10hurt(z,d){if(!z.built)return;if(!z.maxHp){z.maxHp=Math.max(24,Math.
 function tw10fall(z){z.built=false;z.ruined=true;z.hp=0;z.tgt&&(z.tgt.dead=true);z.tgt=null;L.ls.zones[z.id]=false;
   const c=tw10cost(z);z.cost={};for(const k in c)z.cost[k]=Math.max(1,Math.ceil(c[k]/2));z.paid={};
   sfx('slam');shake(12);burst(z.x,z.y-60,['#a89a84','#7a6a54','#fff','#5a4a3a'],40,340,8);ring(z.x,z.y,10,130,'#ff7a5a',.45,12);
-  const def=L.wave&&L.wave.zid===z.id;if(def){L.wave=null;}
-  banner('The watchtower has fallen',def?'Rebuild it and hold it again':'Rebuild it to get its help back');save();hudDirty=true;}
+  const def=L.wave&&L.wave.zid===z.id;if(def){L.wi15=L.wave.i;L.wave.mons.forEach(m=>{if(!m.dead){m.dead=true;m.deadT=1;}});L.wave=null;}
+  banner('The watchtower has fallen',def?'Rebuild it: the defence goes on from this wave':'Rebuild it to get its help back');save();hudDirty=true;}
 // tower monsters: half of each wave, and every raider, go for the tower unless a hero is right in their way
 {const o=updateMons;updateMons=function(dt){const z=tw10z();
   if(z&&L.state==='play'){const up=z.built;for(const m of L.mons){if(m.dead||!m.wave)continue;if(m.siege===undefined)m.siege=m.raid?1:(R()<.5?1:0);if(!m.siege)continue;
@@ -6150,18 +6140,19 @@ Object.assign(AB,{
   const tabs={gear:'Gear',legend:'Legendary',relic:'Relics',spell:'Spells',tavern:'Tavern',sell:'Sell'},tier=CH_TIER();
   const list=shopTab==='legend'?LEG_ORDER:SHOP_ORDER.filter(id=>{const it=ITEMS[id];return shopTab==='gear'?['weapon','armor','trinket'].includes(it.slot):shopTab==='spell'?it.caster:(it.slot==='ability'&&!it.caster);});
   const lockName=t=>REGIONS[Math.min(8,t-2)].n,old=document.querySelector('#s-shop .sg14'),keep=old&&old.dataset.tab===shopTab?old.scrollTop:0;
-  const tiles=list.map(id=>{const it=ITEMS[id],lock=it.tier>tier,n=invCount(id);
+  const boss=id=>EN[REGIONS[regOfLeg(id)].boss].n,isLeg=shopTab==='legend';
+  const tiles=list.map(id=>{const it=ITEMS[id],n=invCount(id),lock=isLeg?!n:it.tier>tier;
     return `<div class="t14 ${lock?'lock':''} ${shopSel===id?'on':''} tap" style="--rc:${RAR[rarOf(id)].c}" data-a="shopsel" data-v="${id}"><div class="ip"><img class="it" src="${icon(it.ic)}">${lock?`<img class="lk" src="${icon('lock')}">`:n?`<span class="cnt">${n}</span>`:''}</div>
-      <div class="nm">${lock?lockName(it.tier):it.n}</div><div class="pr"><img src="${icon('gold')}">${it.price}</div></div>`;}).join('');
+      <div class="nm">${isLeg?it.n:lock?lockName(it.tier):it.n}</div><div class="pr">${isLeg?(n?`Rank ${ROM15[rankOf(id)-1]}`:REGIONS[regOfLeg(id)].n):`<img src="${icon('gold')}">${it.price}`}</div></div>`;}).join('');
   let det=`<div class="sd14 empty">Tap an item to see it here.</div>`;
-  if(shopSel&&list.includes(shopSel)){const id=shopSel,it=ITEMS[id],lock=it.tier>tier,c=buyCost(id),ab=it.ab||it.wab,rc=RAR[rarOf(id)].c;
+  if(shopSel&&list.includes(shopSel)){const id=shopSel,it=ITEMS[id],reg=regOfLeg(id),lock=!isLeg&&it.tier>tier,c=buyCost(id),ab=it.ab||it.wab,rc=RAR[rarOf(id)].c;
     det=`<div class="sd14" style="--rc:${rc}"><div class="ip"><img src="${icon(it.ic)}" style="${lock?'filter:brightness(.18) saturate(.1)':''}"></div><div class="tx">
       <div class="n">${lock?'Locked':it.n}</div><div class="k" style="color:${rc}">${RAR[rarOf(id)].n} ${SLOTN[it.slot==='ability'?'ab0':it.slot].replace(' I','')}${it.caster?' · spellcasters only':''}</div>
       ${lock?'':`<div class="sts">${statLine(itemSt(id))}</div>${ab?`<div class="abl"><img src="${icon('ab_'+ab)}" style="width:1.3em;vertical-align:-.35em"> <b style="color:#f2c66a">${ABN[ab]}</b> · ${it.cd} s · ${ABD[ab]||it.d}</div>`:''}`}
-      <div class="by">${lock?`<span style="color:#ffb0a0">Unlocks after ${lockName(it.tier)}.</span>`:`${costHTML(c)}<div class="btn gold sm tap ${afford(c)?'':'d'}" data-a="buy" data-v="${id}">Buy</div>`}</div></div></div>`;}
+      <div class="by">${isLeg?`<span class="src15">${invCount(id)?`Rank ${ROM15[rankOf(id)-1]}${rankOf(id)<TIERS?`. ${boss(id)} can raise it on tier ${ROM15[rankOf(id)]}.`:', the highest.'}`:`Only from ${boss(id)}, ${REGIONS[reg].n}, at the end of a full run (stages I to V). Full runs ${pityOf(reg,tierSel(reg))}/${RUN15.pity}, certain on the ${RUN15.pity}th.`}</span>`:lock?`<span style="color:#ffb0a0">Unlocks after ${lockName(it.tier)}.</span>`:rarOf(id)===3&&S.inv.includes(id)?'<span style="color:#9fff8a">Owned. There is only one of its kind.</span>':`${costHTML(c)}<div class="btn gold sm tap ${afford(c)?'':'d'}" data-a="buy" data-v="${id}">Buy</div>`}</div></div></div>`;}
   $('s-shop').innerHTML=`<div class="page"><div class="ph">${back()}<div class="t h title-h">Merchant & Forge</div>${resPills('s',['gems'])}</div>
   <div class="tabs">${Object.keys(tabs).map(k=>`<div class="tab tap ${k===shopTab?'on':''}" data-a="tab" data-v="${k}">${tabs[k]}</div>`).join('')}</div>
-  <div class="sg14" data-tab="${shopTab}">${shopTab==='legend'?`<div class="mp" style="opacity:.85">Masterwork gear. Each piece grants its own active ability and can be forged higher forever.</div>`:''}<div class="grid14">${tiles}</div></div>${det}</div>`;
+  <div class="sg14" data-tab="${shopTab}">${shopTab==='legend'?`<div class="mp" style="opacity:.85">Each land's boss guards one of these. They cannot be bought. Run a land from stage I to V without going home for a chance at it.</div>`:''}<div class="grid14">${tiles}</div></div>${det}</div>`;
   const sg=document.querySelector('#s-shop .sg14');if(sg)sg.scrollTop=keep;
   document.querySelectorAll('#s-shop [data-a=buy].d').forEach(b=>{const c=buyCost(b.dataset.v);if(c)b.textContent=needTxt(c);});};}
 
@@ -6189,6 +6180,254 @@ function b15frame(t){let a=0;for(let i=0;i<6;i++){a+=B15FT[i];if(t<a)return i;}r
   // underground: only the hole, fading out just before it bursts out elsewhere
   spr('fx_serpent_burrow_hole#0',b.x,b.y,{flip:b.face<0,a:Math.max(0,Math.min(1,m.burrow/.35))});};}
 
+// combo15.js: abilities work together. One rule for the whole game:
+//  - every ability marks the enemies it hits (or, for taunts and shields, the enemies around the hero) for 4 seconds;
+//  - an ability of ANOTHER hero that hits a marked enemy sets the mark off: +20% damage, and some pairs of damage types
+//    have a name and a small extra (CMBN);
+//  - healing and blessing abilities empower the other heroes: their next ability within 6 seconds is 20% stronger.
+// So tank -> damage, damage -> damage and healer -> anyone all chain, whatever the party.
+const CMB={mark:4,mul:1.2,named:1.3,emp:6,empMul:1.2,strike:1.6,lone:1.5};
+const CMBLONE=['chain','meteor','fireball'];   // area spells hit a lone enemy (or a boss with one helper) 50% harder
+const CMBSTRIKE=['warcry','vanish','haste'];   // no damage of their own: the hero's next blow within 6 s is a strike of 160% that counts as an ability for combos
+const CMBSUP=['holylight','bloom','hymn','rewind','bless','warcry','haste','guardian','phoenix','dragonshield'];   // empower the others
+const CMBTANK={taunt:280,shieldwall:240,regen:240};                                                             // mark the enemies around the hero
+const CMBN={
+ 'frost+phys':['Shatter','A blow breaks the frozen enemy: +30%.'],
+ 'phys+shadow':['Opening','The enemy is caught from its blind side: +30%.'],
+ 'frost+storm':['Conduction','Lightning runs through ice and stuns.',(m)=>{m.stun=Math.max(m.stun,m.boss?.3:.9);}],
+ 'fire+nature':['Wildfire','Growth and poison catch fire: the enemy burns.',(m,h)=>{m.burn=3;m.burnD=Math.max(m.burnD||0,h.dmg*.12);}],
+ 'fire+frost':['Steam Burst','Steam blinds and slows.',(m)=>{m.slow=Math.max(m.slow,3);}],
+ 'holy+shadow':['Twilight','Light and dark collide: the most wounded ally heals 4%.',(m,h,first)=>{if(!first)return;const a=alive().sort((x,y)=>x.hp/x.maxHp-y.hp/y.maxHp)[0];if(a)healHero(a,a.maxHp*.04);}],
+ 'holy+phys':['Judgement','The blow staggers the enemy.',(m)=>{m.stun=Math.max(m.stun,m.boss?.25:.8);}],
+ 'arcane+':['Arcane Surge','The ability comes back 1.5 s sooner.',(m,h,first,a)=>{if(first&&a)a.cd=Math.max(0,a.cd-1.5);}]};
+function cmbPair(a,b){if(a===b)return null;const k=[a,b].sort().join('+');return CMBN[k]||(a==='arcane'||b==='arcane'?CMBN['arcane+']:null);}
+const cmbMark=(m,h,ty)=>{m.mk={by:h.c,ty,t:L.t+CMB.mark};};
+for(const k of Object.keys(AB)){const o=AB[k],ty=ABDT[k]||'phys';AB[k]=function(h){if(!L||!h.c)return o.apply(this,arguments);
+  const was=h.cb,emp=h.empT>L.t&&!CMBSUP.includes(k)&&!(k in CMBTANK)&&k!=='vanish';
+  h.cb={ab:k,ty,t:L.t,mul:emp?CMB.empMul:1,on:new Map(),said:0};
+  const r=o.apply(this,arguments);if(r===false){h.cb=was;return r;}
+  if(emp){h.empT=0;txt(h.x,h.y-100,'EMPOWERED','#ffe066',14,{life:.8});}
+  if(CMBSUP.includes(k))alive().forEach(x=>{if(x!==h){x.empT=L.t+CMB.emp;x.empBy=h.c;}});
+  if(CMBSTRIKE.includes(k))h.stk=L.t+CMB.emp;
+  if(k in CMBTANK)monsNear(h.x,h.y,CMBTANK[k]).forEach(m=>cmbMark(m,h,ty));
+  return r;};}
+{const o=dmgMon;dmgMon=function(m,d,op){const h=op&&op.src;if(h&&h.c&&h.stk>L.t&&!op.sure&&!op.splash&&!m.dead&&!m.hide){h.stk=0;const ty=op.t||'phys';h.cb={ab:'strike',ty,t:L.t,mul:CMB.strike*(h.empT>L.t?CMB.empMul:1),on:new Map(),said:0};h.empT=0;op={...op,sure:1};}
+  const c=h&&h.cb;
+  if(!c||!op.sure||op.splash||m.dead||m.hide||L.t-c.t>5||(op.t&&op.t!==c.ty))return o.apply(this,arguments);
+  let q=c.on.get(m);if(q==null){q=1;const mk=m.mk;
+    if(mk&&mk.t>L.t&&mk.by!==h.c){const p=cmbPair(mk.ty,c.ty);q=p&&!p[2]?CMB.named:CMB.mul;const first=!c.said;
+      if(p&&p[2]&&!(m.shield>0))p[2](m,h,first,h.abil.find(a=>a&&a.ab===c.ab));
+      if(first){c.said=1;L.combos=(L.combos||0)+1;txt(m.x,m.y-m.e.h-26,(p?p[0]:'Combo')+'!','#ffe9a0',22,{life:1.1,vy:-46});ring(m.x,m.y-m.e.h*.4,6,46+m.rad,DT[c.ty].c,.35,6);sfx('star');}}
+    if(CMBLONE.includes(c.ab)&&L.mons.filter(x=>!x.dead&&x.aggro).length<=2)q*=CMB.lone;
+    c.on.set(m,q);}
+  const r=o.call(this,m,d*c.mul*q,op);if(!m.dead)cmbMark(m,h,c.ty);return r;};}
+// a small diamond over marked enemies, and a glow on empowered heroes' buttons
+{const o=render;render=function(){const r=o.apply(this,arguments);if(!L||!L.mons)return r;ctx.save();ctx.setTransform(scale,0,0,scale,0,0);ctx.translate(-Math.round(L.cam.x),-Math.round(L.cam.y));
+  for(const m of L.mons){if(m.dead||m.hide||!m.mk||m.mk.t<=L.t)continue;const y=m.y-m.e.h-(m.boss?34:20)+Math.sin(L.t*5)*2,s=m.boss?8:5,a=Math.min(1,(m.mk.t-L.t)*2);ctx.globalAlpha=a;ctx.fillStyle=DT[m.mk.ty].c;ctx.strokeStyle='#1a0c1e';ctx.lineWidth=2;
+    ctx.beginPath();ctx.moveTo(m.x,y-s);ctx.lineTo(m.x+s,y);ctx.lineTo(m.x,y+s);ctx.lineTo(m.x-s,y);ctx.closePath();ctx.stroke();ctx.fill();}
+  ctx.restore();return r;};}
+{const o=updateHud;updateHud=function(){const r=o.apply(this,arguments);if(L)L.heroes.forEach((h,i)=>{const c=$('hc'+i);if(c)c.classList.toggle('emp15',!h.dead&&h.empT>L.t);});return r;};}
+{const st=document.createElement('style');st.textContent='.hc.emp15 .ab:not(.cool){filter:drop-shadow(0 0 .35em #ffe066)}.hc.emp15 .plate{filter:drop-shadow(0 0 .25em rgba(255,224,102,.8))}';document.head.appendChild(st);}
+/* fine tuning per subclass: damage multiplier, growing from level 3 to its full value at level 8, measured with tools/comp_balance.py over all 1497 tank - healer - damage - damage parties */
+const SUBM={'fighter:guardian':0.88,'paladin:aegis':1.18,'barbarian:totem':1.04,'monk:palm':0.97,'druid:moon':0.97,'cleric:life':1.22,'druid:land':0.73,'bard:warchant':1.19,'wizard:chrono':0.91,'fighter:champion':0.9,'wizard:evoker':0.77,'bard:lore':1.3,'paladin:vengeance':0.83,'cleric:tempest':0.98,'monk:shade':0.93,'barbarian:berserker':1.18,'ranger:hunter':0.75,'ranger:beast':0.95,'rogue:assassin':0.93,'rogue:trickster':1.05,'sorcerer:draconic':1.05,'sorcerer:storm':1.12,'warlock:fiend':1.35,'warlock:hex':1.15};
+{const o=calcStats;calcStats=function(c,rec){const r=o.apply(this,arguments),m=rec&&rec.sub&&rec.lvl>=3&&SUBM[c+':'+rec.sub];if(m)r.dmg*=1+(m-1)*Math.min(1,(rec.lvl-2)/6);return r;};}
+
+// runs15.js: biome runs, fallen heroes, five difficulty tiers per region, boss-only legendary items.
+//  - A RUN is the five stages of a region in one go, on one tier. Going back to Oakhaven or the map ends it.
+//  - Every region boss guards one legendary item (LEG_ORDER, by region). Only a full run can bring it: a small chance,
+//    certain on the 25th full run on that tier. There is only one copy of every epic and legendary item;
+//    on a higher tier the same boss raises the item you own to that tier's rank (+20% of its stats per rank).
+//  - A hero who falls stays down until revived in the Hall of Heroes: 50 gold, twice as much after every fall of that hero, 800 at most.
+//    Every region boss the hero survives brings the price one step down again.
+//  - A full run opens the next tier of that region (I to V). Numbers of the tiers: TIERM in rules.js.
+const RUN15={pity:25,leg:[.08,.08,.09,.1,.12],epic:[.05,.1,.12,.14,.16],mats:[3,4,5,6,8],gold:[12,60,90,120,160],more:[0,.15,.3,.45,.6],waves:[4,5,6,8,10],rank:.2,revive:50,reviveMax:800};
+const TIERNEED=['Level 1 to 20','Level 20, 2 legendary and 4 epic items','5 legendary items, 6 epic items, gear forged to +5','8 legendary items, half of them of rank III, forged to +10','All legendary items of rank IV, forged to +15, and the right party for the land'];
+const ROM15=['I','II','III','IV','V'];
+/* what makes each land different from tier II on; t = 1 to 4 */
+const LAND15={
+ vale:{ward:'nature',weak:'fire',n:'Regrowth',d:t=>`Enemies heal ${(.5*t).toFixed(1)}% of their health every second unless they burn. Bring burst damage or fire.`},
+ gloom:{ward:'shadow',weak:'holy',n:'Venom',d:t=>`Enemy blows leave a poison of ${12*t}% of their damage. Bring a strong healer and nature resistance.`},
+ peaks:{ward:'frost',weak:'fire',n:'Thick Hides',d:t=>`Enemies take ${9*t}% less physical damage. Bring spellcasters.`},
+ jungle:{ward:'nature',weak:'storm',n:'Frenzy',d:t=>`Enemies below 40% health attack ${18*t}% faster. Finish them quickly or stun them.`},
+ desert:{ward:'fire',weak:'frost',n:'Thirst',d:t=>`Your healing is ${9*t}% weaker. Bring a tank with shields and armor.`},
+ deep:{ward:'shadow',weak:'holy',n:'Endless Dead',d:t=>`${10*t}% more enemies in every camp. Bring area damage.`},
+ ice:{ward:'frost',weak:'fire',n:'Numbing Cold',d:t=>`Your abilities come back ${8*t}% slower. Bring heroes whose normal attacks count.`},
+ volcano:{ward:'fire',weak:'frost',n:'Searing Blows',d:t=>`Every enemy blow adds ${12*t}% as fire damage. Bring fire resistance.`},
+ abyss:{ward:'arcane',weak:'holy',n:'Spell Ward',d:t=>`Enemies take ${8*t}% less magic damage, and stuns last ${12*t}% shorter. Bring steel.`}};
+const land15=()=>L&&L.tier>0?{...LAND15[REGIONS[L.D.reg].id],t:L.tier}:null,landIs=n=>{const x=land15();return x&&x.n===n?x.t:0;};
+const pl15=(k,d)=>{if(typeof ptLog==='function')ptLog(k,d);};
+const legOf=reg=>LEG_ORDER[reg],regOfLeg=id=>LEG_ORDER.indexOf(id);
+const rankOf=id=>(S&&S.rank&&S.rank[id])||(S&&S.inv.includes(id)?1:0);
+const tierSel=reg=>Math.min((S.tier&&S.tier[REGIONS[reg].id])||0,(S.tierMax&&S.tierMax[REGIONS[reg].id])||0);
+const tierMax=reg=>(S.tierMax&&S.tierMax[REGIONS[reg].id])||0;
+const pityOf=(reg,t)=>(S.pity&&S.pity[REGIONS[reg].id+t])||0;
+const runGoes=i=>{const r=S&&S.run,D=LEVELS[i];return !!(r&&D&&D.li>0&&r.reg===D.reg&&r.next===D.li&&liveParty().length);};
+const tierTag=t=>`Tier ${ROM15[t]} · ${diffName(t)}`;
+
+/* ---------- save ---------- */
+{const o=fixSave;fixSave=function(){o.apply(this,arguments);
+  if(!S.r15){const old=S.diffMax|0,base=S.diff>0?(S.lvAll||{})[0]:null,q=S.diff>0?(S.qAll||{})[0]:null;if(base)S.lv=base;if(q)S.q=q;
+    S.tierMax={};if(old>0)REGIONS.forEach(r=>{S.tierMax[r.id]=Math.min(TIERS-1,old);});S.r15=1;}
+  S.diff=0;S.diffMax=0;S.lvAll={};S.qAll={};for(const k of ['fallen','fell','tier','tierMax','pity','runs','rank'])if(!S[k])S[k]={};
+  unique15();};}
+/* one copy of every epic and legendary item: extra copies of old saves are paid back at half price */
+function unique15(){for(const id of [...new Set(S.inv)]){if(rarOf(id)<3)continue;let n=invCount(id);while(n-->1){S.inv.splice(S.inv.lastIndexOf(id),1);S.gold+=Math.round(ITEMS[id].price/2);}
+   let seen=0;for(const c in S.roster)for(const k in S.roster[c].eq)if(S.roster[c].eq[k]===id&&seen++)S.roster[c].eq[k]=null;}}
+{const o=newSave;newSave=function(){const r=o.apply(this,arguments);S.r15=1;fixSave();save();return r;};}
+/* legendary ranks */
+{const o=itemSt;itemSt=function(id){const t=o.apply(this,arguments),r=ITEMS[id]&&ITEMS[id].leg?rankOf(id):1;if(r>1){const m=1+RUN15.rank*(r-1);for(const k in t)t[k]=k==='arm'||k==='hit'||ATTRS.includes(k)?Math.round(t[k]*m):Math.round(t[k]*m*10)/10;}return t;};}
+
+/* ---------- fallen heroes ---------- */
+const reviveBase=c=>Math.min(RUN15.reviveMax,RUN15.revive*Math.pow(2,Math.max(0,(S.fell[c]||1)-1)));
+function canField(l){const can=(c,role)=>canRole(c,S.roster[c],role);if(!firstDone())return l.length>0;return l.some(a=>can(a,'tank')&&l.some(b=>b!==a&&can(b,'healer')));}
+/* nobody can be locked out of the game: with no living tank or healer and an empty purse the temple takes what there is */
+function mercy15(c){const live=Object.keys(S.roster).filter(x=>!isFallen(x));return !canField(live)&&(!firstDone()||canRole(c,S.roster[c],'tank')||canRole(c,S.roster[c],'healer'));}
+function revivePrice(c){const p=reviveBase(c);return S.gold<p&&mercy15(c)?S.gold:p;}
+{const o=hurtHero;hurtHero=function(h){const was=h&&h.dead,r=o.apply(this,arguments);if(h&&h.c&&!was&&h.dead&&S.roster[h.c]&&!isFallen(h.c)){S.fallen[h.c]=1;S.fell[h.c]=(S.fell[h.c]||0)+1;save();
+   later(.5,()=>toast(`${CLS[h.c].name} has fallen. Only the temple in Oakhaven can help.`,'skull'));}return r;};}
+const fallenIn=l=>l.filter(isFallen);
+function fallenHTML(){const f=fallenIn(Object.keys(S.roster));if(!f.length)return '';
+  return `<div class="sec" style="color:#ff9a8a">Fallen · ${f.length}</div><div class="qlist fl15">${f.map(c=>{const p=revivePrice(c),b=reviveBase(c);return `<div class="row frame">${sq8(c)}<div class="tx"><b class="h">${CLS[c].name}</b><br><small>${p<b?'The temple takes pity on you.':`Fell ${S.fell[c]} time${S.fell[c]>1?'s':''}. The next fall costs ${Math.min(RUN15.reviveMax,b*2)} gold.`}</small></div><div class="btn gold sm tap ${S.gold>=p?'':'d'}" data-a="revive" data-v="${c}">${S.gold>=p?(p?`Revive · <img src="${icon('gold')}" style="width:1.1em;vertical-align:-.2em"> ${p}`:'Revive for free'):`Need ${p} gold`}</div></div>`;}).join('')}</div>`;}
+{const o=renderHeroes;renderHeroes=function(){const r=o.apply(this,arguments);const box=document.querySelector('#s-heroes .scroll.hall8');if(box&&fallenIn(Object.keys(S.roster)).length)box.insertAdjacentHTML('afterbegin',fallenHTML());
+  document.querySelectorAll('#s-heroes [data-a=hero]').forEach(e=>{if(isFallen(e.dataset.v))e.classList.add('fallen15');});return r;};}
+{const o=heroModal;heroModal=function(c,pick){const r=o.apply(this,arguments);if(!pick&&S&&isFallen(c)){const m=$('modal').querySelector('.hs');if(m)m.insertAdjacentHTML('afterend',screen==='level'?`<div class="ms" style="color:#ff9a8a">Fallen. Can be revived in Oakhaven for ${reviveBase(c)} gold.</div>`:`<div class="mbt"><div class="btn gold sm tap ${S.gold>=revivePrice(c)?'':'d'}" data-a="revive" data-v="${c}">Revive for ${revivePrice(c)} gold</div></div>`);}return r;};}
+function noParty15(){modal(`<div class="mh h" style="color:#ff9a8a">Nobody is left standing</div><p class="mp">Your heroes lie in the temple of Oakhaven. Revive them before you set out.</p>${fallenHTML()}<div class="mbt"><div class="btn b tap" data-a="nav" data-v="heroes">Hall of Heroes</div></div>`);}
+
+/* ---------- monsters of a tier ---------- */
+/* the later lands have bigger camps and stronger creatures by birth; from tier II on all nine should be equally hard, so
+   health and damage are levelled out by what an average camp (and the boss) of the land holds at level 20 */
+const NORM15=(()=>{const gm=a=>Math.exp(a.reduce((s,x)=>s+Math.log(x),0)/a.length),A=REGIONS.map((R,g)=>{let hp=0,dm=0,n=0;for(const D of R.lv.slice(0,4))for(const c of D.camps){n++;for(const m of c.m){const s=monStats(m[0],20,false),e=EN[m[0]];hp+=s.hp;dm+=s.dmg/(e.cd||1);}}
+   const b=monStats(R.boss,21,true);return {hp:hp/n,dm:dm/n,bh:b.hp,bd:b.dmg/(EN[R.boss].cd||1)};}),o={};
+  for(const k of ['hp','dm','bh','bd'])o[k]=gm(A.map(x=>x[k]));const X=[1.12,1.12,1,1,1.02,1,.97,.5,.74];   // left over after measuring: eruptions, rifts
+  return A.map((x,i)=>({hp:Math.pow(o.hp/x.hp,.75)*Math.sqrt(X[i]),dm:Math.pow(o.dm/x.dm,.75)*X[i],bh:Math.pow(o.bh/x.bh,.75),bd:Math.pow(o.bd/x.bd,.75)*(i===8?.78:i===6?.9:i===7?.85:1)}));})();
+{const o=spawnMon;spawnMon=function(){const m=o.apply(this,arguments),t=DT_();m.lv0=arguments[1];if(L&&!t&&m.boss){const g=L.D.reg;m.hp=m.maxHp=Math.round(m.maxHp*T1BOSS[g]/T1HP[g]);m.dmg*=T1BOSS[g]/T1DMG[g];}if(!t||!L)return m;const N=NORM15[L.D.reg];m.hp=m.maxHp=Math.round(m.maxHp*(m.boss&&L.D.bossLv?N.bh:N.hp));m.dmg*=m.boss&&L.D.bossLv?N.bd:N.dm;const Z=LAND15[REGIONS[L.D.reg].id],rs={...(m.e.res||{})},add=(k,v)=>{const x=rs[k]||0;if(x<1)rs[k]=Math.min(.75,x+v);};
+  add(Z.ward,.09*t);add(Z.weak,-.07*t);if(Z.n==='Thick Hides')add('phys',.09*t);if(Z.n==='Spell Ward')RESK.forEach(k=>{if(k!=='phys'&&k!=='holy')add(k,.08*t);});m.e={...m.e,res:rs};return m;};}
+/* waves of the defence: more of them on higher tiers, and every second one brings one more enemy */
+for(const D of LEVELS)if(D.waves)D.waves.base=D.waves.list;
+function waves15(D,t){const b=D.waves.base,n=RUN15.waves[t],o=[];for(let i=0;i<n;i++){const w=b[Math.min(i,b.length-1)],reg=w.filter(m=>!EN[m[0]].elite&&!EN[m[0]].boss),x=[...w];const extra=Math.max(0,i-b.length+1)+(t?1+Math.floor(t/2):0);
+   for(let j=0;j<Math.min(6,extra)&&reg.length;j++)x.push([...reg[j%reg.length]]);o.push(x);}return t?o:b;}
+{const o=startLevel;startLevel=function(i){const D=LEVELS[i],r=S.run,t=r&&r.reg===D.reg?r.t:0;if(D.waves)D.waves.list=waves15(D,t);
+  T15=t;let x;try{x=o.apply(this,arguments);L.tier=t;if(t)L.erX=NORM15[D.reg].dm;
+   const Z=LAND15[REGIONS[D.reg].id],more=t?RUN15.more[t]+(Z.n==='Endless Dead'?.1*t:0):0;
+   let carry=.5;if(more)for(const c of L.camps){const reg=c.mons.filter(m=>!m.boss&&!m.elite);carry+=reg.length*more;const n=Math.floor(carry);carry-=n;for(let k=0;k<n&&reg.length;k++){const m=reg[k%reg.length],a=k*2.4+1;spawnMon(m.k,m.lv0,clamp(m.x+Math.cos(a)*52,60,D.W-60),clamp(m.y+Math.sin(a)*38,70,D.H-60),c);}}
+  }finally{T15=null;}
+  if(L.replay&&D.waves&&L.ls.waves[D.waves.zone])L.def15=0;return x;};}
+/* the defence is part of a replayed level too: it starts when the party stands at the tower (or the altar) */
+const needDef15=()=>!!(L&&L.replay&&L.def15===0);
+{const o=startWaves;startWaves=function(){const r=o.apply(this,arguments);if(L.wave&&L.wi15){L.wave.i=L.wi15;L.wi15=0;}return r;};}
+{const o=updateWaves;updateWaves=function(){const w=L.wave,n=L.D.waves&&L.D.waves.list.length,i0=w&&w.i,r=o.apply(this,arguments);if(w&&L.wave===w&&w.i>i0){const z=typeof tw10z==='function'&&tw10z();if(z&&z.maxHp)z.hp=Math.min(z.maxHp,z.hp+z.maxHp*.3);}if(w&&!L.wave&&w.i>=n&&L.def15===0)L.def15=1;return r;};}
+{const o=update;update=function(dt){const r=o.apply(this,arguments);if(!L||L.state!=='play')return r;
+  if(needDef15()&&!L.wave&&!L.inCombat){const z=L.zones.find(x=>x.id===L.D.waves.zone);if(z&&z.built&&dist(L.leader,z)<z.r+30)startWaves(z.id);}
+  const reg=landIs('Regrowth');if(reg)for(const m of L.mons)if(!m.dead&&m.aggro&&!(m.burn>0)&&!m.wave)m.hp=Math.min(m.maxHp,m.hp+m.maxHp*.005*reg*dt*(m.boss?.35:1));
+  const fr=landIs('Frenzy');if(fr)for(const m of L.mons)if(!m.dead&&m.aggro&&m.hp<m.maxHp*.4)m.t-=dt*.18*fr;
+  const cold=landIs('Numbing Cold');if(cold)L.heroes.forEach(h=>h.abil.forEach(a=>{if(a&&a.cd>0)a.cd=Math.min(a.max,a.cd+dt*(1-1/(1+.08*cold)));}));
+  const sw=landIs('Spell Ward');if(sw)for(const m of L.mons)if(m.stun>0||m.freeze>0){m.stun-=dt*.12*sw;m.freeze-=dt*.12*sw;}
+  for(const h of L.heroes)if(h.psn&&!h.dead){h.psn.t-=dt;h.psn.a+=h.psn.d*dt;if(h.psn.a>=Math.max(1,h.psn.d*.7)){const d=h.psn.a;h.psn.a=0;hurtHero(h,d,{t:'nature'});}if(h.psn.t<=0)h.psn=null;}
+  return r;};}
+{const o=hurtHero;hurtHero=function(h,d,op){const r=o.apply(this,arguments);if(!h||!h.c||h.dead||!op||!op.by||!L.tier)return r;const v=landIs('Venom'),f=landIs('Searing Blows');
+  if(v)h.psn={t:3,d:Math.max((h.psn&&h.psn.d)||0,d*.12*v/3),a:(h.psn&&h.psn.a)||0};if(f)o.call(this,h,d*.12*f,{t:'fire'});return r;};}
+{const o=healHero;healHero=function(h,a,s){const t=landIs('Thirst');return o.call(this,h,t&&L.inCombat?a*(1-.09*t):a,s);};}
+/* the compass also leads through a replayed level */
+{const o=stepTarget;stepTarget=function(){if(L.step>=0||!L.replay||L.replay.won)return o.apply(this,arguments);let b=null,bd=1e9;
+  for(const c of replayTargets()){if(L.ls.cleared[c.id])continue;const a=c.mons.filter(m=>!m.dead);if(!a.length)continue;const p={x:a.reduce((s,m)=>s+m.x,0)/a.length,y:a.reduce((s,m)=>s+m.y,0)/a.length},d=dist(p,L.leader);if(d<bd){bd=d;b=p;}}
+  if(needDef15()){const z=L.zones.find(x=>x.id===L.D.waves.zone);if(z&&dist(z,L.leader)<bd)b=z;}return b;};}
+
+/* ---------- the run ---------- */
+{const o=startIdx;startIdx=function(i){const D=LEVELS[i],r=S.run;
+  if(!(r&&r.reg===D.reg&&r.next===D.li&&D.li>0)){S.run={reg:D.reg,t:D.li===0?tierSel(D.reg):0,next:D.li,ok:D.li===0?1:0};pl15('run_start',{reg:D.reg,t:S.run.t,ok:S.run.ok});}
+  save();return o.apply(this,arguments);};}
+{const o=show;show=function(s){if(screen==='level'&&S&&S.run&&['village','map','heroes','shop'].includes(s)){if(S.run.ok)pl15('run_lost',{reg:S.run.reg,t:S.run.t,next:S.run.next});S.run=null;save();}return o.apply(this,arguments);};}
+function giveLeg15(id,rank){const had=S.inv.includes(id);if(!had)S.inv.push(id);S.rank[id]=Math.max(rankOf(id),rank);const p=alive()[0]||L.leader;sfx('victory');burst(p.x,p.y-30,['#fff4a0','#ffd24a','#ff9a3a','#fff'],60,380,8);
+  txt(p.x,p.y-110,had?`RANK ${ROM15[rank-1]}! ${ITEMS[id].n}`:`LEGENDARY! ${ITEMS[id].n}`,'#ffb04a',26,{life:2.4});}
+function epicLeft(){return Object.keys(ITEMS).filter(id=>rarOf(id)===3&&!S.inv.includes(id)&&ITEMS[id].slot);}
+function runDone15(r){const R_=REGIONS[r.reg],t=r.t,id=legOf(r.reg),k=R_.id+t,o={reg:r.reg,t,id};S.runs[R_.id]=(S.runs[R_.id]||0)+1;
+  if(rankOf(id)<t+1){S.pity[k]=(S.pity[k]||0)+1;o.n=S.pity[k];if(Math.random()<RUN15.leg[t]||S.pity[k]>=RUN15.pity){o.drop=S.inv.includes(id)?'rank':'new';S.pity[k]=0;giveLeg15(id,t+1);}}else o.have=1;
+  if(Math.random()<RUN15.epic[t]){const l=epicLeft();if(l.length){o.epic=l[Math.floor(Math.random()*l.length)];S.inv.push(o.epic);}}
+  o.mats=RUN15.mats[t];S[R_.spec]+=o.mats;o.gold=Math.round(RUN15.gold[t]*(t?1:R_.tier));S.gold+=o.gold;
+  if(t===tierMax(r.reg)&&t<TIERS-1){S.tierMax[R_.id]=t+1;S.tier[R_.id]=t;o.tier=t+1;}
+  pl15('run_done',{reg:r.reg,t,drop:o.drop||0,n:o.n||0,epic:o.epic||0,fallen:fallenIn(S.party).length});return o;}
+{const o=finishLevel;finishLevel=function(){const x=o.apply(this,arguments),D=L.D,r=S.run;L.fin15=null;
+  if(D.li===4)liveParty().forEach(c=>{if(S.fell[c]>0)S.fell[c]--;});   // surviving a region boss brings the temple's price one step down
+  if(r&&r.reg===D.reg&&r.next===D.li){if(D.li<4)r.next++;else{if(r.ok)L.fin15=runDone15(r);S.run=null;}save();}return x;};}
+/* stage lights and what is at stake */
+const lights15=n=>`<div class="lt15">${ROM15.map((x,i)=>`<i class="${i<n?'on':''} ${i===4?'bs':''}">${x}</i>`).join('')}</div>`;
+function stake15(reg,t){const id=legOf(reg),have=rankOf(id)>t;return have?`You own ${ITEMS[id].n} in the best rank of this tier.`:`<b style="color:#ffb04a">${ITEMS[id].n}</b>${rankOf(id)?` (raises yours to rank ${ROM15[t]})`:''}: full runs ${pityOf(reg,t)}/${RUN15.pity}`;}
+{const o=showChapterEnd;showChapterEnd=function(){const f=L&&L.fin15,D=L&&L.D,r=S.run,x=o.apply(this,arguments);
+  const draw=()=>{const s=$('story'),t=s.querySelector('.txt');if(!t||s.querySelector('.run15')||!s.querySelector('.starsrow'))return !!s.querySelector('.run15');let h='';
+   if(f){h=`<div class="run15">${lights15(5)}<b class="h">Full run complete · ${tierTag(f.t)}</b>
+     ${f.drop?`<div class="lg15"><img src="${icon(ITEMS[f.id].ic)}"><div><b>${ITEMS[f.id].n}${f.drop==='rank'?` · rank ${ROM15[f.t]}`:''}</b><br><small>${f.drop==='rank'?'Your legendary item has grown stronger.':'Legendary! Equip it in the Hall of Heroes.'}</small></div></div>`:f.have?`<p>${stake15(f.reg,f.t)}</p>`:`<p>${EN[REGIONS[f.reg].boss].n} kept ${ITEMS[f.id].n} this time. Full runs: <b>${f.n}/${RUN15.pity}</b>, on the ${RUN15.pity}th it is certain.</p>`}
+     ${f.epic?`<p style="color:#d09aff">Epic find: <b>${ITEMS[f.epic].n}</b></p>`:''}<p><img src="${icon('gold')}"> +${f.gold} &nbsp; <img src="${icon(REGIONS[f.reg].spec)}"> +${f.mats}</p>
+     ${f.tier?`<p style="color:#ffb84a"><b>${tierTag(f.tier)}</b> is open in ${REGIONS[f.reg].n}. Meant for: ${TIERNEED[f.tier].toLowerCase()}.</p>`:''}</div>`;}
+   else if(r&&r.reg===D.reg&&r.next<5)h=`<div class="run15">${lights15(r.next)}${r.ok?`<p>Go on to the boss without going home. ${stake15(r.reg,r.t)}</p>`:'<p>You started in the middle of the land, so its boss will not drop the legendary item.</p>'}${fallenIn(S.party).length?`<p style="color:#ff9a8a">Fallen: ${fallenIn(S.party).map(c=>CLS[c].name).join(', ')}</p>`:''}</div>`;
+   if(h)s.querySelector('.starsrow').insertAdjacentHTML('afterend',h);
+   const b=s.querySelector('[data-a=tovillage]');if(b&&r&&r.ok&&r.next<5&&!f)b.textContent='Leave the run';
+   const m=s.querySelector('.mbt');if(m&&!m.querySelector('[data-a=party15]'))m.insertAdjacentHTML('beforeend',(r&&r.next<5&&!f?'<div class="btn b tap" data-a="peddler15">Peddler</div>':'')+'<div class="btn b tap" data-a="party15">Party</div>');return true;};
+  if(!draw())S15W=draw;return x;};}
+let S15W=null;   // a story page can stand before the result card: it is drawn as soon as the card is there
+new MutationObserver(()=>{const f=S15W;if(!f)return;S15W=null;if(!f()&&!S15W)S15W=f;}).observe($('story'),{childList:true});
+{const o=showIntro;showIntro=function(){const x=o.apply(this,arguments),r=S&&S.run;if(r&&L){const add=()=>{const c=$('story').querySelector('.chn');if(c&&!c.dataset.r15&&(r.t||r.next)){c.dataset.r15=1;c.insertAdjacentHTML('afterend',`<div class="ms" style="letter-spacing:.12em">${r.t?tierTag(r.t)+' · ':''}stage ${ROM15[L.D.li]} of V</div>`);}return !!c;};if(!add())S15W=add;}return x;};}
+showDefeat=function(){if(screen!=='level'||!L||L.state!=='lose')return;const ok=S.run&&S.run.ok;
+  modal(`<div class="mh h" style="color:#ff8a7a">Your party has fallen</div><p class="mp">The villagers carry you home. Everything you gathered is kept${ok?', but the run is over':''}.</p>
+  <div class="qlist fl15">${fallenIn(S.party).map(c=>`<div class="row frame">${sq8(c)}<div class="tx"><b class="h">${CLS[c].name}</b><br><small>Revive in the Hall of Heroes: ${reviveBase(c)} gold</small></div></div>`).join('')}</div>
+  <p class="mp" style="font-size:.8em;opacity:.85"><b>Tip:</b> move out of the red circles, and let one hero's ability follow another's: a marked enemy takes more damage.</p>
+  <div class="mbt"><div class="btn gold tap" data-a="exit15">Return to Oakhaven</div></div>`,{noclose:1});};
+function leave15(via){const r=S.run,fin=L.ls.done&&!L.replay||L.replay&&L.replay.won;$('modal').classList.contains('on')&&closeModal();
+  modal(`<div class="mh h" style="color:#ffb04a">Leave the run?</div>${lights15(r.next)}<p class="mp">Going home ends this run. You keep what you gathered, but you <b>lose the chance</b> for the legendary item of ${EN[REGIONS[r.reg].boss].n}, and the next run starts at stage I.</p>
+  <div class="lg15"><img src="${icon(ITEMS[legOf(r.reg)].ic)}"><div>${stake15(r.reg,r.t)}</div></div>${fallenIn(S.party).length?`<p class="mp">Fallen heroes can only be revived in Oakhaven.</p>`:''}
+  <div class="mbt">${fin&&r.next<5?`<div class="btn gold tap" data-a="play" data-v="${REGIONS[r.reg].lv[r.next].idx}">Next stage</div>`:'<div class="btn gold tap" data-a="close">Stay</div>'}<div class="btn red tap" data-a="exit15" data-v="${via}">Leave the run</div></div>`);sfx('deny');}
+/* between the stages of a run a peddler follows the party: common and blue gear only, no forge, no village */
+function pedList(){const t=CH_TIER();return SHOP_ORDER.filter(id=>{const it=ITEMS[id];return rarOf(id)<3&&it.tier<=t&&!(it.slot==='ability'&&S.inv.includes(id));}).sort((a,b)=>ITEMS[b].price-ITEMS[a].price);}
+function peddler15(){modal(`<div class="mh h">The peddler</div><p class="mp">"Dangerous road. Good for business." Simple and blue gear, at the usual price. Equip it under <b>Party</b>.</p><div class="ms"><img src="${icon('gold')}" style="width:1.2em;vertical-align:-.25em"> ${S.gold}</div>
+  <div class="qlist fl15 pd15">${pedList().map(id=>{const it=ITEMS[id],c=buyCost(id),ok=afford(c),n=invCount(id);return `<div class="row frame"><div class="ic r${rarOf(id)}"><img src="${icon(it.ic)}">${n?`<span class="cnt">${n}</span>`:''}</div><div class="tx"><b class="h">${it.n}</b><br><small>${statLine(itemSt(id))}${it.ab?' '+ABN[it.ab]:''}</small></div><div class="btn gold sm tap ${ok?'':'d'}" data-a="pbuy15" data-v="${id}">${ok?`<img src="${icon('gold')}" style="width:1.1em;vertical-align:-.2em"> ${c.gold||it.price}`:needTxt(c)}</div></div>`;}).join('')}</div><div class="mbt"><div class="btn b tap" data-a="party15">Party</div></div>`);}
+function party15(){modal(`<div class="mh h">Your party</div><p class="mp">Spend points, choose a subclass or change gear. Fallen heroes need the temple in Oakhaven.</p><div class="qlist fl15">${S.party.map(c=>{const r=S.roster[c];return `<div class="row frame tap ${isFallen(c)?'fallen15':''}" data-a="hero" data-v="${c}">${sq8(c)}<div class="tx"><b class="h">${CLS[c].name}</b> <small>level ${r.lvl}</small> ${roleTag(roleOf(c,r),1)}<br><small>${isFallen(c)?'Fallen':(r.lvl>=3&&!r.sub)?'Can choose a subclass':hasPoints(r)?'Has points to spend':'Ready'}</small></div></div>`;}).join('')}</div>`);}
+{const o=act;act=function(a,v){
+  if(a==='exit15'){closeModal();$('story').classList.remove('on');save();if(v==='tovillage')return o.call(this,'tovillage');show('village');return;}
+  if((a==='exit'||a==='tovillage'||a==='tomerchant')&&screen==='level'&&L&&S.run&&S.run.ok){leave15(a);return;}
+  if(a==='party15'){party15();return;}
+  if(a==='peddler15'){peddler15();return;}
+  if(a==='pbuy15'){const c=buyCost(v),m=$('modal').querySelector('.in'),y=m?m.scrollTop:0;if(!pedList().includes(v)||!afford(c)){sfx('deny');return;}pay(c);S.inv.push(v);save();sfx('coin');toast(`Bought ${ITEMS[v].n}. Equip it under Party.`,ITEMS[v].ic);peddler15();const k=$('modal').querySelector('.in');if(k)k.scrollTop=y;return;}
+  if(a==='party'&&screen==='level'){sfx('deny');toast('The party can only be changed in Oakhaven.');return;}
+  if(a==='setsub'&&screen==='level'&&L){const c=v.split('|')[0],x=o.apply(this,arguments),h=L.heroes.find(q=>q.c===c);if(h){const q=h.hp/h.maxHp;Object.assign(h,calcStats(c,h.rec));h.hp=h.maxHp*q;refreshAbil(h);}return x;}
+  if((a==='equip'||a==='unequip')&&screen==='level'&&L){const c=v.split('|')[0],x=o.apply(this,arguments),h=L.heroes.find(q=>q.c===c);if(h){const q=h.hp/h.maxHp;Object.assign(h,calcStats(c,h.rec));h.hp=h.maxHp*q;refreshAbil(h);}return x;}
+  if(a==='revive'){const p=revivePrice(v);if(!isFallen(v))return;if(S.gold<p){sfx('deny');toast(`You need ${p} gold.`);return;}S.gold-=p;delete S.fallen[v];save();sfx('holy');toast(`${CLS[v].name} is back on their feet.`,'hero');pl15('revive',{hero:v,p});
+    if(screen==='heroes'){closeModal();renderHeroes();}else if(fallenIn(Object.keys(S.roster)).length&&!liveParty().length)noParty15();else closeModal();return;}
+  if(a==='tier'){const [g,t]=v.split('|').map(Number);if(t<0||t>tierMax(g)){sfx('deny');toast(t<TIERS?`Finish a full run on ${tierTag(t-1)} first.`:'This is the highest tier.');return;}S.tier[REGIONS[g].id]=t;save();sfx('click');wm5card(REGIONS[g].lv[0].idx);return;}
+  if(a==='play'||a==='start'){const D=LEVELS[+v];if(D&&!runGoes(+v)){if(!liveParty().length){sfx('deny');noParty15();return;}if(D.li>0&&tierSel(D.reg)>0){sfx('deny');wm5card(REGIONS[D.reg].lv[0].idx);return;}}}
+  if(a==='pause'){const x=o.apply(this,arguments),m=$('modal').querySelector('.in'),r=S.run;if(m&&L){const p=m.querySelector('.mp'),won=L.replay?L.replay.won:L.ls.done;
+     if(p&&r)p.innerHTML=`${L.D.ch}: ${L.D.n}${r.t?` · ${tierTag(r.t)}`:''}. ${r.ok?`Leaving keeps what you gathered but <b style="color:#ffb04a">ends the run</b>. ${stake15(r.reg,r.t)}`:'Leaving keeps everything you have gathered and every objective you finished.'}`;
+     const b=m.querySelector('.mbt');if(b&&r&&won&&r.next>L.D.li&&r.next<5)b.insertAdjacentHTML('afterbegin',`<div class="btn gold tap" data-a="play" data-v="${REGIONS[r.reg].lv[r.next].idx}">Next stage</div>`);
+     if(b)b.insertAdjacentHTML('beforeend','<div class="btn b tap" data-a="party15">Party</div>');}return x;}
+  if(a==='buy'&&ITEMS[v]&&(rarOf(v)>3||rarOf(v)===3&&S.inv.includes(v))){sfx('deny');return;}
+  if(a==='sellitem'&&ITEMS[v]&&rarOf(v)>3){sfx('deny');return;}
+  if(a==='cont'){const x=o.apply(this,arguments),r=S&&S.run;if(r){if(r.next>0&&liveParty().length)setTimeout(()=>{if(S.run!==r)return;modal(`<div class="mh h">Your party is still out there</div>${lights15(r.next)}<p class="mp">You were in ${REGIONS[r.reg].n}, ${tierTag(r.t)}, before stage ${ROM15[r.next]}. Go on from there, or call them home?</p><p class="mp">${r.ok?stake15(r.reg,r.t):''}</p><div class="mbt"><div class="btn gold tap" data-a="play" data-v="${REGIONS[r.reg].lv[r.next].idx}">Go on</div><div class="btn b tap" data-a="home15">Call them home</div></div>`,{noclose:1});},350);else S.run=null;}return x;}
+  if(a==='home15'){S.run=null;save();closeModal();return;}
+  return o.apply(this,arguments);};}
+
+/* ---------- world map ---------- */
+function runBox15(reg){const t=tierSel(reg),mx=tierMax(reg),id=legOf(reg),Z=LAND15[REGIONS[reg].id],own=rankOf(id);
+  const inv=[...new Set(S.inv)],leg=inv.filter(x=>rarOf(x)===4).length,ep=inv.filter(x=>rarOf(x)===3).length;
+  return `<div class="run15 bx">${mx?`<div class="difrow"><div class="btn sm tap ${t>0?'':'d'}" data-a="tier" data-v="${reg}|${t-1}">◀</div><b>${tierTag(t)}</b><div class="btn sm tap ${t<mx?'':'d'}" data-a="tier" data-v="${reg}|${t+1}">▶</div></div>`:''}
+  <div class="lg15 ${own?'':'no'}"><img src="${icon(ITEMS[id].ic)}"><div>${stake15(reg,t)}<br><small>All five stages in one go, without returning home.</small></div></div>
+  ${t?`<p><b style="color:#ff9a8a">${Z.n}:</b> ${Z.d(t)}</p><p>Resists <b style="color:${DT[Z.ward].c}">${DT[Z.ward].n}</b> +${9*t}%, weak to <b style="color:${DT[Z.weak].c}">${DT[Z.weak].n}</b> +${7*t}%. Health ×${diffMul(t).hp.toFixed(1)}, damage ×${diffMul(t).dmg.toFixed(1)}.</p><p style="opacity:.85">Meant for: ${TIERNEED[t]}. You have ${leg} legendary and ${ep} epic item${ep===1?'':'s'}.</p>`:''}</div>`;}
+{const o=wm5card;wm5card=function(i){const D=LEVELS[i],un=regUnlocked(D.reg)&&lvUnlocked(D),t=un?tierSel(D.reg):0;T15=t;try{o.apply(this,arguments);}finally{T15=null;}
+  if(!un)return;const c=$('modal').querySelector('.wm5card'),b=c&&c.querySelector('[data-a=play]');if(!b)return;const wrap=b.parentElement;
+  if(D.li===0||t>0){wrap.insertAdjacentHTML('beforebegin',runBox15(D.reg));b.dataset.v=REGIONS[D.reg].lv[0].idx;b.textContent=t>0||S.runs[REGIONS[D.reg].id]?'Start a run':b.textContent;}
+  else wrap.insertAdjacentHTML('beforebegin',`<div class="run15 bx"><p>Starting here is fine for the story, but the boss drops <b style="color:#ffb04a">${ITEMS[legOf(D.reg)].n}</b> only at the end of a run from stage I.</p></div>`);
+  const f=fallenIn(S.party);if(f.length)wrap.insertAdjacentHTML('beforebegin',`<p class="mp" style="color:#ff9a8a;text-align:center">${f.map(x=>CLS[x].name).join(', ')} ${f.length>1?'are':'is'} fallen and stays at home.</p>`);};}
+{const o=regionModal;regionModal=function(i){T15=tierSel(i);try{o.apply(this,arguments);}finally{T15=null;}if(!regUnlocked(i))return;const l=$('modal').querySelector('.lvl-list');if(l)l.insertAdjacentHTML('beforebegin',runBox15(i));};}
+diffHTML=function(){const n=LEG_ORDER.filter(id=>S.inv.includes(id)).length,r=Object.values(S.runs).reduce((a,b)=>a+b,0);
+  return r||n?`Full runs: <b>${r}</b> · Boss legendaries: <b>${n}/9</b> · Highest tier: <b>${ROM15[Math.max(0,...Object.values(S.tierMax))]}</b>`:'Play the five stages of a land in one go: only then can its boss drop a legendary item.';};
+{const o=hint9;hint9=function(){if(!S)return null;const f=fallenIn(S.party);if(f.length)return {k:'heroes',m:'Revive',t:`${CLS[f[0]].name} has fallen. Revive them in the Hall of Heroes for ${revivePrice(f[0])} gold.`};
+  const h=o.apply(this,arguments);if(h&&h.m==='Adventure')h.t='The road is open. Run a land from stage I to its boss for the legendary item, then take on the next tier.';return h;};}
+
+{const st=document.createElement('style');st.textContent=`
+.run15{max-width:23em;margin:.5em auto;text-align:center;font-size:.9em;line-height:1.35}.run15 p{margin:.35em 0}.run15 img{width:1.3em;vertical-align:-.3em}.run15.bx{border-top:.1em solid rgba(242,198,106,.35);border-bottom:.1em solid rgba(242,198,106,.35);padding:.45em 0}
+.lt15{display:flex;justify-content:center;gap:.35em;margin:.4em 0}.lt15 i{font:700 .85em Cinzel,serif;width:1.9em;height:1.9em;line-height:1.9em;text-align:center;border-radius:50%;background:#1b1230;border:.12em solid #6a5a7c;color:#8d82a2}.lt15 i.on{background:#6b4a12;border-color:#f2c66a;color:#ffe9a8}.lt15 i.bs{border-radius:.3em}
+.lg15{display:flex;align-items:center;gap:.6em;text-align:left;justify-content:center;margin:.4em 0}.lg15 img{width:2.9em!important;height:2.9em;object-fit:contain;flex:none}.lg15.no img{filter:brightness(.35) saturate(.4)}
+.fl15 .row{display:flex;align-items:center;gap:.6em}.fl15 .sq8{width:2.8em;flex:none}.fl15 .tx{flex:1;text-align:left}.fallen15 .sq8 img{filter:grayscale(1) brightness(.55)}.fallen15{opacity:.8}
+.pd15 .ic{font-size:.8em;flex:none}
+.btn.red{filter:hue-rotate(-20deg) saturate(1.2)}.src15{font-size:.78em;color:#ffb04a}`;document.head.appendChild(st);}
+
 /* ================= PLAYTEST LOGGER =================
    Records what a tester does on this device only (localStorage). Nothing leaves it by itself.
    Only when the tester taps "Send to the devs" is the log posted to the mailer (tools/playtest-mailer), which e-mails it to the developers.
@@ -6201,7 +6440,7 @@ const PT={KEY:'cl_playtest_v1',MAX:6000,ev:[],sid:null,tid:null,t0:0,lvT0:0,step
   if(!PT.tid)PT.tid=Math.random().toString(36).slice(2,8);
   PT.sid=Math.random().toString(36).slice(2,8);PT.t0=Date.now();
 })();
-const PT_URL='https://script.google.com/macros/s/AKfycbz2Hp-H6KBugT66yL9_tcO__OeF2kLVPQ1rDI-_qHDmTlX-JBzs6SlJld0-kkyk1l57/exec',PT_BUILD='186d107';
+const PT_URL='https://script.google.com/macros/s/AKfycbz2Hp-H6KBugT66yL9_tcO__OeF2kLVPQ1rDI-_qHDmTlX-JBzs6SlJld0-kkyk1l57/exec',PT_BUILD='8bf8bca';
 let ptSending=false;
 let ptSaveT=null;
 function ptSave(){try{if(PT.ev.length>PT.MAX)PT.ev.splice(0,PT.ev.length-PT.MAX);localStorage.setItem(PT.KEY,JSON.stringify({tid:PT.tid,ev:PT.ev}));}catch(e){}}
@@ -6320,7 +6559,7 @@ function frame(now){let dt=Math.min(.05,(now-last)/1000);last=now;
     if(screen==='level'&&L)render();else if(screen==='village')drawVillage(dt);}catch(e){console.error(e);}
   requestAnimationFrame(frame);}
 (document.fonts&&document.fonts.load?Promise.all([document.fonts.load('900 20px Cinzel'),document.fonts.load('700 20px Cinzel'),document.fonts.load('900 20px "Cinzel Decorative"')]).catch(()=>{}):Promise.resolve()).then(()=>{show('title');requestAnimationFrame(frame);});
-window.DEV={get L(){return L;},get S(){return S;},startLevel,update,useAbility,act,stepTarget,advanceSteps,beginLevel,respawn,render};
+window.DEV={get L(){return L;},get S(){return S;},startLevel,update,useAbility,act,stepTarget,advanceSteps,beginLevel,render};
 
 </script>
 </body>
