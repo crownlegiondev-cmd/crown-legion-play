@@ -6726,6 +6726,133 @@ if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{const b=d
 icU.star0=URI('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><path d="M16 3l4.1 8.6 9.4 1.2-6.9 6.5 1.8 9.4L16 24.1l-8.4 4.6 1.8-9.4-6.9-6.5 9.4-1.2z" fill="#3b3156" stroke="#8d82a8" stroke-width="2" stroke-linejoin="round"/></svg>');
 {const st=document.createElement('style');st.textContent='.sl{display:inline-flex;align-items:center;gap:.2em;vertical-align:middle}.sl img{flex:none}.sl .dtd{flex:none}.wm5card .stl span{opacity:.85}';document.head.appendChild(st);}
 
+// cloud17.js: the player's profile and the save in the cloud (Firebase Authentication + Cloud Firestore, no server of our own).
+//  - the profile comes first: right after the splash, before the hero choice (Google, Apple when it is switched on, or guest);
+//  - a guest is an anonymous Firebase user. Linking Google or Apple later keeps the same profile and everything in it;
+//  - the game always saves on the device first and plays without a connection; the cloud copy follows when it can;
+//  - every cloud copy has a number (rev). Only the copy that follows the one this device knows may be written, so clocks never
+//    decide. If both sides moved on, the player chooses, and the copy not chosen is kept in the document (field lost);
+//  - without tools/firebase-config.json (or from a file:// page) all of this stays off and the game is as before.
+// Access rules of the database: tools/firestore.rules. Money never goes through this file: wallets/{uid} is read-only for the game.
+const CFG17=null,SDK17='https://www.gstatic.com/firebasejs/13.5.1/';
+const ON17=!!(CFG17&&CFG17.apiKey&&/^https?:$/.test(location.protocol));
+const GAP17={play:600e3,village:180e3,hide:30e3};   // least time between two uploads, by occasion (free quota: 20 000 writes a day)
+let M17={};try{M17=JSON.parse(localStorage.getItem('cl_cloud_v1'))||{};}catch(e){}
+const m17save=()=>{try{localStorage.setItem('cl_cloud_v1',JSON.stringify(M17));}catch(e){}};
+const C17={ready:null,st:ON17?'load':'off',user:null,busy:null,last:0,timer:0,later:0,A:null,F:null,auth:null,db:null,then:null,again:null};
+const pl17=(k,d)=>{if(typeof ptLog==='function')ptLog('profile',{what:k,...d});};
+
+/* ---------- the save on this device: a second copy, in case the first is ever broken ---------- */
+const BAK17=SAVE_KEY+'_bak';let bakT17=0;
+{const o=save;save=function(){const r=o.apply(this,arguments);if(S&&Date.now()-bakT17>300e3){bakT17=Date.now();try{localStorage.setItem(BAK17,localStorage.getItem(SAVE_KEY));}catch(e){}}if(ON17)plan17('play');return r;};}
+{const o=load;load=function(){if(o.apply(this,arguments))return true;let a,b;try{a=localStorage.getItem(SAVE_KEY);b=localStorage.getItem(BAK17);}catch(e){}
+  if(!a||!b)return false;try{JSON.parse(b);localStorage.setItem(SAVE_KEY,b);}catch(e){return false;}pl17('backup');return o.apply(this,arguments);};}
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist().catch(()=>{});}catch(e){}
+
+/* ---------- what a save is worth ---------- */
+const hash17=s=>{let h=2166136261;for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619);return (h>>>0).toString(36);};
+const parse17=s=>{try{const x=JSON.parse(s);return x&&x.roster?x:null;}catch(e){return null;}};
+const local17=()=>{let s=null;try{s=localStorage.getItem(SAVE_KEY);}catch(e){}const x=s&&parse17(s);return x?{raw:s,x}:null;};
+/* only what the player has achieved counts as a change, not the new daily quests or the time of day */
+const fp17=x=>hash17(JSON.stringify([x.gold,x.wood,x.stone,x.gems,Object.keys(SPEC).map(k=>x[k]||0),x.roster,x.inv,x.up,x.lv,x.party,x.q,x.pets,x.pet,x.runs,x.tierMax,x.rank,x.pity,x.fallen,x.patron]));
+const sum17=x=>({lvl:Math.max(1,...Object.values(x.roster).map(r=>r.lvl||1)),stages:Object.values(x.lv||{}).filter(l=>l&&l.done).length,heroes:Object.keys(x.roster).length,gold:x.gold|0,gems:x.gems|0});
+const when17=t=>{const d=t&&t.toMillis?t.toMillis():+t;if(!d)return 'unknown time';const m=Math.round((Date.now()-d)/6e4);return m<2?'just now':m<90?m+' minutes ago':m<2160?Math.round(m/60)+' hours ago':new Date(d).toLocaleDateString('en-GB',{day:'numeric',month:'long'});};
+
+/* ---------- start ---------- */
+function init17(){if(!ON17)return Promise.resolve(false);if(C17.ready)return C17.ready;C17.st='load';
+  return C17.ready=(async()=>{try{const [P,A,F]=await Promise.all(['app','auth','firestore-lite'].map(n=>import(SDK17+'firebase-'+n+'.js')));const {_apple,_google,...cfg}=CFG17;
+    const app=P.initializeApp(cfg);C17.A=A;C17.F=F;C17.auth=A.getAuth(app);C17.db=F.getFirestore(app);
+    await new Promise((ok,no)=>{const un=A.onAuthStateChanged(C17.auth,u=>{un();C17.user=u;ok();},no);});C17.st='on';
+    if(!C17.user&&M17.mode==='guest')await guest17();else if(!C17.user&&(M17.mode==='google'||M17.mode==='apple')){M17.mode=null;m17save();}
+    if(C17.user)await sync17('start');paint17();return true;}
+   catch(e){C17.st='offline';C17.ready=null;C17.err=e&&(e.code||e.message);paint17();return false;}})();}
+async function guest17(){if(C17.user||!C17.A)return;const r=await C17.A.signInAnonymously(C17.auth);C17.user=r.user;}
+
+/* ---------- save up, save down ---------- */
+function plan17(why){if(!ON17||!C17.user||C17.st==='load')return;const wait=Math.max(0,C17.last+GAP17[why]-Date.now()),at=Date.now()+wait;if(C17.timer&&C17.at<=at)return;clearTimeout(C17.timer);C17.at=at;C17.timer=setTimeout(()=>{C17.timer=0;sync17(why);},wait+50);}
+const doc17=(l,rev,extra)=>({v:1,rev,at:C17.F.serverTimestamp(),data:l.raw,fp:fp17(l.x),...sum17(l.x),...extra});
+function sync17(why,force){if(!C17.user||!C17.db)return Promise.resolve('off');if(C17.busy)return C17.busy;
+  return C17.busy=(async()=>{const uid=C17.user.uid,F=C17.F,ref=F.doc(C17.db,'saves',uid);
+   try{const r=await F.runTransaction(C17.db,async t=>{const s=await t.get(ref),R=s.exists()?s.data():null,l=local17(),mine=M17.uid===uid,known=mine?M17.rev|0:0,f=l&&fp17(l.x);
+      if(force&&R&&l){const rev=R.rev+1;t.set(ref,doc17(l,rev,{lost:R.data}));return {k:'up',rev,f};}
+      if(!R){if(!l)return {k:'none'};t.set(ref,doc17(l,1));return {k:'up',rev:1,f};}
+      if(l&&f===R.fp)return {k:'same',rev:R.rev,f};
+      if(!l&&why==='start')return {k:'take',R};   // a new adventure was begun but no hero chosen
+      if(mine&&R.rev===known){if(!l||f===M17.fp)return {k:'same',rev:R.rev,f:M17.fp};const rev=known+1;t.set(ref,doc17(l,rev));return {k:'up',rev,f};}
+      if(!l||mine&&f===M17.fp)return {k:'take',R};
+      return {k:'clash',R,l};});
+     C17.st='on';C17.last=Date.now();
+     if(r.k==='up'||r.k==='same'){M17={...M17,uid,rev:r.rev,fp:r.f,at:r.k==='up'?Date.now():M17.at||Date.now()};m17save();}
+     else if(r.k==='take'||r.k==='clash'){if(screen==='level'){C17.later=1;return r.k;}if(r.k==='take')take17(r.R);else clash17(r.R,r.l);}
+     return r.k;}
+   catch(e){C17.st=/permission/.test(e&&e.code||'')?'denied':'offline';C17.err=e&&(e.code||e.message);C17.last=Date.now();return 'fail';}
+   finally{C17.busy=null;paint17();}})();}
+function take17(R){const x=parse17(R.data);if(!x){C17.st='denied';return;}const old=local17();try{if(old)localStorage.setItem(BAK17,old.raw);localStorage.setItem(SAVE_KEY,R.data);}catch(e){return;}
+  M17={...M17,uid:C17.user.uid,rev:R.rev,fp:fp17(x),at:Date.now()};m17save();const s=screen;S=null;load();if(s==='title')show('title');else if(s==='pick')show('village');else if(s!=='level')show('village');if(s!=='title')toast('Your save has arrived from the cloud.','star');pl17('take');}
+/* both sides moved on: the player decides */
+function clash17(R,l){C17.R=R;const card=(t,s,w,a,g)=>`<div class="sv17"><b class="h">${t}</b><p>Level <b>${s.lvl}</b> · ${s.stages}/45 stages<br>${s.heroes} hero${s.heroes===1?'':'es'} · <img src="${icon('gold')}"> ${s.gold} · <img src="${icon('gem')}"> ${s.gems}<br><small>${w}</small></p><div class="btn ${g?'gold':'b'} sm tap" data-a="${a}">Keep this one</div></div>`,a=R,b=sum17(l.x),rc=a.stages*100+a.lvl>=b.stages*100+b.lvl;
+  modal(`<div class="mh h nc17">Two different saves</div><p class="mp">You have played on more than one device. Which one goes on?</p><div class="two17">${card('In the cloud',R,when17(R.at),'keep17c',rc)}${card('On this device',b,'last played here','keep17l',!rc)}</div><p class="mp" style="font-size:.8em;opacity:.8">The other one stops here.</p>`,{noclose:1});sfx('click');pl17('clash');}
+
+/* ---------- signing in ---------- */
+const MSG17={'auth/popup-closed-by-user':'','auth/cancelled-popup-request':'','auth/popup-blocked':'The browser blocked the sign-in window. Allow pop-ups for this page and try again.','auth/network-request-failed':'No connection. You can play as a guest and sign in later.','auth/unauthorized-domain':'Sign-in is not allowed on this address yet.','auth/operation-not-allowed':'This way of signing in is not switched on yet.'};
+/* called straight from the tap: the sign-in window may only open there */
+async function sign17(kind){const A=C17.A;if(!A){note17('No connection. You can play as a guest and sign in later.');init17();return;}
+  const P=kind==='apple'?A.OAuthProvider:A.GoogleAuthProvider,pv=kind==='apple'?new P('apple.com'):new P();if(kind==='google')pv.setCustomParameters({prompt:'select_account'});
+  try{let u;const g=C17.user;if(g&&g.isAnonymous&&C17.again!==kind){try{u=(await A.linkWithPopup(g,pv)).user;}
+      catch(e){if(!['auth/credential-already-in-use','auth/email-already-in-use'].includes(e.code))throw e;
+        const c=P.credentialFromError(e);if(!c||kind==='apple'){C17.again=kind;note17('You already have a profile. Tap once more to open it.');return;}u=(await A.signInWithCredential(C17.auth,c)).user;}}
+    else u=(await A.signInWithPopup(C17.auth,pv)).user;
+    C17.again=null;C17.user=u;M17={...M17,mode:kind,name:u.displayName||u.email||''};m17save();pl17('in',{kind});await enter17();}
+  catch(e){const m=MSG17[e.code];if(m!=='')note17(m||'Sign-in did not work ('+(e.code||'error')+').');}}
+/* the profile is there: bring its save, then go where the player was heading */
+async function enter17(){const t=C17.then;C17.then=null;let k='off';if(C17.user){note17('Looking for your save…');k=await Promise.race([sync17('enter'),new Promise(r=>setTimeout(()=>r('slow'),6000))]);}
+  if(k==='clash')return;if($('prof17'))closeModal();if(k==='take'){show('village');toast('Welcome back! Your save is here.','star');return;}
+  if(t==='new')act('new');else if(t==='cont')act('cont');else if(t==='mine')prof17();else if(screen==='title')show('title');}
+const note17=t=>{const n=$('note17');if(n)n.textContent=t;else if(t)toast(t);};
+const btns17=()=>`${CFG17._google!==false?'<div class="btn gold tap" data-a="in17" data-v="google">Continue with Google</div>':''}${CFG17._apple?'<div class="btn tap" data-a="in17" data-v="apple">Continue with Apple</div>':''}`;
+function ask17(then){C17.then=then;modal(`<div id="prof17"><div class="mh hd nc17">Your profile</div><p class="mp">Your heroes are kept in your profile. Sign in and you can go on with them on any phone.</p><div class="col17">${btns17()}<div class="btn b tap" data-a="guest17">Play as a guest</div></div><p class="mp" id="note17"></p><p class="mp" style="font-size:.8em;opacity:.8">A guest's save belongs to this device only. You can sign in later in Settings, nothing gets lost.</p></div>`,{noclose:1});}
+/* profile card, from Settings and the title screen */
+const state17=()=>C17.st==='off'?'':C17.st==='load'?'Connecting…':C17.st==='denied'?'The cloud did not accept the save.':C17.st==='offline'?'No connection. The game saves on this device and uploads later.':M17.at?`Saved in the cloud ${when17(M17.at)}.`:'Not saved in the cloud yet.';
+function prof17(){const u=C17.user,g=!u||u.isAnonymous;C17.then=g?'mine':null;modal(`<div id="prof17"><div class="mh h">Profile</div><div class="ms">${g?'Guest':esc17(M17.name||'Signed in')}</div><p class="mp" id="note17">${state17()}</p>
+  ${g?`<p class="mp" style="color:#ffb04a">A guest's save is lost with the device. Sign in to keep it.</p><div class="col17">${btns17()}</div>`:''}
+  <div class="col17"><div class="btn b tap" data-a="up17">Save to the cloud now</div>${g?'':'<div class="btn b tap" data-a="out17">Sign out</div>'}<div class="btn b sm tap" data-a="del17">Delete my profile</div></div><div class="mbt"><div class="btn ${g?'b':'gold'} tap" data-a="close">Close</div></div></div>`);}
+const esc17=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function paint17(){const n=$('note17');if(n&&$('prof17')&&!C17.then)n.textContent=state17();}
+async function out17(){note17('Saving…');M17.fp='';const k=await sync17('out');if(k!=='up'&&k!=='same'){if(k!=='clash'&&k!=='take')note17('Could not reach the cloud, so you stay signed in. Nothing is lost.');return;}
+  await C17.A.signOut(C17.auth);C17.user=null;M17={};m17save();S=null;try{localStorage.removeItem(SAVE_KEY);localStorage.removeItem(BAK17);}catch(e){}closeModal();show('title');ask17(null);}
+/* deleting needs a fresh sign-in, so the window opens first; then the save goes, then the profile */
+async function del17(){const A=C17.A,u=C17.user;if(!A||!u){note17('No connection. Try again later.');return;}
+  try{if(!u.isAnonymous){const p=u.providerData.some(x=>x.providerId==='apple.com')?new A.OAuthProvider('apple.com'):new A.GoogleAuthProvider();await A.reauthenticateWithPopup(u,p);}
+    clearTimeout(C17.timer);C17.timer=0;if(C17.busy)await C17.busy;await C17.F.deleteDoc(C17.F.doc(C17.db,'saves',u.uid));await A.deleteUser(u);C17.user=null;M17={mode:'local'};m17save();pl17('deleted');closeModal();toast('Your profile and its cloud save are deleted.');}
+  catch(e){const m=MSG17[e.code];if(m!=='')note17(m||'The profile could not be deleted ('+(e.code||'error')+').');}}
+
+if(ON17){
+ {const o=act;act=function(a,v){
+   if((a==='new'||a==='cont')&&!M17.mode){ask17(a);init17();return;}
+   if(a==='cont'&&C17.busy){const go=()=>{if(screen==='title'&&!(modalCtx&&modalCtx.noclose))o.call(this,'cont');};Promise.race([C17.busy,new Promise(r=>setTimeout(r,3000))]).then(go);return;}
+   if(a==='in17'){sfx('click');sign17(v);return;}
+   if(a==='guest17'){sfx('click');M17={...M17,mode:'guest'};m17save();pl17('guest');const go=()=>enter17();if(C17.A)Promise.race([guest17().catch(()=>{}),new Promise(r=>setTimeout(r,3000))]).then(go);else go();return;}
+   if(a==='prof17'){prof17();return;}
+   if(a==='up17'){note17('Saving…');if(S&&screen!=='title')save();(C17.A?Promise.resolve():init17()).then(async()=>{if(!C17.user&&C17.A)await guest17();await sync17('now');if($('note17'))$('note17').textContent=state17();}).catch(()=>note17('No connection. Try again later.'));return;}
+   if(a==='out17'){out17();return;}
+   if(a==='del17'){modal(`<div id="prof17"><div class="mh h" style="color:#ff9a8a">Delete your profile?</div><p class="mp">Your profile and its cloud save are deleted for good. The game on this device stays until you start a new one.</p><p class="mp" id="note17"></p><div class="mbt"><div class="btn gold tap" data-a="prof17">Keep it</div><div class="btn red tap" data-a="del17ok">Delete</div></div></div>`);return;}
+   if(a==='del17ok'){del17();return;}
+   if(a==='keep17c'){closeModal();const R=C17.R;take17(R);show('village');return;}
+   if(a==='keep17l'){closeModal();sync17('keep',1).then(k=>{if(k==='fail'){toast('No connection. We will ask again later.');}});if(screen==='title'&&load())show('village');return;}
+   const r=o.apply(this,arguments);
+   if(a==='new'){const p=$('modal').classList.contains('on')&&$('modal').querySelector('.mp');if(p&&/erased/.test(p.textContent)&&C17.user)p.textContent='Your current save will be erased, in the cloud too.';}
+   return r;};}
+ {const o=show;show=function(s){const was=screen,r=o.apply(this,arguments);if(was==='level'&&s!=='level'){if(C17.later){C17.later=0;sync17('later');}else plan17('village');}return r;};}
+ {const o=renderTitle;renderTitle=function(){const r=o.apply(this,arguments),b=$('s-title').querySelector('.bt');if(b&&M17.mode)b.insertAdjacentHTML('beforeend',`<div class="btn b sm tap" data-a="prof17">Profile: ${M17.mode==='google'||M17.mode==='apple'?esc17((M17.name||'signed in').slice(0,18)):'guest'}</div>`);return r;};}
+ {const o=m7set;m7set=function(){const r=o.apply(this,arguments),rows=document.querySelector('#m7set .m7rows');if(rows)rows.insertAdjacentHTML('afterbegin',`<div class="btn b tap" data-a="prof17">Profile${!C17.user||C17.user.isAnonymous?' · sign in':''}</div>`);return r;};}
+ addEventListener('visibilitychange',()=>{if(document.hidden){if(S&&C17.user&&Date.now()-C17.last>GAP17.hide)sync17('hide');}else if(C17.user&&screen!=='level'&&Date.now()-C17.last>60e3)sync17('back');});
+ addEventListener('online',()=>{if(!C17.A)init17();else if(C17.user)sync17('online');});
+ document.addEventListener('splash-dismissed',()=>{if(!M17.mode&&!local17()&&screen==='title'&&!$('modal').classList.contains('on'))ask17(null);});
+ setTimeout(init17,0);
+}
+{const st=document.createElement('style');st.textContent=`#modal:has(.nc17) .x{display:none}.col17{display:flex;flex-direction:column;gap:.55em;align-items:stretch;max-width:17em;margin:.7em auto}.col17 .btn{justify-content:center;text-align:center}
+.two17{display:flex;gap:.6em}.sv17{flex:1;border:.1em solid rgba(242,198,106,.4);border-radius:.5em;padding:.55em .4em;text-align:center;font-size:.9em}.sv17 p{margin:.4em 0 .6em;line-height:1.45}.sv17 img{width:1.1em;vertical-align:-.2em}#note17:empty{display:none}#note17{color:#ffe0a0;text-align:center}`;document.head.appendChild(st);}
+
 /* ================= PLAYTEST LOGGER =================
    Records what a tester does on this device only (localStorage). Nothing leaves it by itself.
    Only when the tester taps "Send to the devs" is the log posted to the mailer (tools/playtest-mailer), which e-mails it to the developers.
@@ -6738,7 +6865,7 @@ const PT={KEY:'cl_playtest_v1',MAX:6000,ev:[],sid:null,tid:null,t0:0,lvT0:0,step
   if(!PT.tid)PT.tid=Math.random().toString(36).slice(2,8);
   PT.sid=Math.random().toString(36).slice(2,8);PT.t0=Date.now();
 })();
-const PT_URL='https://script.google.com/macros/s/AKfycbz2Hp-H6KBugT66yL9_tcO__OeF2kLVPQ1rDI-_qHDmTlX-JBzs6SlJld0-kkyk1l57/exec',PT_BUILD='e6a3c2f';
+const PT_URL='https://script.google.com/macros/s/AKfycbz2Hp-H6KBugT66yL9_tcO__OeF2kLVPQ1rDI-_qHDmTlX-JBzs6SlJld0-kkyk1l57/exec',PT_BUILD='9b45e59';
 let ptSending=false;
 let ptSaveT=null;
 function ptSave(){try{if(PT.ev.length>PT.MAX)PT.ev.splice(0,PT.ev.length-PT.MAX);localStorage.setItem(PT.KEY,JSON.stringify({tid:PT.tid,ev:PT.ev}));}catch(e){}}
