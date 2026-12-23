@@ -5133,7 +5133,7 @@ const PT={KEY:'cl_playtest_v1',MAX:6000,ev:[],sid:null,tid:null,t0:0,lvT0:0,step
   if(!PT.tid)PT.tid=Math.random().toString(36).slice(2,8);
   PT.sid=Math.random().toString(36).slice(2,8);PT.t0=Date.now();
 })();
-const PT_URL='https://script.google.com/macros/s/AKfycbz2Hp-H6KBugT66yL9_tcO__OeF2kLVPQ1rDI-_qHDmTlX-JBzs6SlJld0-kkyk1l57/exec',PT_BUILD='eda2749';
+const PT_URL='https://script.google.com/macros/s/AKfycbz2Hp-H6KBugT66yL9_tcO__OeF2kLVPQ1rDI-_qHDmTlX-JBzs6SlJld0-kkyk1l57/exec',PT_BUILD='ea2827c';
 let ptSending=false;
 let ptSaveT=null;
 function ptSave(){try{if(PT.ev.length>PT.MAX)PT.ev.splice(0,PT.ev.length-PT.MAX);localStorage.setItem(PT.KEY,JSON.stringify({tid:PT.tid,ev:PT.ev}));}catch(e){}}
@@ -5169,7 +5169,7 @@ const PT_SKIP={close:1,mute:1,invsel:1,slotsel:1,attrinfo:1};
   if(a==='pt_send'){ptSend();return;}
   if(a==='pt_export'){ptExport();return;}
   if(a==='pt_copy'){ptCopy();return;}
-  if(a==='pt_clear'){if(confirm('Delete all playtest data on this device?')){PT.ev=[];ptSave();ptModal();}return;}
+  if(a==='pt_clear'){if(confirm('Delete all playtest data on this device?')){PT.ev=[];ptSave();ptDraft('');ptModal();}return;}
   if(a==='exit'&&L&&screen==='level'&&!L.ls.done)ptLog('lv_quit',{...ptWhere(),deaths:L.deaths,abil:PT.abil,fps:ptFps()});
   else if(a==='buygems'||a==='patron')ptLog('money',{a,v,gems:S&&S.gems});
   else if(!PT_SKIP[a])ptLog('ui',{a,v:v!=null?String(v).slice(0,40):undefined});
@@ -5208,26 +5208,38 @@ function ptProgress(){let s=S;if(!s){try{s=JSON.parse(localStorage.getItem(SAVE_
 function ptFileName(){const d=new Date();return `crownlegion-playtest-${PT.tid}-${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}.json`;}
 function ptData(){return JSON.stringify({game:'crown-legion',v:1,build:PT_BUILD,tester:PT.tid,name:(localStorage.getItem('cl_pt_name')||''),exported:new Date().toISOString(),
   progress:ptProgress(),events:PT.ev});}
+/* the tester's own words: kept as a draft on the device until it is sent, then stored in the log as a 'note' event */
+const PT_NOTE='cl_pt_note',PT_NOTE_MAX=1000;
+function ptDraft(t){try{if(t==null)return localStorage.getItem(PT_NOTE)||'';t?localStorage.setItem(PT_NOTE,t):localStorage.removeItem(PT_NOTE);}catch(e){}return t||'';}
+function ptNoteTake(){const i=$('ptNote'),t=(i?i.value:ptDraft()).trim().slice(0,PT_NOTE_MAX);if(!t)return null;
+  let w=ptWhere();if(!w.lv){const e=[...PT.ev].reverse().find(e=>e.lv);w=e?{lv:e.lv,stepT:e.stepT||null}:{};}   // the level it is probably about
+  ptLog('note',{lv:w.lv,stepT:w.stepT,text:t});return PT.ev[PT.ev.length-1];}
+function ptNoteDone(n){if(!n)return;ptDraft('');const i=$('ptNote');if(i&&i.value.trim().slice(0,PT_NOTE_MAX)===n.text)i.value='';}
+function ptNoteBack(n){const i=n?PT.ev.indexOf(n):-1;if(i>=0){PT.ev.splice(i,1);ptSave();}}   // not sent: the text stays in the box, and is not logged twice
 function ptModal(){const s=ptSummary(),name=localStorage.getItem('cl_pt_name')||'';
   modal(`<div class="mh h">Playtest data</div>
-  <p class="mp">${PT_URL?'This is stored on your device. It goes to the developers only when you tap <b>Send to the devs</b>: what you did in the game, your browser type and screen size, and your name if you enter one.':'Everything below is stored only on this phone. Nothing is sent unless you export it and send the file yourself.'}</p>
+  <p class="mp">${PT_URL?'This is stored on your device. It goes to the developers only when you tap <b>Send to the devs</b>: what you did in the game, your browser type and screen size, and the name and message you enter.':'Everything below is stored only on this phone. Nothing is sent unless you export it and send the file yourself.'}</p>
   <p class="mp" style="font-size:.85em">Sessions: <b>${s.sess}</b> · Play time: <b>${Math.round(s.play/60)} min</b> · Levels won: <b>${s.c.lv_win||0}</b> · Party wipes: <b>${s.c.wipe||0}</b> · Levels left early: <b>${s.c.lv_quit||0}</b><br>Hardest so far: ${s.topW}</p>
   <p class="mp" style="font-size:.85em">Your name (optional): <input id="ptName" value="${name.replace(/"/g,'')}" maxlength="24" style="font:inherit;padding:.25em .4em;border-radius:.3em;border:1px solid #e8c070;background:#1d1638;color:#fff4d6;width:9em"></p>
+  <label class="mp" for="ptNote" style="display:block;font-size:.85em;margin:.5em 0 .25em"><b>Found a bug? Something confusing, boring or great?</b> Tell us in your own words, in any language (optional).</label>
+  <textarea id="ptNote" rows="4" maxlength="${PT_NOTE_MAX}" placeholder="What happened, and where?" style="display:block;width:100%;box-sizing:border-box;resize:vertical;min-height:5em;max-height:14em;font:inherit;font-size:max(16px,.9em);line-height:1.35;padding:.45em .55em;border-radius:.3em;border:1px solid #e8c070;background:#1d1638;color:#fff4d6;user-select:text;-webkit-user-select:text;touch-action:auto"></textarea>
   ${PT_URL?'<div class="mbt"><div class="btn gold tap" data-a="pt_send" id="ptSend">Send to the devs</div></div>':''}
   <div class="mbt"><div class="btn ${PT_URL?'b':'gold'} tap" data-a="pt_export">${PT_URL?'Save file':'Send / save file'}</div><div class="btn b tap" data-a="pt_copy">Copy</div></div>
   <div class="mbt"><div class="btn b sm tap" data-a="pt_clear" style="opacity:.7">Delete data</div><div class="btn b sm tap" data-a="close">Close</div></div>`);
-  const inp=$('ptName');if(inp){['keydown','keyup'].forEach(k=>inp.addEventListener(k,e=>e.stopPropagation()));}if(inp)inp.addEventListener('input',()=>localStorage.setItem('cl_pt_name',inp.value.trim()));}
+  const inp=$('ptName');if(inp){['keydown','keyup'].forEach(k=>inp.addEventListener(k,e=>e.stopPropagation()));}if(inp)inp.addEventListener('input',()=>localStorage.setItem('cl_pt_name',inp.value.trim()));
+  const no=$('ptNote');if(no){no.value=ptDraft();['keydown','keyup'].forEach(k=>no.addEventListener(k,e=>e.stopPropagation()));no.addEventListener('input',()=>{ptDraft(no.value);const b=$('ptSend');if(b&&!ptSending)b.textContent='Send to the devs';});}}
 /* posts the whole log in one go; the mailer answers {ok:true} once the e-mail is on its way */
-async function ptSend(){if(ptSending)return;ptSending=true;const b=$('ptSend'),label=t=>{if(b)b.textContent=t;};label('Sending…');ptLog('export',{n:PT.ev.length,via:'send'});ptSave();
+async function ptSend(){if(ptSending)return;ptSending=true;const b=$('ptSend'),label=t=>{if(b)b.textContent=t;};label('Sending…');const note=ptNoteTake();ptLog('export',{n:PT.ev.length,via:'send'});ptSave();
   let ok=false,why='';const ac=new AbortController(),to=setTimeout(()=>ac.abort(),30000);
   try{const r=await fetch(PT_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:ptData(),signal:ac.signal}),j=await r.json();ok=!!j.ok;why=j.error||'';}catch(e){}
   clearTimeout(to);ptSending=false;
+  if(ok)ptNoteDone(note);else ptNoteBack(note);
   if(ok){label('Sent. Thank you!');toast('Your playtest data is on its way. Thank you!');}
   else{label('Send to the devs');toast(why==='limit'?'Too many reports today. Please try again tomorrow or save the file.':'Could not send. Check your connection, or tap "Save file".');}}
-async function ptExport(){ptLog('export',{n:PT.ev.length});ptSave();const data=ptData(),fn=ptFileName();
-  try{const f=new File([data],fn,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'Crown Legion playtest'});return;}}catch(e){if(e&&e.name==='AbortError')return;}
-  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));a.download=fn;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1000);toast('Playtest file saved: '+fn);}
-async function ptCopy(){try{await navigator.clipboard.writeText(ptData());toast('Copied. Paste it into a message to the devs.');}catch(e){toast('Copy failed. Save the file instead.');}}
+async function ptExport(){const note=ptNoteTake();ptLog('export',{n:PT.ev.length});ptSave();const data=ptData(),fn=ptFileName();
+  try{const f=new File([data],fn,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'Crown Legion playtest'});ptNoteDone(note);return;}}catch(e){if(e&&e.name==='AbortError'){ptNoteBack(note);return;}}
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));a.download=fn;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1000);ptNoteDone(note);toast('Playtest file saved: '+fn);}
+async function ptCopy(){const note=ptNoteTake();try{await navigator.clipboard.writeText(ptData());ptNoteDone(note);toast('Copied. Paste it into a message to the devs.');}catch(e){ptNoteBack(note);toast('Copy failed. Save the file instead.');}}
 
 /* ================= MAIN ================= */
 let firstTouchDone=false;
