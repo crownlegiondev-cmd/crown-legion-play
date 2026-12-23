@@ -6317,19 +6317,19 @@ function p16target(){const a=$('vArea');if(!a||V6M!==1)return null;const w=a.cli
   const s=Math.min(.5*w/160,.34*h/200),z=Math.max(1,Math.min(3.2,s/s0));return {z,cx:1158,cy:245+(.5-.3)*h/(s0*z)};}
 function p16wake(){if(P16.mode)return;if(typeof m7card==='function'&&M7SEL>=0)m7card(-1);const reduce=matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
   P16.sv={...Z7};P16.from={...Z7,cx:Z7.cx??(V6X0+V6X1)/2,cy:Z7.cy??V3H/2};P16.to=reduce?null:p16target();P16.t=0;P16.mode=1;sfx('magic');}
-function p16open(){act('portal_');P16.mode=2;$('modal').classList.add('p16');}
+function p16open(){const m=$('modal');m.classList.add('p16','mist16');act('portal_');P16.mode=2;}
 {const o=act;act=function(a,v){
   if(a==='portal'&&screen==='village'&&!P16.mode){p16wake();return;}
   if(a==='portal_')return o.call(this,'portal',v);
-  if(a==='cave16'){sfx('click');modal(`<div class="mh hd">Mistveil Hollow</div><p class="mp" style="font-style:italic">Something stirs beneath the hill. Its secrets remain a mystery… for now.</p><div class="ms">Sealed</div>`);return;}
+  if(a==='cave16'){sfx('click');$('modal').classList.add('mist16');modal(`<div class="mh hd">Mistveil Hollow</div><p class="mp" style="font-style:italic">Something stirs beneath the hill. Its secrets remain a mystery… for now.</p><div class="ms">Sealed</div>`);return;}
   return o.apply(this,arguments);};}
 function p16tick(dt){if(!P16.mode)return;P16.t+=dt;const t=P16.t;
   if(P16.mode===1){if(P16.to){const u=p16e(p16c(t/.65));Z7.z=P16.from.z+(P16.to.z-P16.from.z)*u;Z7.cx=P16.from.cx+(P16.to.cx-P16.from.cx)*u;Z7.cy=P16.from.cy+(P16.to.cy-P16.from.cy)*u;placeHot();}
-    if(t>=2){p16open();P16.t=0;}}
-  else if(P16.mode===2){if(!$('modal').classList.contains('on')||screen!=='village'){P16.mode=3;P16.t=0;P16.cl={...Z7};$('modal').classList.remove('p16');}}
+    if(t>=1.05)p16open();}
+  else if(P16.mode===2){if(!$('modal').classList.contains('on')||screen!=='village'){P16.mode=3;P16.t=0;P16.cl={...Z7};$('modal').classList.remove('p16','mist16');}}
   else if(P16.mode===3){if(P16.to&&P16.sv&&screen==='village'){const u=p16e(p16c((t-.1)/.65));Z7.z=P16.cl.z+(P16.sv.z-P16.cl.z)*u;Z7.cx=P16.cl.cx+((P16.sv.cx??(V6X0+V6X1)/2)-P16.cl.cx)*u;Z7.cy=P16.cl.cy+((P16.sv.cy??V3H/2)-P16.cl.cy)*u;placeHot();}
     if(t>=.75){if(P16.sv&&P16.to&&P16.sv.cx==null){Z7.cx=null;Z7.cy=null;}P16.mode=0;placeHot();}}}
-function p16alpha(){const t=P16.t;if(P16.mode===1)return{fl:.85*p16c((t-.35)/.6),tr:p16c((t-.45)/1.2),ru:p16c((t-.65)/.55),hold:1};
+function p16alpha(){const t=P16.t;if(P16.mode===1||(P16.mode===2&&t<2.2))return{fl:.85*p16c((t-.35)/.6),tr:p16c((t-.45)/1.2),ru:p16c((t-.65)/.55),hold:1};
   if(P16.mode===2)return{fl:.85,tr:1,ru:1,hold:1};if(P16.mode===3){const k=1-p16c(t/.45);return{fl:.85*k,tr:k,ru:k,hold:k};}return null;}
 function p16path(g,u){// the running trace, as a polyline sampled from the pack's SVG path (pathLength 1)
   const P=[];let last=P16TR[0];P.push(last);for(let i=1;i<P16TR.length;i++){const s=P16TR[i];if(s.length===4){for(let k=1;k<=8;k++){const q=k/8,a=1-q;P.push([a*a*last[0]+2*a*q*s[0]+q*q*s[2],a*a*last[1]+2*a*q*s[1]+q*q*s[3]]);}last=[s[2],s[3]];}else{P.push(s);last=s;}}
@@ -6341,7 +6341,7 @@ function p16draw(g,T){const A=p16alpha();if(!A)return;const fl=1+.04*Math.sin(vt
   if(p16ok('portal_runes')){g.globalAlpha=A.ru*fl;g.drawImage(P16.img.portal_runes,0,0,255,270);}
   if(p16ok('portal_outline')){g.globalAlpha=A.tr*A.hold*.9;g.drawImage(P16.img.portal_outline,0,0,255,270);}
   g.globalAlpha=A.hold;g.strokeStyle='#dcafff';g.lineCap='round';g.lineJoin='round';g.shadowColor='#b77bff';g.shadowBlur=10;g.lineWidth=2.4;if(A.tr>0){p16path(g,A.tr);g.stroke();}
-  if(p16ok('portal_mote')&&P16.mode===1){for(let i=0;i<10;i++){const a=i*.628+vt*1.3,r=(1-((P16.t*.8+i*.1)%1))*90;g.globalAlpha=.6*A.fl;const s=6+i%3*3;g.drawImage(P16.img.portal_mote,120+Math.cos(a)*r-s/2,115+Math.sin(a)*r*.8-s/2,s,s);}}
+  if(p16ok('portal_mote')&&(P16.mode===1||P16.mode===2)&&P16.t<2.6){for(let i=0;i<10;i++){const a=i*.628+vt*1.3,r=(1-((P16.t*.8+i*.1)%1))*90;g.globalAlpha=.6*A.fl;const s=6+i%3*3;g.drawImage(P16.img.portal_mote,120+Math.cos(a)*r-s/2,115+Math.sin(a)*r*.8-s/2,s,s);}}
   g.restore();}
 // ---- Mistveil Hollow ----
 const C16={x:1250,y:V3H+86,w:150};
@@ -6357,13 +6357,22 @@ function c16draw(g,T){if(!p16ok('mystery_cave'))return;const dpr=Math.min(2,devi
   if(p16ok('fx_cave_fog')){const f=P16.img.fx_cave_fog,a=.12+.2*(.5-.5*Math.cos(vt*Math.PI*2/3.2));g.globalAlpha=a;g.globalCompositeOperation='screen';g.drawImage(f,C16.x-w*.32+Math.sin(vt*.9)*2,C16.y-h*.5,w*.64,w*.32);}
   g.restore();}
 // ---- fields: painted tiles and props in village9's baked meadow ----
+// fields that touch a road (its strip is 62 px wide) are pulled back from it
+{const gap=46,yr=(r,x)=>v8y(r,x);for(const f of V9F){for(const r of ['top','bot']){let lo=1e9,hi=-1e9;for(let x=f[0];x<=f[2];x+=6){const y=yr(r,x);lo=Math.min(lo,y);hi=Math.max(hi,y);}
+  if(lo>f[3]-1&&lo-f[3]<gap)f[3]=Math.round(lo-gap);else if(hi<f[1]+1&&f[1]-hi<gap)f[1]=Math.round(hi+gap);}}}
+function f16edge(P,rn){const Q=[];for(let i=0;i<4;i++){const a=P[i],b=P[(i+1)%4],L=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.max(2,Math.round(L/14));
+  for(let k=0;k<n;k++){const t=k/n,j=k===0?0:(rn()-.5)*10;const nx=-(b[1]-a[1])/L,ny=(b[0]-a[0])/L;Q.push([a[0]+(b[0]-a[0])*t+nx*j,a[1]+(b[1]-a[1])*t+ny*j]);}}return Q;}
 const F16T={wheat:'tile_wheat',plough:'tile_ploughed',cabbage:'tile_cabbage',lavender:'tile_lavender',green:'tile_sprouts',mown:'tile_mown'};
 let F16ready=false;
 {const o=v9field;v9field=function(g,f,P,rn){const k=F16T[f[4]];if(!p16ok(k))return o.apply(this,arguments);
-  const [x0,y0,x1,y1,ty,dir]=f;g.save();v9poly(g,P);g.clip();const pat=g.createPattern(P16.img[k],'repeat'),sc=78/256;
+  const [x0,y0,x1,y1,ty,dir]=f,E=f16edge(P,rn);g.save();v9poly(g,E);g.clip();const pat=g.createPattern(P16.img[k],'repeat'),sc=78/256;
   let m=new DOMMatrix().translate(x0,y0).scale(sc);if(dir==='v')m=m.rotate(90);pat.setTransform(m);g.fillStyle=pat;g.fillRect(x0-30,y0-30,x1-x0+60,y1-y0+60);
   const gr=g.createLinearGradient(0,y0,0,y1);gr.addColorStop(0,'rgba(255,240,200,.08)');gr.addColorStop(1,'rgba(30,20,10,.16)');g.fillStyle=gr;g.fillRect(x0-30,y0-30,x1-x0+60,y1-y0+60);
-  g.strokeStyle='rgba(30,20,10,.45)';g.lineWidth=3;v9poly(g,P);g.stroke();g.restore();};}
+  // soft edge: a dark inner rim fading out, then grass spilling over the border
+  g.lineJoin='round';v9poly(g,E);g.strokeStyle='rgba(30,20,10,.16)';g.lineWidth=12;g.stroke();g.strokeStyle='rgba(30,20,10,.22)';g.lineWidth=5;g.stroke();g.restore();
+  g.save();g.lineJoin='round';v9poly(g,E);g.strokeStyle='rgba(70,100,45,.5)';g.lineWidth=4;g.stroke();
+  for(let i=0;i<E.length;i++){const a=E[i],b=E[(i+1)%E.length];for(let k=0;k<2;k++){const t=rn();v9tufts(g,a[0]+(b[0]-a[0])*t+(rn()-.5)*4,a[1]+(b[1]-a[1])*t+(rn()-.5)*4+3,rn,2+Math.floor(rn()*2));}}
+  g.restore();};}
 const f16spr=(g,k,x,y,w,ay)=>{const i=P16.img[k],h=w*i.height/i.width;g.drawImage(i,x-w/2,y-h*(ay||.99),w,h);};
 {const o=v9house;v9house=function(g,x,y,barn){const k=barn?'barn':'farmhouse';if(!p16ok(k))return o.apply(this,arguments);g.fillStyle='rgba(0,0,0,.26)';g.beginPath();g.ellipse(x+8,y+2,barn?78:68,12,0,0,7);g.fill();f16spr(g,k,x+8,y+6,barn?160:140);};}
 {const o=v9scare;v9scare=function(g,x,y){if(!p16ok('scarecrow'))return o.apply(this,arguments);g.fillStyle='rgba(0,0,0,.25)';g.beginPath();g.ellipse(x,y,10,3,0,0,7);g.fill();f16spr(g,'scarecrow',x,y,46);};}
@@ -6395,7 +6404,20 @@ function f16draw(g,T,dt){const dpr=Math.min(2,devicePixelRatio||1);g.save();g.se
 {let d=null;document.addEventListener('pointerdown',e=>{const a=$('vArea');d=a&&a.contains(e.target)&&!e.target.closest('.vhot,#m7card,.vnav7')?{x:e.clientX,y:e.clientY,t:performance.now()}:null;},true);
  document.addEventListener('pointerup',e=>{if(!d||screen!=='village')return;const dd=Math.hypot(e.clientX-d.x,e.clientY-d.y),dtm=performance.now()-d.t;const s=d;d=null;if(dd>10||dtm>450)return;
    const a=$('vArea'),R=a.getBoundingClientRect();f16tap(s.x-R.left,s.y-R.top);},true);}
-{const st=document.createElement('style');st.textContent=`#modal.p16{align-items:flex-end;background:rgba(10,4,24,.18)!important;backdrop-filter:none!important}#modal.p16 .box{margin-bottom:8vh}`;document.head.appendChild(st);}
+{const st=document.createElement('style');st.textContent=`
+#modal.p16{align-items:flex-end;background:rgba(10,4,24,.12)!important;backdrop-filter:none!important}#modal.p16 .box{margin-bottom:9vh}
+#modal.mist16 .box,body.m7 #m7card{border-image:none!important;border-color:transparent!important;background:none!important;isolation:isolate;-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+#modal.mist16 .box::after,body.m7 #m7card::after{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;border:.9em solid transparent;border-image:${h16u('frame_building_card')} 29 fill/.9em stretch;opacity:.74}
+#modal.mist16 .box{max-width:min(21em,88vw)!important;font-size:.92em}
+body.m7 #m7card{width:min(76%,19em);font-size:.92em}
+#modal.p16 .box{animation:mist16 1s cubic-bezier(.2,.7,.2,1) both}
+#modal.p16 .box .in>*{animation:mist16t .9s ease-out both}
+#modal.p16 .box .in>*:nth-child(1){animation-delay:.12s}#modal.p16 .box .in>*:nth-child(2){animation-delay:.38s}#modal.p16 .box .in>*:nth-child(3){animation-delay:.62s}#modal.p16 .box .in>*:nth-child(4){animation-delay:.84s}
+@keyframes mist16{0%{opacity:0;filter:blur(10px) brightness(1.8);transform:translateY(.6em) scale(.94)}55%{opacity:.9;filter:blur(2px) brightness(1.25)}100%{opacity:1;filter:none;transform:none}}
+@keyframes mist16t{0%{opacity:0;filter:blur(6px);letter-spacing:.25em;text-shadow:0 0 1.2em #b77bff}60%{opacity:.85;text-shadow:0 0 .8em #b77bff}100%{opacity:1;filter:none;letter-spacing:normal;text-shadow:0 0 .35em rgba(183,123,255,.35)}}
+@media (prefers-reduced-motion:reduce){#modal.p16 .box,#modal.p16 .box .in>*{animation:none}}
+`;document.head.appendChild(st);}
+{const o=closeModal;closeModal=function(){const r=o.apply(this,arguments);if(!P16.mode)$('modal').classList.remove('mist16');return r;};}
 
 // combo15.js: abilities work together. One rule for the whole game:
 //  - every ability marks the enemies it hits (or, for taunts and shields, the enemies around the hero) for 4 seconds;
@@ -6716,7 +6738,7 @@ const PT={KEY:'cl_playtest_v1',MAX:6000,ev:[],sid:null,tid:null,t0:0,lvT0:0,step
   if(!PT.tid)PT.tid=Math.random().toString(36).slice(2,8);
   PT.sid=Math.random().toString(36).slice(2,8);PT.t0=Date.now();
 })();
-const PT_URL='https://script.google.com/macros/s/AKfycbz2Hp-H6KBugT66yL9_tcO__OeF2kLVPQ1rDI-_qHDmTlX-JBzs6SlJld0-kkyk1l57/exec',PT_BUILD='d5b2263';
+const PT_URL='https://script.google.com/macros/s/AKfycbz2Hp-H6KBugT66yL9_tcO__OeF2kLVPQ1rDI-_qHDmTlX-JBzs6SlJld0-kkyk1l57/exec',PT_BUILD='e6a3c2f';
 let ptSending=false;
 let ptSaveT=null;
 function ptSave(){try{if(PT.ev.length>PT.MAX)PT.ev.splice(0,PT.ev.length-PT.MAX);localStorage.setItem(PT.KEY,JSON.stringify({tid:PT.tid,ev:PT.ev}));}catch(e){}}
