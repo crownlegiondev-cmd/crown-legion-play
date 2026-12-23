@@ -5075,7 +5075,7 @@ body.m7 .vnav7{background:linear-gradient(#2c1b52,#160d2c)!important;border-top:
 .title-h,.mh{color:#ffd77e;text-shadow:0 .08em 0 #4a2206}
 /* buttons, pills, tabs */
 .btn{${bi('red','.55em')}padding:.12em .75em;min-height:2.5em}.btn:active{box-shadow:none;filter:brightness(1.15)}
-.btn{border-image-source:${F.vio}}.btn.b{border-image-source:${F.blu}}.btn.g{border-image-source:${F.grn}}.btn.gold{border-image-source:${F.gld};color:#33190a}.btn.d{border-image-source:${F.off}}
+.btn,.btn.b,.btn.g,.btn.gold,.btn.d{background:none}.btn{border-image-source:${F.vio}}.btn.b{border-image-source:${F.blu}}.btn.g{border-image-source:${F.grn}}.btn.gold{border-image-source:${F.gld};color:#33190a}.btn.d{border-image-source:${F.off}}
 .btn[data-a=quit],.btn[data-a=party]:not(.g),.btn[data-a=unequip],.btn[data-a=respec]{border-image-source:${F.red}}
 .btn.sm{padding:0 .5em;min-height:2.3em}.nav .btn{padding:.1em .3em}
 .pill{${bi('slot','.36em')}padding:0 .3em 0 .05em;font-size:.95em}.round{${bi('slot','.5em')}width:2.75em;height:2.75em}
@@ -5133,7 +5133,7 @@ const PT={KEY:'cl_playtest_v1',MAX:6000,ev:[],sid:null,tid:null,t0:0,lvT0:0,step
   if(!PT.tid)PT.tid=Math.random().toString(36).slice(2,8);
   PT.sid=Math.random().toString(36).slice(2,8);PT.t0=Date.now();
 })();
-const PT_URL='https://script.google.com/macros/s/AKfycbz2Hp-H6KBugT66yL9_tcO__OeF2kLVPQ1rDI-_qHDmTlX-JBzs6SlJld0-kkyk1l57/exec',PT_BUILD='695d425';
+const PT_URL='https://script.google.com/macros/s/AKfycbz2Hp-H6KBugT66yL9_tcO__OeF2kLVPQ1rDI-_qHDmTlX-JBzs6SlJld0-kkyk1l57/exec',PT_BUILD='eda2749';
 let ptSending=false;
 let ptSaveT=null;
 function ptSave(){try{if(PT.ev.length>PT.MAX)PT.ev.splice(0,PT.ev.length-PT.MAX);localStorage.setItem(PT.KEY,JSON.stringify({tid:PT.tid,ev:PT.ev}));}catch(e){}}
