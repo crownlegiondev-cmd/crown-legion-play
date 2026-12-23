@@ -3576,9 +3576,10 @@ const V3FLAG=[[788,8,52,26]];
 const V3SMOKE=[[1342,262],[287,162],[163,598],[452,566],[1340,592],[1035,638]],V3FIRE=[[1292,492]],V3LAMP=[[607,432],[572,540],[682,690],[830,702],[968,402],[972,528],[662,902],[828,902],[740,293],[822,293],[1075,202],[1305,226]];
 const V3WIN=[[330,290],[495,268],[770,180],[267,680],[522,712],[548,665],[1360,655],[1360,718],[1222,740],[935,700],[1048,700],[215,522],[628,212],[942,212]];
 // walking routes, only on the cobbled roads and the square (image px); walkers go to the end, pause, come back
-const V3PATH=[[[752,765],[752,700],[760,650],[840,648],[910,600]],
+const V3PATH=[[[750,742],[748,700],[745,655],[800,650],[840,648],[905,604],[920,520],[882,470],[840,432],[805,414],[778,408]],
  [[760,650],[700,648],[630,620],[600,560],[630,505],[660,470],[700,432],[770,425],[840,432],[880,470],[920,520],[910,600],[840,648],[760,650]],
- [[880,470],[960,476],[1040,480],[1110,470]]];   // in front of the benches, lamps and the well, never across them
+ [[880,470],[950,474],[1010,470],[1045,425],[1080,385],[1118,348]]];   // gate (inside) to the Lord's Hall stairs, round the square, square to the Portal stairs (in front of the lamp):
+   // on the cobbles, in front of the benches, lamps and the well, never across them
 const V3CHK=[[330,560],[352,575],[1240,560]];   // chickens: kennel yard and by the forge
 let v3pan={x:null,y:null},v3hover=-1,v3parts=[];
 function v3T(){const a=$('vArea');if(!a)return null;const w=a.clientWidth,h=a.clientHeight;if(!w||!h)return null;
@@ -4816,7 +4817,26 @@ function v9birds(g,dt,top,bot){V9L.bt-=dt;if(V9L.bt<=0){V9L.bt=14+R()*18;const b
 function v9smoke(g,dt){const [hx,hy]=V9FARM.house,cx=hx+22,cy=hy-42-48-16;if(R()<dt*2.2)V9L.smoke.push({x:cx,y:cy,t:0});
   V9L.smoke.forEach(p=>{p.t+=dt;p.y-=14*dt;p.x+=6*dt;});V9L.smoke=V9L.smoke.filter(p=>p.t<3.5);
   for(const p of V9L.smoke){g.fillStyle=`rgba(210,210,220,${.35*(1-p.t/3.5)})`;g.beginPath();g.arc(p.x,p.y,4+p.t*4,0,7);g.fill();}}
-const V9FM=[{x0:1110,x1:1350,y:-410,sp:9,seed:5},{x0:330,x1:660,y:V3H+170,sp:8,seed:11}];
+// farm hands at work in three fields: they work a row (hoe strikes or picking), take a step along it, and turn at its end
+const V9WK=[{x0:285,x1:485,y:-150,k:'hoe',seed:5,ph:0},{x0:345,x1:650,y:V3H+165,k:'pick',seed:7,ph:1.3},{x0:855,x1:1030,y:V3H+425,k:'hoe',seed:11,ph:2.1}];
+function v9worker(g,w){const P=3.2,t=vt+w.ph*3,n=Math.floor(t/P),u=(t%P)/P,L=Math.max(1,Math.floor((w.x1-w.x0)/12)),k=n%(2*L),back=k>=L,
+    step=back?2*L-k:k,stepping=u>.78,x=w.x0+(step+(stepping?(back?-1:1)*(u-.78)/.22:0))*12,fl=back;
+  const H=(SPR.npc&&SPR.npc.h?SPR.npc.h*.62:50),d=fl?-1:1;
+  g.save();g.translate(x,w.y);g.scale(1.2,1.2);
+  if(w.k==='pick'){const bob=stepping?0:Math.max(0,Math.sin(u/.78*Math.PI*2))*4;
+    g.fillStyle='rgba(0,0,0,.2)';g.beginPath();g.ellipse(d*-16,1,9,3,0,0,7);g.fill();
+    g.fillStyle='#9a7040';g.strokeStyle='#4a3018';g.lineWidth=1;g.beginPath();g.moveTo(d*-23,-9);g.lineTo(d*-9,-9);g.lineTo(d*-11,0);g.lineTo(d*-21,0);g.closePath();g.fill();g.stroke();
+    g.fillStyle='#86b455';for(const [bx,by] of [[-19,-10],[-15,-11],[-12,-9]]){g.beginPath();g.arc(d*bx,by,2.4,0,7);g.fill();}
+    g.save();g.translate(0,bob);v4npc(g,0,0,stepping,fl,w.seed);g.restore();
+    if(!stepping&&bob>3){g.fillStyle='#6f9a40';g.beginPath();g.arc(d*8,-H*.25+bob,2.4,0,7);g.fill();}}
+  else{v4npc(g,0,0,stepping,fl,w.seed);
+    // hoe: raised behind the head, swung down in front; two strikes per row step
+    const sw=stepping?0:(u/.78*2)%1,a=sw<.6?-2.3+sw/.6*.4:sw<.75?-1.9+(sw-.6)/.15*2.85:.95-(sw-.75)/.25*3.25;
+    const hx=d*H*.1,hy=-H*.5,len=H*.62,tx=hx+d*Math.cos(a)*len,ty=hy+Math.sin(a)*len;
+    g.strokeStyle='#6a4a28';g.lineWidth=2.2;g.lineCap='round';g.beginPath();g.moveTo(hx-d*Math.cos(a)*6,hy-Math.sin(a)*6);g.lineTo(tx,ty);g.stroke();
+    g.strokeStyle='#8a8f98';g.lineWidth=3;g.beginPath();g.moveTo(tx,ty);g.lineTo(tx+d*Math.cos(a+1.57)*7,ty+Math.sin(a+1.57)*7);g.stroke();
+    if(!stepping&&sw>.72&&sw<.95){g.fillStyle='rgba(120,90,55,.55)';for(let i=0;i<4;i++){g.beginPath();g.arc(d*(H*.55+i*3),-2-i*2-(sw-.72)*20,1.6+i*.4,0,7);g.fill();}}}
+  g.restore();}
 function v9shimmer(g,top,bot){for(const B of Object.values(V9B)){if(!B.Q)continue;for(const [f,P] of B.Q){if(f[4]!=='wheat'||f[3]<top||f[1]>bot)continue;const w=f[2]-f[0],x=f[0]-120+((vt*55+f[0]*1.7)%(w+240));
   g.save();v9poly(g,P);g.clip();const gr=g.createLinearGradient(x-60,0,x+60,0);gr.addColorStop(0,'rgba(255,240,180,0)');gr.addColorStop(.5,'rgba(255,240,180,.22)');gr.addColorStop(1,'rgba(255,240,180,0)');
   g.fillStyle=gr;g.fillRect(x-60,f[1]-10,120,f[3]-f[1]+20);g.restore();}}}
@@ -4830,12 +4850,94 @@ v6edges=function(g,T){if(V6M!==1)return;const top=-T.oy/T.s-4,bot=(T.h-T.oy)/T.s
   v8tick();const E=[];
   for(const d of v6deco())if(d.y>top-10&&d.y<bot+90)E.push([d.y,()=>v5spr(g,d.k,d.x,d.y,d.s,d.f)]);
   if(top<0)E.push([V9MILL[1],()=>v9mill(g,...V9MILL)]);
-  for(const f of V9FM){if(f.y<top-10||f.y>bot+60)continue;const L=f.x1-f.x0,p=(vt*f.sp)%(2*L),x=f.x0+(p<L?p:2*L-p),fl=p>=L;
-    E.push([f.y,()=>{g.save();g.translate(x,f.y);g.scale(1.2,1.2);v4npc(g,0,0,true,fl,f.seed);g.restore();}]);}
+  for(const w of V9WK){if(w.y<top-10||w.y>bot+60)continue;E.push([w.y,()=>v9worker(g,w)]);}
   for(const o of V8.list){const y=v8y(o.r,o.x)+(o.dir>0?6:-6);if(y<top-10||y>bot+60)continue;const ph=vt+o.ph;
     E.push([y,()=>{g.save();g.translate(o.x,y);g.scale(1.35,1.35);o.cart?v8cart(g,0,0,o.dir<0,ph,o.seed):v4npc(g,0,0,true,o.dir<0,o.seed);g.restore();}]);}
   E.sort((a,b)=>a[0]-b[0]).forEach(e=>e[1]());
   if(top<0)v9smoke(g,dt);v9birds(g,dt,top,bot);};
+
+// village10.js: the upright-phone village is seen at a slight tilt. The meadow above the walls recedes
+// (rows further away are squeezed, things on them get smaller), the far fields are dropped, and above a line of
+// distant hills and forest there is sky. Sky, sun, moon, stars and the light on the whole village follow the
+// device clock: dawn, day, dusk and night; at night the village darkens and its lamps and windows glow brighter.
+const V10D=360,V10C=-560;   // depth of the squeeze, and where the meadow is cut off (image px above the walls)
+const v10f=y=>y>=0?y:-V10D*(1-Math.exp(y/V10D));   // meadow y -> drawn y
+const v10k=y=>y>=0?1:.35+.65*Math.exp(y/V10D);      // size of things standing at meadow y
+const V10H=v10f(V10C);                                // the horizon (drawn y)
+// ---- time of day ----
+const V10KF=[[0,'#070b24','#1b2350','#222b52','#1a2244',[92,106,165],1,1],[4.6,'#070b24','#1b2350','#222b52','#1a2244',[92,106,165],1,1],
+ [6,'#2b3a78','#f0a27a','#6a5d86','#4a4a6a',[215,182,188],.6,.3],[7.5,'#5aa0e0','#ffd7a8','#8aa3c0','#6f8a8a',[250,240,232],.1,0],
+ [10,'#3f8fe0','#c4e5ff','#9bb8d4','#7a9a8a',[255,255,255],0,0],[16.5,'#3f8fe0','#c4e5ff','#9bb8d4','#7a9a8a',[255,255,255],0,0],
+ [18.6,'#4a6fb8','#ffc58a','#9a8aa8','#6e6a78',[255,226,198],.3,0],[20,'#2a2d6a','#e0705a','#5a4a78','#3e3a5c',[192,152,172],.8,.3],
+ [21.5,'#0d1234','#2a2a5e','#262c56','#1c2346',[100,112,170],1,1],[24,'#070b24','#1b2350','#222b52','#1a2244',[92,106,165],1,1]];
+const v10hex=h=>[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)];
+const v10mix=(a,b,t)=>a.map((v,i)=>Math.round(v+(b[i]-v)*t));
+const v10rgb=(c,a)=>a==null?`rgb(${c[0]},${c[1]},${c[2]})`:`rgba(${c[0]},${c[1]},${c[2]},${a})`;
+let V10HOUR=null;   // for testing: set an hour (0-24) to override the clock
+function v10tod(){const d=new Date(),h=V10HOUR!=null?V10HOUR:d.getHours()+d.getMinutes()/60+d.getSeconds()/3600;
+  let i=0;while(i<V10KF.length-2&&V10KF[i+1][0]<=h)i++;const A=V10KF[i],B=V10KF[i+1],t=Math.min(1,Math.max(0,(h-A[0])/(B[0]-A[0]||1)));
+  const C=k=>v10mix(v10hex(A[k]),v10hex(B[k]),t);
+  return {h,zen:C(1),hor:C(2),far:C(3),near:C(4),mul:v10mix(A[5],B[5],t),lights:A[6]+(B[6]-A[6])*t,stars:A[7]+(B[7]-A[7])*t};}
+// ---- the receding meadow, baked once from village9's picture of it ----
+let V10W=null;
+function v10warp(){if(V10W)return V10W;const B=V9B.top;if(!B.c)v9bake('top');
+  const c=document.createElement('canvas'),cw=B.c.width,ch=Math.ceil(-V10H*V9K);c.width=cw;c.height=ch;const g=c.getContext('2d');
+  for(let j=0;j<ch;j++){const yd=V10H+(j+.5)/V9K,ys=V10D*Math.log(1+yd/V10D),sy=(ys-B.y0)*V9K;if(sy<0||sy>=B.c.height)continue;g.drawImage(B.c,0,sy,cw,1,0,j,cw,1);}
+  return V10W=c;}
+// things standing on the meadow are drawn shrunk around their foot point
+function v10at(g,x,y,fn){if(y>=0){fn();return;}const k=v10k(y);g.save();g.translate(x,v10f(y));g.scale(k,k);g.translate(-x,-y);fn();g.restore();}
+const V10R=v9rng(9137),V10ST=[...Array(70)].map(()=>[V10R()*1700-80,V10R(),V10R()*6.28,.6+V10R()*1.3]);
+const V10CL=[...Array(5)].map((_,i)=>({x:V10R()*1800,y:V10R(),s:.7+V10R()*.7,v:3+V10R()*5}));
+function v10sky(g,top,P){const y0=Math.min(top,V10H-260)-4,x0=-300,x1=V3W+300;
+  const gr=g.createLinearGradient(0,y0,0,V10H);gr.addColorStop(0,v10rgb(P.zen));gr.addColorStop(.72,v10rgb(v10mix(P.zen,P.hor,.55)));gr.addColorStop(1,v10rgb(P.hor));
+  g.fillStyle=gr;g.fillRect(x0,y0,x1-x0,V10H-y0+2);
+  // stars
+  if(P.stars>.02){for(const [sx,sy,ph,r] of V10ST){const y=y0+(V10H-y0-30)*sy*sy;const a=P.stars*(.45+.55*Math.sin(vt*1.6+ph))*(1-sy*.6);if(a<=0)continue;g.fillStyle=`rgba(255,250,235,${a})`;g.fillRect(sx,y,r,r);}}
+  // sun (6-20 h) or moon (20-6 h) on an arc
+  const h=P.h,day=h>=5.6&&h<=20.4,u=day?(h-5.6)/14.8:((h+24-20.4)%24)/9.2,sx=1440-u*1300,sy=V10H+10-Math.sin(u*Math.PI)*Math.min(240,V10H-y0-40);
+  if(day){const rg=g.createRadialGradient(sx,sy,0,sx,sy,120);rg.addColorStop(0,'rgba(255,244,210,.9)');rg.addColorStop(.18,'rgba(255,226,160,.55)');rg.addColorStop(1,'rgba(255,200,120,0)');
+    g.fillStyle=rg;g.fillRect(sx-120,sy-120,240,240);g.fillStyle=u<.12||u>.88?'#ffc07a':'#fff6d8';g.beginPath();g.arc(sx,sy,15,0,7);g.fill();}
+  else{const rg=g.createRadialGradient(sx,sy,0,sx,sy,80);rg.addColorStop(0,'rgba(220,230,255,.45)');rg.addColorStop(1,'rgba(200,215,255,0)');g.fillStyle=rg;g.fillRect(sx-80,sy-80,160,160);
+    g.fillStyle='#eef0ff';g.beginPath();g.arc(sx,sy,11,0,7);g.fill();g.fillStyle='rgba(150,160,200,.35)';for(const [cx,cy,cr] of [[-3,-2,3],[4,3,2.2],[2,-5,1.6],[-4,5,1.8]]){g.beginPath();g.arc(sx+cx,sy+cy,cr,0,7);g.fill();}}
+  // drifting clouds, lit by the sky
+  const cc=v10mix(P.hor,[255,255,255],P.stars>.5?.1:.55);
+  for(const c of V10CL){const x=((c.x+vt*c.v)%(x1-x0+600))+x0-300,y=y0+30+(V10H-y0-90)*c.y;g.fillStyle=v10rgb(cc,P.stars>.5?.25:.6);
+    g.beginPath();g.ellipse(x,y,70*c.s,14*c.s,0,0,7);g.ellipse(x+40*c.s,y-9*c.s,40*c.s,16*c.s,0,0,7);g.ellipse(x-34*c.s,y-5*c.s,32*c.s,12*c.s,0,0,7);g.fill();}
+  // far hills, nearer hills, and the forest on the horizon
+  const hill=(col,amp,base,f1,f2,ph)=>{g.fillStyle=v10rgb(col);g.beginPath();g.moveTo(x0,V10H+4);
+    for(let x=x0;x<=x1;x+=24)g.lineTo(x,V10H-base-amp*(.55+.45*Math.sin(x*f1+ph))*(.6+.4*Math.sin(x*f2+ph*2)));g.lineTo(x1,V10H+4);g.closePath();g.fill();};
+  hill(P.far,46,12,.0042,.011,1.3);hill(v10mix(P.far,P.near,.6),30,4,.0061,.017,4.1);
+  const fc=v10mix(P.near,[40,70,40],.35);g.fillStyle=v10rgb(fc);g.beginPath();
+  for(let x=x0;x<x1;x+=11){const hh=10+((x*7919)%13);g.moveTo(x-6,V10H+3);g.lineTo(x,V10H-hh);g.lineTo(x+6,V10H+3);}g.fill();
+  g.fillRect(x0,V10H,x1-x0,4);}
+v6edges=function(g,T){if(V6M!==1)return;const top=-T.oy/T.s-4,bot=(T.h-T.oy)/T.s+4;if(top>=0&&bot<=V3H)return;
+  const now=vt,dt=V9L.last==null?0:Math.min(.1,Math.max(0,now-V9L.last));V9L.last=now;const P=v10tod();V10L.P=P;
+  if(top<0){v10sky(g,top,P);g.fillStyle=v9grad(g,'top');g.fillRect(-200,V10H+3,V3W+400,-V10H-2);g.drawImage(v10warp(),V9X0,V10H,V9W,-V10H);
+    const hz=g.createLinearGradient(0,V10H,0,V10H+80);hz.addColorStop(0,v10rgb(P.hor,.55));hz.addColorStop(1,v10rgb(P.hor,0));g.fillStyle=hz;g.fillRect(-200,V10H,V3W+400,80);}
+  if(bot>V3H){g.fillStyle=v9grad(g,'bot');g.fillRect(-200,V3H-1,V3W+400,bot-V3H+2);const B=V9B.bot;if(!B.c)v9bake('bot');g.drawImage(B.c,V9X0,B.y0,V9W,V9H);}
+  v9shimmer(g,Math.max(0,top),bot);if(bot>V3H)v9pondFx(g);
+  v8tick();const E=[],vis=y=>v10f(y)>top-30&&y<bot+90;
+  for(const d of v6deco())if(d.y>V10C+30&&vis(d.y))E.push([d.y,()=>v10at(g,d.x,d.y,()=>v5spr(g,d.k,d.x,d.y,d.s,d.f))]);
+  if(top<0){const [mx,my]=V9MILL;E.push([my,()=>v10at(g,mx,my,()=>v9mill(g,mx,my))]);}
+  for(const w of V9WK){if(!vis(w.y))continue;E.push([w.y,()=>v10at(g,(w.x0+w.x1)/2,w.y,()=>v9worker(g,w))]);}
+  for(const o of V8.list){const y=v8y(o.r,o.x)+(o.dir>0?6:-6);if(!vis(y))continue;const ph=vt+o.ph;
+    E.push([y,()=>v10at(g,o.x,y,()=>{g.save();g.translate(o.x,y);g.scale(1.35,1.35);o.cart?v8cart(g,0,0,o.dir<0,ph,o.seed):v4npc(g,0,0,true,o.dir<0,o.seed);g.restore();})]);}
+  E.sort((a,b)=>a[0]-b[0]).forEach(e=>e[1]());
+  if(top<0){const [hx,hy]=V9FARM.house;v10at(g,hx,hy,()=>v9smoke(g,dt));}
+  if(P.stars<.5)v9birds(g,dt,top,bot);};
+// ---- light on the whole village: tint by the time of day; lamps and windows glow brighter at night ----
+const V10L={P:null};
+{const o=drawVillage;drawVillage=function(dt){const r=o.apply(this,arguments);try{if(screen!=='village'||!vcv)return r;const T=v3T();if(!T)return r;
+  const P=V10L.P&&V6M===1?V10L.P:v10tod(),m=P.mul;if(m[0]>253&&m[1]>253&&m[2]>253&&P.lights<.02)return r;
+  const g=vctx,dpr=Math.min(2,window.devicePixelRatio||1);g.setTransform(dpr*T.s,0,0,dpr*T.s,dpr*T.ox,dpr*T.oy);
+  const x0=-T.ox/T.s-10,y0=V6M===1?V10H+2:-T.oy/T.s-10,x1=(T.w-T.ox)/T.s+10,y1=(T.h-T.oy)/T.s+10;
+  g.globalCompositeOperation='multiply';g.fillStyle=v10rgb(m);g.fillRect(x0,y0,x1-x0,y1-y0);
+  const L=P.lights;if(L>.02){g.globalCompositeOperation='lighter';
+    V3WIN.forEach(([x,y],i)=>v3glow(g,x,y,24,'255,180,80',L*(.42+Math.sin(vt*3+i*1.7)*.08)));
+    V3LAMP.forEach(([x,y],i)=>v3glow(g,x,y,44,'255,210,120',L*(.5+Math.sin(vt*5+i)*.06)));
+    v3glow(g,1292,492,90,'255,140,40',L*.45);V3FIRE.forEach(([x,y])=>v3glow(g,x,y,60,'255,150,50',L*.45));v3glow(g,1160,262,90,'150,100,255',L*.3);
+    if(V6M===1){const [hx,hy]=V9FARM.house,k=v10k(hy),fy=v10f(hy);v3glow(g,hx-18*k,fy-22*k,14*k,'255,190,90',L*.6);v3glow(g,hx+20*k,fy-22*k,14*k,'255,190,90',L*.6);}}
+  g.globalCompositeOperation='source-over';}catch(e){}return r;};}
 
 // walk5.js: hand-drawn 6-frame walk cycles (art/walk/<sprite key>.webp, embedded as W5).
 // Frames become SPR['<key>#0'..'#5'] at the idle sprite's on-screen size; while a hero, monster or
@@ -5125,6 +5227,173 @@ function wm5start(cv){if(!cv)return;const box=cv.parentElement;let last=performa
       g.fillStyle=`rgba(${p.c},${al})`;g.beginPath();g.arc(p.x,p.y,p.s,0,7);g.fill();}
     requestAnimationFrame(frame);}
   requestAnimationFrame(frame);}
+
+// help9.js: a quiet help system.
+// A small "?" in the top bar of the village and the world map says what the next sensible step is and takes you there.
+// With hints on (the default; S.hintOff turns them off, in Settings or in the "?" card) the village marks that
+// building, the world map marks the next stage and its Start button pulses.
+const hint9on=()=>!!S&&!S.hintOff;
+const H9VL=k=>VLAY.find(b=>b.k===k);
+function hint9(){if(!S)return null;const nx=wm5next(),done=LEVELS.some(D=>S.lv[D.id]&&S.lv[D.id].done);
+  const go=(k,m,t)=>({k,m,t});
+  if(!done)return go('gate','Start here','Your first mission waits beyond the World Gate. Tap the gate to open the world map, then tap the first stage and Start.');
+  const ids=Object.keys(S.roster||{}),nm=c=>(CLS[c]&&CLS[c].name)||c;
+  for(const c of ids){const r=S.roster[c];if(r.lvl>=3&&!r.sub)return go('heroes','Subclass',`${nm(c)} has reached level ${r.lvl} and can choose a subclass. Open the Hall of Heroes.`);}
+  for(const c of ids){const r=S.roster[c];if(typeof asiFree==='function'&&asiFree(r)>0)return go('heroes','Level up',`${nm(c)} has attribute points to spend. Open the Hall of Heroes.`);}
+  for(const c of ids){const r=S.roster[c];if(typeof skFree==='function'&&skFree(r)>0)return go('heroes','Level up',`${nm(c)} has a skill point to spend. Open the Hall of Heroes.`);}
+  if(claimable()>0)return go('hall','Reward','A quest reward is ready. Claim it at the Lord\'s Hall.');
+  if(regDone(0)&&!S.pets.length)return go('kennel','Companion','The beast-keeper has a companion for you. Visit the Kennel.');
+  const miss=missingRoles();if(miss.length&&firstDone())return go('heroes','Party',`Your party needs a ${miss.join(' and a ')}. Set it up in the Hall of Heroes.`);
+  const up=[...new Set(S.inv||[])].find(id=>ITEMS[id]&&canUp(id)&&afford(upCost(id)));
+  if(up)return go('forge','Upgrade',`You can afford to upgrade ${ITEMS[up].n} at the Forge.`);
+  if(nx)return go('gate','Next mission',`Next mission: ${nx.n} in ${REGIONS[nx.reg].n}. Go through the World Gate.`);
+  return go('gate','Adventure','Every stage is cleared. Replay stages for more stars, or try a higher difficulty.');}
+{const st=document.createElement('style');st.textContent=`
+.hq9{display:flex;align-items:center;justify-content:center;width:1.9em;height:1.9em;flex:none;border-radius:50%;border:.1em solid #c8a060;background:rgba(30,20,44,.85);color:#f2d08a;font:700 1em Cinzel,serif;cursor:pointer;margin-left:.3em;box-shadow:0 1px 4px rgba(0,0,0,.5)}
+.hq9.dot:after{content:"";position:absolute;margin:-1.1em 0 0 1.1em;width:.5em;height:.5em;border-radius:50%;background:#f2c66a;box-shadow:0 0 6px #f2c66a}
+.go9{position:absolute;left:50%;top:-1.3em;transform:translateX(-50%);font:700 .78em Cinzel,serif;color:#fff3c8;text-shadow:0 1px 3px #000,0 0 8px #f2c66a;white-space:nowrap;pointer-events:none;animation:go6 1.2s ease-in-out infinite;z-index:3}
+#hint9 p{margin:.4em 0 .8em;line-height:1.4}#hint9 .tg{margin-top:.6em;font-size:.82em;opacity:.85;text-align:center}
+body.hint9 .wm5s.nx{z-index:3}
+body.hint9 .wm5s.nx:before{content:"";position:absolute;left:50%;top:50%;width:150%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;border:.15em solid #f2c66a;box-shadow:0 0 .8em #f2c66a;animation:nx9 1.6s ease-out infinite;pointer-events:none}
+@keyframes nx9{0%{opacity:.9;transform:translate(-50%,-50%) scale(.6)}100%{opacity:0;transform:translate(-50%,-50%) scale(1.25)}}
+.pulse9{animation:pl9 1.3s ease-in-out infinite}@keyframes pl9{0%,100%{box-shadow:0 0 0 0 rgba(242,198,106,.0)}50%{box-shadow:0 0 0 .35em rgba(242,198,106,.55)}}`;document.head.appendChild(st);}
+const h9sync=()=>document.body.classList.toggle('hint9',hint9on());
+function h9card(){const h=hint9();if(!h)return;const onMap=screen==='map',nx=wm5next();
+  const goBtn=onMap?(h.k==='gate'&&nx?`<div class="btn gold tap" data-a="wm5" data-v="${nx.idx}">Show me</div>`:`<div class="btn gold tap" data-a="h9go">Back to Oakhaven</div>`)
+    :`<div class="btn gold tap" data-a="h9go">Take me there</div>`;
+  modal(`<div id="hint9"><div class="mh hd">What next?</div><p>${h.t}</p><div class="mbt">${goBtn}<div class="btn b tap" data-a="close">Close</div></div>
+    <div class="tg">Hints are ${hint9on()?'on':'off'} · <span class="tap" data-a="h9t" style="text-decoration:underline;cursor:pointer">${hint9on()?'Turn off':'Turn on'}</span></div></div>`);sfx('click');}
+{const o=act;act=function(a,v){
+  if(a==='h9'){h9card();return;}
+  if(a==='h9t'){S.hintOff=!S.hintOff;try{save();}catch(e){}h9sync();if(screen==='village')renderVillage();if(screen==='map')renderMap();
+    if($('hint9'))h9card();else if($('m7set'))m7set();toast(S.hintOff?'Hints off. The ? still tells you what to do next.':'Hints on.');return;}
+  if(a==='h9go'){act('close');if(screen==='map'){show('village');return;}const h=hint9(),b=h&&H9VL(h.k);if(b)return o.call(this,b.a,b.v);return;}
+  return o.apply(this,arguments);};}
+// the "?" button and the building marker in the village (replaces the first-mission "Start here" of fixes6)
+{const o=renderVillage;renderVillage=function(){const r=o.apply(this,arguments);try{h9sync();
+  document.querySelectorAll('#vArea .go6,#vArea .go9').forEach(e=>e.remove());
+  const tb=document.querySelector('#s-village .topbar');if(tb&&!tb.querySelector('.hq9')){const m=tb.querySelector('[data-a=menu]');const b='<div class="hq9 tap" data-a="h9" title="What next?">?</div>';m?m.insertAdjacentHTML('beforebegin',b):tb.insertAdjacentHTML('beforeend',b);}
+  if(hint9on()){const h=hint9(),b=h&&H9VL(h.k);if(b){const i=VLAY.indexOf(b),e=document.querySelector(`#vArea .vhot[data-i="${i}"]`);if(e)e.insertAdjacentHTML('beforeend',`<div class="go9">▼ ${h.m}</div>`);}}}catch(e){}return r;};}
+// world map: "?" in the top bar; the next stage is ringed (CSS, class nx) and its Start button pulses
+{const o=renderMap;renderMap=function(){const r=o.apply(this,arguments);try{h9sync();const tb=document.querySelector('#s-map .topbar');
+  if(tb&&!tb.querySelector('.hq9'))tb.insertAdjacentHTML('beforeend','<div class="hq9 tap" data-a="h9" title="What next?">?</div>');}catch(e){}return r;};}
+{const o=wm5card;wm5card=function(i){const r=o.apply(this,arguments);try{if(hint9on()&&LEVELS[i]===wm5next()){const b=document.querySelector('.wm5card [data-a=play]');if(b)b.classList.add('pulse9');}}catch(e){}return r;};}
+// Settings (upright phone): a hints switch
+{const o=m7set;m7set=function(){const r=o.apply(this,arguments);const rows=document.querySelector('#m7set .m7rows');
+  if(rows)rows.insertAdjacentHTML('beforeend',`<div class="btn b tap" data-a="h9t">💡 Hints ${hint9on()?'on':'off'}</div>`);return r;};}
+
+// ui10.js: party order by drag and drop in the Hall of Heroes, bigger hero cards in a level on tall phones,
+// and a livelier bottom bar in the village (upright phone).
+
+// ---------- 1. Hall of Heroes: drag a party hero onto another slot to swap them; hold a hero in the list and drag it
+// onto a slot to bring them in (swap or replace); drag a party hero down onto the list to leave the party ----------
+const DD10={st:null,on:false,ghost:null,until:0,hold:0};
+function dd10end(){if(DD10.ghost)DD10.ghost.remove();DD10.ghost=null;document.querySelectorAll('.dd10src,.dd10ov').forEach(e=>e.classList.remove('dd10src','dd10ov'));DD10.on=false;DD10.st=null;clearTimeout(DD10.hold);}
+function dd10begin(){const s=DD10.st;if(!s)return;DD10.on=true;s.el.classList.add('dd10src');
+  const p=s.el.querySelector('.port'),g=(p||s.el).cloneNode(true),r=(p||s.el).getBoundingClientRect();g.className+=' dd10g';
+  g.style.width=r.width+'px';g.style.height=r.height+'px';document.body.appendChild(g);DD10.ghost=g;s.gw=r.width;s.gh=r.height;dd10move(s.x,s.y);
+  try{navigator.vibrate&&navigator.vibrate(12);}catch(e){}}
+function dd10move(x,y){const g=DD10.ghost;if(!g)return;g.style.left=(x-DD10.st.gw/2)+'px';g.style.top=(y-DD10.st.gh*.75)+'px';
+  const t=document.elementFromPoint(x,y),slot=t&&t.closest('#s-heroes .pslot'),list=t&&t.closest('#s-heroes .scroll');
+  document.querySelectorAll('.dd10ov').forEach(e=>e!==slot&&e!==list&&e.classList.remove('dd10ov'));
+  if(slot)slot.classList.add('dd10ov');else if(list&&DD10.st.from==='party')list.classList.add('dd10ov');}
+function dd10drop(x,y){const s=DD10.st,t=document.elementFromPoint(x,y),slot=t&&t.closest('#s-heroes .pslot'),list=t&&t.closest('#s-heroes .scroll');
+  const P=S.party,c=s.c;let ch=false;
+  if(slot){const j=[...document.querySelectorAll('#s-heroes .pslot')].indexOf(slot),k=P.indexOf(c);
+    if(k>=0){if(j!==k){if(P[j]){[P[j],P[k]]=[P[k],P[j]];}else{P.splice(k,1);P.push(c);}ch=true;}}
+    else if(P[j]){P[j]=c;ch=true;}else if(P.length<4){P.push(c);ch=true;}}
+  else if(list&&s.from==='party'&&P.length>1){P.splice(P.indexOf(c),1);ch=true;}
+  else if(list&&s.from==='party')toast('The party needs at least one hero.');
+  if(ch){sfx('click');save();renderHeroes();}}
+document.addEventListener('pointerdown',e=>{if(screen!=='heroes'||DD10.st)return;const el=e.target.closest&&e.target.closest('#s-heroes .pslot[data-v],#s-heroes .rc[data-v]:not(.lock)');if(!el)return;
+  const from=el.classList.contains('pslot')?'party':'list';DD10.st={el,c:el.dataset.v,from,x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY,id:e.pointerId};
+  // the list scrolls, so a list hero is picked up by holding still a moment; a party hero as soon as it moves
+  if(from==='list')DD10.hold=setTimeout(()=>{if(DD10.st&&!DD10.on)dd10begin();},320);},true);
+addEventListener('pointermove',e=>{const s=DD10.st;if(!s||e.pointerId!==s.id)return;s.x=e.clientX;s.y=e.clientY;
+  const d=Math.hypot(s.x-s.x0,s.y-s.y0);
+  if(!DD10.on){if(s.from==='party'&&d>9)dd10begin();else if(s.from==='list'&&d>9){clearTimeout(DD10.hold);DD10.st=null;}return;}
+  e.preventDefault();dd10move(s.x,s.y);},{passive:false});
+addEventListener('pointerup',e=>{const s=DD10.st;if(!s||e.pointerId!==s.id)return;if(DD10.on){DD10.until=performance.now()+400;dd10drop(e.clientX,e.clientY);}dd10end();});
+addEventListener('pointercancel',()=>{if(DD10.st)dd10end();});
+addEventListener('touchmove',e=>{if(DD10.on)e.preventDefault();},{passive:false});
+document.addEventListener('dragstart',e=>{if(e.target.closest&&e.target.closest('#s-heroes'))e.preventDefault();},true);
+addEventListener('contextmenu',e=>{if(DD10.st)e.preventDefault();});
+document.addEventListener('click',e=>{if(performance.now()<DD10.until){e.stopPropagation();e.preventDefault();}},true);
+{const o=renderHeroes;renderHeroes=function(){const r=o.apply(this,arguments);const p=document.querySelector('#s-heroes .party');
+  if(p&&!document.querySelector('#s-heroes .dd10h'))p.insertAdjacentHTML('afterend','<div class="dd10h">Drag a hero to change the order · hold a hero below and drag them into the party</div>');return r;};}
+
+// ---------- 2. level on a tall upright phone: the 9:16 field moves to the top and the hero cards sit, bigger,
+// in the band that was black below it (so they hide less of the field) ----------
+{const o=resize;resize=function(){o.apply(this,arguments);const cv_=$('cv');if(!cv_)return;
+  const si=safeIns(),vh=innerHeight-si.t-si.b,h0=parseFloat(wrap.style.height)||0,sp=vh-h0;
+  const on=document.body.classList.contains('m7')&&typeof screen!=='undefined'&&screen==='level'&&sp>30;
+  document.body.classList.toggle('lv10',on);
+  if(on){wrap.style.height=vh+'px';cv_.style.height=h0+'px';cv_.style.bottom='auto';wrap.style.setProperty('--sp10',sp+'px');}
+  else{cv_.style.height='';cv_.style.bottom='';}
+  try{if(typeof barSig!=='undefined')barSig='';if(L&&screen==='level')updateHud(true);}catch(e){}};}
+
+// ---------- 3. bottom bar: Story · Heroes · World (raised medallion) · Quests · Settings ----------
+M7I.heroes='<path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/><path d="M9 11l2 2 4-4"/>';
+{const o=renderVillage;renderVillage=function(){const r=o.apply(this,arguments);try{const n=document.querySelector('#s-village .vnav7');if(!n)return r;
+  const w=n.querySelector('[data-v=map]');if(w){w.classList.add('nv10w');if(typeof hint9on==='function'&&hint9on()&&(hint9()||{}).k==='gate')w.classList.add('hl');}
+  if(!n.querySelector('[data-v=heroes]')){const b=n.querySelector('[data-a=book]');b&&b.insertAdjacentHTML('afterend',`<div class="tap" data-a="nav" data-v="heroes">${m7ic('heroes')}<span>Heroes</span></div>`);}
+  const q=n.querySelector('[data-a=quests]');if(q&&w)w.after(q);
+  const hb=Object.keys(S.roster).some(c=>{const x=S.roster[c];return (x.lvl>=3&&!x.sub)||(typeof hasPoints==='function'&&hasPoints(x));});
+  const hh=n.querySelector('[data-v=heroes]');if(hh&&hb&&!hh.querySelector('.dot10'))hh.insertAdjacentHTML('beforeend','<i class="dot10"></i>');}catch(e){}return r;};}
+
+{const st=document.createElement('style');st.textContent=`
+.dd10h{font-size:.62em;opacity:.7;text-align:center;padding:0 1em .35em;font-style:italic}
+#s-heroes .pslot{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;transition:transform .15s}
+#s-heroes img{-webkit-user-drag:none}
+#s-heroes .rc{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.dd10src{opacity:.35}
+#s-heroes .pslot.dd10ov{transform:scale(1.08)}#s-heroes .pslot.dd10ov .port{box-shadow:0 0 0 .15em #f2c66a,0 0 1em #f2c66a}
+#s-heroes .scroll.dd10ov{box-shadow:inset 0 0 0 .15em rgba(255,140,120,.6)}
+.dd10g{position:fixed;z-index:9000;pointer-events:none;transform:scale(1.12) rotate(-4deg);filter:drop-shadow(0 .5em .7em rgba(0,0,0,.6));opacity:.95;margin:0}
+body.lv10 #bar{font-size:1.16em;gap:.15em;padding:.35em .15em calc(.35em + env(safe-area-inset-bottom));min-height:var(--sp10);align-items:stretch;align-content:flex-end;
+  background:linear-gradient(180deg,rgba(13,9,20,0),rgba(13,9,20,.85) 1.2em,#0d0914 2.4em)}
+body.lv10 .hc{padding:.3em .2em;gap:.28em;align-self:flex-end;justify-content:flex-end;min-height:9.4em}
+body.lv10 .hc .top .port{width:2.5em;height:2.5em}
+body.lv10 .hc .top .nm{font-size:.68em}
+body.lv10 .hc .hp{height:.5em}
+body.lv10 .hc .abs{gap:.12em;justify-content:space-between;margin-top:auto}
+body.lv10 .hc .ab,body.lv10 .hc .abs.n3 .ab,body.lv10 .hc .abs.n4 .ab{flex:1 1 0;max-width:3.4em;min-width:0;max-height:none}
+body.lv10 .hc .abs .ab.empty{flex:.5 1 0}
+body.lv10 .ab .cd{font-size:1.1em}
+body.m7 .vnav7{position:relative;border-top:none;padding:.4em .3em calc(.45em + env(safe-area-inset-bottom));
+  background:linear-gradient(180deg,rgba(36,24,52,.97),rgba(12,8,20,.99));box-shadow:0 -.5em 1.4em rgba(0,0,0,.5)}
+body.m7 .vnav7:before{content:"";position:absolute;left:0;right:0;top:0;height:1px;background:linear-gradient(90deg,transparent,#8a6a3a 15%,#ffe6a0 50%,#8a6a3a 85%,transparent);background-size:200% 100%;animation:nv10 7s linear infinite}
+@keyframes nv10{to{background-position:-200% 0}}
+body.m7 .vnav7>div{flex:1;min-width:0;border-radius:1em;padding:.3em .1em .2em;font:700 .66em Cinzel,serif;letter-spacing:.04em;color:#d9c79a;transition:transform .14s,background .2s,color .2s;-webkit-tap-highlight-color:transparent}
+body.m7 .vnav7>div:active{transform:scale(.9);background:rgba(242,198,106,.14);color:#fff3c8}
+body.m7 .vnav7 svg{width:2.3em;height:2.3em;filter:drop-shadow(0 0 .35em rgba(242,198,106,.35))}
+body.m7 .vnav7 .nv10w svg{box-sizing:border-box;width:3.6em;height:3.6em;padding:.75em;margin-top:-1.35em;border-radius:50%;color:#2a1a08;stroke-width:2;
+  background:radial-gradient(circle at 35% 30%,#fff0b8,#e0aa48 55%,#8a5a1c);box-shadow:0 .25em .7em rgba(0,0,0,.6),0 0 0 .2em #1b1228,0 0 0 .32em #c8a060,0 0 1.1em rgba(242,198,106,.45);filter:none;animation:nv10g 3.2s ease-in-out infinite}
+body.m7 .vfoot7{padding-bottom:.75em!important;background:linear-gradient(rgba(0,0,0,.35),rgba(0,0,0,.7))!important}
+body.m7 .vnav7 .nv10w span{color:#f6d78a}
+body.m7 .vnav7 .nv10w.hl svg{animation:nv10h 1.2s ease-in-out infinite}
+@keyframes nv10g{50%{box-shadow:0 .25em .7em rgba(0,0,0,.6),0 0 0 .2em #1b1228,0 0 0 .32em #e8c070,0 0 1.6em rgba(242,198,106,.7)}}
+@keyframes nv10h{50%{transform:translateY(-.15em);box-shadow:0 .35em .8em rgba(0,0,0,.6),0 0 0 .2em #1b1228,0 0 0 .32em #ffe6a0,0 0 2em #f2c66a}}
+body.m7 .vnav7 .bdg{top:-.15em;right:calc(50% - 1.9em);font:700 .95em sans-serif;min-width:1.3em;text-align:center;box-shadow:0 0 0 .15em #160f20;animation:bd10 2s ease-in-out infinite}
+@keyframes bd10{50%{transform:scale(1.15)}}
+body.m7 .vnav7 .dot10{position:absolute;top:.25em;right:calc(50% - 1.3em);width:.6em;height:.6em;border-radius:50%;background:#f2c66a;box-shadow:0 0 0 .15em #160f20,0 0 .5em #f2c66a;font-style:normal}
+/* Hall of Heroes on an upright phone: bigger, card-like, fills the screen */
+body.m7 #s-heroes .page>.party,body.m7 #s-heroes .page>.sec,body.m7 #s-heroes .page>.ms,body.m7 #s-heroes .dd10h,body.m7 #s-heroes .scroll{font-size:1.3em}
+body.m7 #s-heroes .dd10h{font-size:.85em}
+body.m7 #s-heroes .party{gap:.35em;padding:.3em .5em .5em}
+body.m7 #s-heroes .pslot{background:linear-gradient(rgba(60,44,96,.55),rgba(20,14,36,.55));border:.06em solid rgba(200,160,96,.35);border-radius:.7em;padding:.45em .15em .4em}
+body.m7 #s-heroes .pslot .port{width:4.6em;height:4.6em}
+body.m7 #s-heroes .pslot .nm{font-size:.66em;line-height:1.2}
+body.m7 #s-heroes .pslot.empty{border-style:dashed}
+body.m7 #s-heroes .grid{gap:.4em;padding:.3em .5em .8em}
+body.m7 #s-heroes .rc{background:rgba(40,30,66,.45);border:.06em solid rgba(200,160,96,.22);border-radius:.6em;padding:.4em .1em .35em}
+body.m7 #s-heroes .rc.inp{background:rgba(60,110,60,.25);border-color:rgba(125,255,122,.45)}
+body.m7 #s-heroes .rc.lock{opacity:.7}
+body.m7 #s-heroes .rc .port{width:4em;height:4em}
+body.m7 #s-heroes .rc .nm{font-size:.64em;line-height:1.2}
+body.m7 #s-heroes .lvb{font-size:.7em}
+body.m7 #s-heroes .inv{padding:.2em .5em 1em!important}
+`;document.head.appendChild(st);}
 
 /* ================= MAIN ================= */
 let firstTouchDone=false;
