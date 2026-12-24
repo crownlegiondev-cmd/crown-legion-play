@@ -7261,12 +7261,22 @@ addEventListener('animationend',e=>{if(e.target&&e.target.id==='banner')e.target
 {const o=beginLevel;beginLevel=function(){const r=o.apply(this,arguments);try{if(L&&L.ls&&(L.replay||L.ls.step>0||Object.keys(L.ls.zones||{}).length)&&!S.rsp20){S.rsp20=1;save();later(2.5,()=>toast('Enemy camps return each time you enter a level. Cleared objectives stay done.'));}}catch(e){}return r;};}
 
 // ---------- village: light snow ----------
-const SN20={f:[],t:0};
+// mostly a very fine, slowly changing snowfall; every 10 minutes (on the clock: :00, :10, :20 …) a 10 s snowstorm
+const SN20={f:[],t:0,force:null};
+function sn20storm(){if(SN20.force!=null)return SN20.force;const t=(Date.now()%600000)/1000,e=x=>x*x*(3-2*x);   // 2 s in, 10 s full, 2 s out
+  return t<2?e(t/2):t<12?1:t<14?e(1-(t-12)/2):0;}
 function sn20draw(dt){const c=vcv,g=vctx;if(!c||!g)return;const w=c.width,h=c.height,k=w/Math.max(1,c.clientWidth||w);
-  if(SN20.f.length===0||SN20.w!==w||SN20.h!==h){SN20.w=w;SN20.h=h;SN20.f=[];const n=Math.round(Math.min(70,(w/k)*(h/k)/5200));for(let i=0;i<n;i++)SN20.f.push({x:Math.random()*w,y:Math.random()*h,r:(1+Math.random()*1.6)*k,v:(16+Math.random()*24)*k,p:Math.random()*7,a:.55+Math.random()*.4});}
-  SN20.t+=dt;g.save();g.setTransform(1,0,0,1,0,0);g.fillStyle='#fff';
-  for(const f of SN20.f){f.y+=f.v*dt;f.x+=Math.sin(SN20.t*.7+f.p)*f.v*.35*dt;if(f.y>h+4){f.y=-4;f.x=Math.random()*w;}if(f.x<-4)f.x=w+4;else if(f.x>w+4)f.x=-4;
-    g.globalAlpha=f.a;g.beginPath();g.arc(f.x,f.y,f.r,0,7);g.fill();}
+  if(SN20.f.length===0||SN20.w!==w||SN20.h!==h){SN20.w=w;SN20.h=h;SN20.f=[];const n=Math.round(Math.min(320,(w/k)*(h/k)/1100));
+    for(let i=0;i<n;i++)SN20.f.push({x:Math.random()*w,y:Math.random()*h,r:(1+Math.random()*1.6)*k,v:(16+Math.random()*24)*k,p:Math.random()*7,a:.55+Math.random()*.4});}
+  SN20.t+=dt;const st=sn20storm(),fine=.09+.06*(.5+.5*Math.sin(SN20.t/47))*(.5+.5*Math.sin(SN20.t/13+1)),
+    on=Math.round(SN20.f.length*(fine+(1-fine)*st)),sp=1+2.4*st,wind=st*2.2,big=1+.5*st;
+  g.save();g.setTransform(1,0,0,1,0,0);
+  if(st>.01){g.globalAlpha=.16*st;g.fillStyle='#e8eef6';g.fillRect(0,0,w,h);}
+  g.fillStyle='#fff';
+  for(let i=0;i<SN20.f.length;i++){const f=SN20.f[i];f.y+=f.v*sp*dt;f.x+=(Math.sin(SN20.t*.7+f.p)*.35-wind)*f.v*dt;
+    if(f.y>h+4){f.y=-4;f.x=Math.random()*(w*1.3);}if(f.x<-6)f.x+=w+12;else if(f.x>w+6)f.x-=w+12;
+    if(i>=on)continue;g.globalAlpha=f.a;g.beginPath();
+    if(st>.3){g.ellipse(f.x,f.y,f.r*big,f.r*big*(1+st*.8),Math.atan2(-wind,sp)*-1,0,7);}else g.arc(f.x,f.y,f.r,0,7);g.fill();}
   g.restore();}
 // small snow heaps on the meadows around the walls: off the fields, roads, pond, orchard and the cave
 const SH20=(()=>{let z=20261224;const rn=()=>(z=(z*16807)%2147483647)/2147483647,out=[];
@@ -7307,7 +7317,7 @@ const PT={KEY:'cl_playtest_v1',MAX:6000,ev:[],sid:null,tid:null,t0:0,lvT0:0,step
   if(!PT.tid)PT.tid=Math.random().toString(36).slice(2,8);
   PT.sid=Math.random().toString(36).slice(2,8);PT.t0=Date.now();
 })();
-const PT_URL='https://script.google.com/macros/s/AKfycbz2Hp-H6KBugT66yL9_tcO__OeF2kLVPQ1rDI-_qHDmTlX-JBzs6SlJld0-kkyk1l57/exec',PT_BUILD='73680ab';
+const PT_URL='https://script.google.com/macros/s/AKfycbz2Hp-H6KBugT66yL9_tcO__OeF2kLVPQ1rDI-_qHDmTlX-JBzs6SlJld0-kkyk1l57/exec',PT_BUILD='0ff287e';
 let ptSending=false;
 let ptSaveT=null;
 function ptSave(){try{if(PT.ev.length>PT.MAX)PT.ev.splice(0,PT.ev.length-PT.MAX);localStorage.setItem(PT.KEY,JSON.stringify({tid:PT.tid,ev:PT.ev}));}catch(e){}}
