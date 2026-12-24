@@ -7305,6 +7305,40 @@ const S20off=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 .btn.q20c{font-size:.72em!important;white-space:normal;line-height:1.1}
 .box .x20{position:absolute;top:.35em;right:.35em;z-index:3}`;document.head.appendChild(st);}
 
+// ---------- resource pills (top bar) follow every action: a quest reroll took a Mistgem but the bar kept the old number ----------
+function q20pills(){if(!S)return;document.querySelectorAll('.pill[id]').forEach(p=>{const k=p.id.slice(p.id.indexOf('-')+1),b=p.querySelector('b');if(b&&k in S){const v=String(S[k]||0);if(b.textContent!==v)b.textContent=v;}});}
+{const o=act;act=function(){const r=o.apply(this,arguments);try{q20pills();}catch(e){}return r;};}
+{const o=save;save=function(){const r=o.apply(this,arguments);try{q20pills();}catch(e){}return r;};}
+
+// ---------- village music by the clock: two day tunes, and after 20:00 two evening tunes in the same style ----------
+// same instruments as the village theme (flute, soft triangle pad, sine arp); evening: slower, lower, no hi-hat
+Object.assign(MUS2,{
+ village_b:  {bpm:96,root:55,sc:'mix',prog:[0,3,6,0],pad:['triangle',.04,1400],lead:'flute',mel:'7 6 4_2 5 4 2_2 0_2 2 4 5_4 4 5 7_2 9 7 5_2 4 2 0_2 2_4',arp:'0121.10.',arpT:'triangle',arpV:.028,bass:'R...5...',drums:['....h...']},
+ village_eve:{bpm:72,root:53,sc:'ion',prog:[0,5,3,4],pad:['triangle',.042,900],lead:'flute',mel:'4_2 2 4 5_4 4_2 2_2 0_4 . . 1_2 2 4 5_2 7_2 5_4 4_2 2_2 4_8',arp:'0.1.2.1.',arpT:'sine',arpV:.02,bass:'R.......',drums:[]},
+ village_eve_b:{bpm:68,root:53,sc:'lyd',prog:[0,1,4,0],pad:['triangle',.042,850],lead:'bell',mel:'7_3 5 4_4 2_2 4_2 5_4 . . 4_2 2 0 1_2 2_2 0_8 . .',arp:'0...2...',arpT:'sine',arpV:.018,bass:'R.......',drums:[]}});
+const MU20={alt:0,t:0};
+const q20hour=()=>typeof V10HOUR==='number'?V10HOUR:new Date().getHours()+new Date().getMinutes()/60;
+function q20vmus(){const h=q20hour(),eve=h>=20||h<5;return eve?(MU20.alt?'village_eve_b':'village_eve'):(MU20.alt?'village_b':'village');}
+{const o=setMusic;setMusic=function(m){if(m==='village')m=q20vmus();return o.call(this,m);};}
+// every 3 minutes the other tune of the pair; at 20:00 and at 5:00 the evening and day tunes swap
+setInterval(()=>{if(screen!=='village'||!AU.musMode||!/^village/.test(AU.musMode))return;MU20.t+=10;if(MU20.t>=180){MU20.t=0;MU20.alt^=1;}const m=q20vmus();if(m!==AU.musMode)setMusic(m);},10000);
+
+// ---------- a distant rooster: in the village, 7:00–10:00, every 5 minutes on the clock ----------
+function q20rooster(){const a=AU.ctx;if(!a||!AU.on||!AU.sfxG)return;const t0=a.currentTime+.05,lp=a.createBiquadFilter(),out=a.createGain();
+  lp.type='lowpass';lp.frequency.value=2300;out.gain.value=.55;lp.connect(out);out.connect(AU.sfxG);
+  // cock - a - doodle - doooo: four syllables, the last long with a falling tail
+  const S4=[[0,.13,620,880,.6],[.17,.1,820,780,.5],[.3,.12,880,980,.6],[.46,.62,1020,860,.75]];
+  for(const [st,du,f0,f1,v] of S4){const t=t0+st,g=a.createGain(),bp=a.createBiquadFilter();bp.type='bandpass';bp.frequency.value=1500;bp.Q.value=1.1;
+    g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.05*v,t+.025);g.gain.setValueAtTime(.05*v,t+du*.7);g.gain.exponentialRampToValueAtTime(.0001,t+du);
+    bp.connect(g);g.connect(lp);
+    const vib=a.createOscillator(),vg=a.createGain();vib.frequency.value=26;vg.gain.value=du>.3?28:12;vib.connect(vg);
+    for(const [mul,type,amp] of [[1,'sawtooth',1],[2,'square',.35]]){const s=a.createOscillator(),sg=a.createGain();s.type=type;sg.gain.value=amp;
+      s.frequency.setValueAtTime(f0*mul,t);if(du>.3){s.frequency.linearRampToValueAtTime(f0*1.12*mul,t+du*.35);s.frequency.exponentialRampToValueAtTime(f1*.8*mul,t+du);}else s.frequency.exponentialRampToValueAtTime(f1*mul,t+du);
+      vg.connect(s.frequency);s.connect(sg);sg.connect(bp);s.start(t);s.stop(t+du+.05);}
+    vib.start(t);vib.stop(t+du+.05);}}
+{let last='';setInterval(()=>{if(screen!=='village')return;const d=new Date(),h=typeof V10HOUR==='number'?V10HOUR:d.getHours(),m=d.getMinutes();
+  if(h<7||h>=10||m%5!==0)return;const k=h+':'+m;if(k===last)return;last=k;q20rooster();},5000);}
+
 /* ================= MAIN ================= */
 let firstTouchDone=false;
 function firstTouch(){if(firstTouchDone)return;firstTouchDone=true;audioStart();let pref='1';try{pref=localStorage.getItem('cl_snd')||'1';}catch(e){}setAudio(pref==='1');refreshMutes();}
