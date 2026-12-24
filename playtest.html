@@ -2604,8 +2604,8 @@ function drawHero(h){
   if(h.c==='cleric'&&hasF(h,3)&&L.inCombat){ctx.strokeStyle='rgba(255,207,90,.55)';ctx.lineWidth=3;ctx.setLineDash([6,8]);ctx.lineDashOffset=-L.t*40;ctx.beginPath();ctx.ellipse(h.x,h.y,85,34,0,0,7);ctx.stroke();ctx.setLineDash([]);}
   const sq=h.atk*.1,lx=(h.d.melee||bear)?h.atk*h.face*6:-h.atk*h.face*2;
   ctx.save();ctx.translate(h.x+lx,h.y+bob);if(h.face<0)ctx.scale(-1,1);ctx.scale(sc*(1+sq),sc*(1-sq));
-  if(bear)spr('b_bear',0,0,{white:h.flash*8});
-  else{const w=WPN[h.d.weapon];spr('b_'+h.c,0,0,{white:h.flash*8});
+  if(bear)spr('b_bear',0,0,{white:Math.min(.22,h.flash*2)});
+  else{const w=WPN[h.d.weapon];spr('b_'+h.c,0,0,{white:Math.min(.22,h.flash*2)});
     if(w.k==='bow')spr('w_'+h.d.weapon,HX-h.atk*3,HY);
     else{const a=weaponAngle(h,w);spr('w_'+h.d.weapon,HX,HY,{rot:a});
       if(w.k==='cast'&&h.atk>0&&w.tip){const tx=HX+(Math.cos(a)*w.tip[0]-Math.sin(a)*w.tip[1])*HS,ty=HY+(Math.sin(a)*w.tip[0]+Math.cos(a)*w.tip[1])*HS;
@@ -2727,7 +2727,7 @@ function render(){
   for(const n of L.nodes)if(vis(n.x,n.y,90))E.push({y:n.y,f:()=>{
     if(n.dead){if(n.k==='tree')spr('stump',n.x,n.y+6);else if(n.k!=='branch')spr('rubble',n.x,n.y+6);return;}
     const locked=n.tool&&!S.tools[n.tool];const s=locked?0:Math.sin(L.t*50)*n.shake*5,sq=locked?0:n.shake*.08;if(n.k!=='branch')shadow(n.x,n.y,24);
-    spr(n.sp,n.x+s,n.y+6,{white:n.shake*.6,sx:1+sq,sy:1-sq,a:locked?.85:1});
+    spr(n.sp,n.x+s,n.y+6,{white:n.shake*.6,sx:1+sq,sy:1-sq,a:(locked?.85:1)*(n.k==='tree'?nodeFade(n):1)});
     if(locked&&dist(n,L.leader)<260)spr('i_lock',n.x+16,n.y-(n.k==='tree'?96:46),{sc:.85,a:.9});
     else if(n.hp<n.max)bar(n.x,n.y-(n.k==='tree'?118:60),30,n.hp/n.max,'#ffcf3a');
     if(!locked&&R()<.015)L.parts.push({x:n.x+(R()-.5)*30,y:n.y-20-R()*60,vx:0,vy:-25,life:.7,t:0,col:'#fff7a0',size:3,grav:0});}});
@@ -4717,6 +4717,9 @@ function decorFade(d){const s=SPR[d.k];if(!s||!L||!FADE6.includes(d.k.split('@')
   // only when a hero is really hidden behind the crown: well behind the trunk, not just walking into it
   for(const h of L.heroes||[])if(!h.dead&&d.y-h.y>34&&h.y>top+10&&Math.abs(h.x-d.x)<hw){tg=.6;break;}
   const dt=Math.min(.1,L.t-(d.ft??L.t));d.ft=L.t;d.fa=d.fa==null?1:d.fa+(tg-d.fa)*Math.min(1,dt*5);return d.fa>.995?1:d.fa;}
+
+// the same for a tree that can be cut
+function nodeFade(n){const f=n.f21||(n.f21={});f.k=n.sp;f.x=n.x;f.y=n.y;f.s=1;return decorFade(f);}
 
 // I1: a quick key tap still moves the party a little (the key counts as held for at least 0.15 s)
 {const down={};addEventListener('keydown',e=>{if(KMAP[e.code])down[e.code]=performance.now();},true);
@@ -7195,22 +7198,12 @@ function q20tick(dt){if(!L||!L.heroes||screen!=='level')return;const HS=L.heroes
 // the old "walk next to it" hint (fixes6) stays quiet when the tap was handled here
 {const o=toast;toast=function(s){if(Q20.tapT&&performance.now()-Q20.tapT<400&&/^Walk your party/.test(s))return;return o.apply(this,arguments);};}
 
-// ---------- 2. heroes behind a tree, tent or monster show through as a light outline ----------
-const Q20SIL={};
-function q20sil(k){if(Q20SIL[k])return Q20SIL[k];const s=SPR[k];if(!s||!s.c)return null;const c=document.createElement('canvas');c.width=s.c.width;c.height=s.c.height;const g=c.getContext('2d');
-  g.drawImage(s.c,0,0);g.globalCompositeOperation='source-in';g.fillStyle='#fff1c4';g.fillRect(0,0,c.width,c.height);return Q20SIL[k]={c,s};}
-function q20hidden(h){const tall=(k,x,y,sc)=>{const s=SPR[k];if(!s)return false;const hh=s.h*(sc||1),hw=s.w*(sc||1)*.36;return y>h.y+2&&y-h.y<hh*.85&&Math.abs(x-h.x)<hw&&hh>70;};
-  for(const d of L.decor)if(Math.abs(d.x-h.x)<120&&d.y>h.y&&tall(d.k,d.x,d.y,d.s))return true;
-  for(const n of L.nodes)if(!n.dead&&n.k!=='branch'&&Math.abs(n.x-h.x)<120&&n.y>h.y&&tall(n.sp,n.x,n.y,1))return true;
-  for(const m of L.mons)if(!m.dead&&m.y>h.y+4&&m.y-h.y<90&&Math.abs(m.x-h.x)<(m.rad||20)+10)return true;
-  for(const o of L.heroes)if(o!==h&&!o.dead&&o.y>h.y+4&&o.y-h.y<55&&Math.abs(o.x-h.x)<26)return true;return false;}
+// ---------- 2. rings under nodes (the light silhouette over covered heroes was removed: it lay over the whole hero, also when only a neighbour stood in front) ----------
 {const o=render;render=function(){const r=o.apply(this,arguments);try{if(!L||!L.heroes||screen!=='level')return r;
   ctx.save();ctx.setTransform(scale,0,0,scale,0,0);ctx.translate(-Math.round(L.cam.x),-Math.round(L.cam.y));
   // valid nodes near the party: a soft gold ring at the foot (decorative trees and rocks have none)
   if(L.state==='play'&&!L.inCombat&&L.leader){const p=.5+.5*Math.sin(L.t*3);for(const n of L.nodes){if(!q20ok(n)||n.k==='branch'||dist(n,L.leader)>420)continue;
     ctx.save();ctx.translate(n.x,n.y+4);ctx.scale(1,.42);ctx.strokeStyle=`rgba(255,214,110,${.35+.3*p})`;ctx.lineWidth=3;ctx.beginPath();ctx.arc(0,0,n.k==='tree'?30:26,0,7);ctx.stroke();ctx.restore();}}
-  for(const h of L.heroes){if(h.dead||!q20hidden(h))continue;const S1=q20sil(h.bear>0?'b_bear':'b_'+h.c);if(!S1)continue;const s=S1.s;
-    ctx.save();ctx.globalAlpha=.42;ctx.translate(h.x,h.y);if(h.face<0)ctx.scale(-1,1);ctx.drawImage(S1.c,-s.px,-s.py,s.w,s.h);ctx.restore();}
   ctx.restore();}catch(e){console.error(e);}return r;};}
 // wider marching order
 FORM[2]=[[-20,-12],[22,14]];FORM[3]=[[0,-28],[-32,18],[32,18]];FORM[4]=[[-30,-26],[30,-26],[-30,24],[30,24]];
@@ -7374,6 +7367,24 @@ function supply21(){const s=L.step>=0?L.D.steps[L.step]:null,z=s&&(s.k==='build'
     else{z.paid[k]=(z.paid[k]||0)+miss;toast(`Travellers bring you the missing ${k}.`,k);hudDirty=true;}}}
 {const o=update;update=function(dt){const r=o.apply(this,arguments);if(L&&L.state==='play'){L.s21=(L.s21||0)-dt;if(L.s21<=0){L.s21=.5;supply21();}}return r;};}
 
+// hudfit21.js: the battle bar and the top bars fill the width. One gap (--g) between all ability tiles, inside a hero and
+// between heroes, so nothing overlaps on any screen. A hero with one ability has one big tile over two rows' height.
+{const st=document.createElement('style');st.textContent=`
+#bar,body.lv10 #bar{--g:.36em;gap:var(--g);padding-left:var(--g);padding-right:var(--g)}
+#bar .hc,.hc{flex:1 1 0;min-width:0;gap:var(--g)}
+.hc .abs,.hc .abs.n1,.hc .abs.n2,.hc .abs.n3,.hc .abs.n4{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--g);width:100%;justify-items:stretch}
+.hc .abs .ab,.hc .abs.n1 .ab,.hc .abs.n3 .ab,.hc .abs.n4 .ab{box-sizing:border-box;width:100%;height:auto;min-width:0;max-width:none;aspect-ratio:1;max-height:4.6em;margin:0;background:#1b1036}
+.hc .abs.n1 .ab{grid-column:1/3;max-height:7.4em}
+.hc .abs.n3 .ab:first-child{grid-column:1/3;aspect-ratio:auto;height:100%}
+.hc .abs.n3{grid-auto-rows:1fr}
+.hc .abs .ab img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.topbar .sp,#hudTop .sp{display:none}
+.topbar,#hudTop{gap:.4em;padding-left:.45em!important;padding-right:.45em!important}
+.topbar .pill,#hudTop .pill{flex:1 1 0;min-width:0;justify-content:center;min-height:2.1em;box-sizing:border-box}
+.topbar .pill b,#hudTop .pill b{white-space:nowrap}
+body.m7 .vfoot7{background:linear-gradient(#2c1b52,#21143f)!important;border-top:.14em solid #c8922e;padding:.4em .5em!important;font-size:.82em;color:#e8dcc8}
+body:not(.wide) #quest{left:.45em;right:.45em}`;document.head.appendChild(st);}
+
 /* ================= PLAYTEST LOGGER =================
    Records what a tester does on this device only (localStorage). Nothing leaves it by itself.
    Only when the tester taps "Send to the devs" is the log posted to the mailer (tools/playtest-mailer), which e-mails it to the developers.
@@ -7386,7 +7397,7 @@ const PT={KEY:'cl_playtest_v1',MAX:6000,ev:[],sid:null,tid:null,t0:0,lvT0:0,step
   if(!PT.tid)PT.tid=Math.random().toString(36).slice(2,8);
   PT.sid=Math.random().toString(36).slice(2,8);PT.t0=Date.now();
 })();
-const PT_URL='https://script.google.com/macros/s/AKfycbz2Hp-H6KBugT66yL9_tcO__OeF2kLVPQ1rDI-_qHDmTlX-JBzs6SlJld0-kkyk1l57/exec',PT_BUILD='c601e58';
+const PT_URL='https://script.google.com/macros/s/AKfycbz2Hp-H6KBugT66yL9_tcO__OeF2kLVPQ1rDI-_qHDmTlX-JBzs6SlJld0-kkyk1l57/exec',PT_BUILD='7775df1';
 let ptSending=false;
 let ptSaveT=null;
 function ptSave(){try{if(PT.ev.length>PT.MAX)PT.ev.splice(0,PT.ev.length-PT.MAX);localStorage.setItem(PT.KEY,JSON.stringify({tid:PT.tid,ev:PT.ev}));}catch(e){}}
