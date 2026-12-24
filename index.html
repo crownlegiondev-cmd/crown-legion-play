@@ -1210,7 +1210,7 @@ function startLevel(idx){
   for(const k in ls.cleared)delete ls.cleared[k];L.replay=ls.done?{won:false}:null;L.diff=levelDiff(D);
   D.camps.forEach(cd=>{if(!cd.respawn&&ls.cleared[cd.id])return;const camp={id:cd.id,r:cd.r,aggro:false,mons:[],respawn:!!cd.respawn,boss:!!cd.boss};L.camps.push(camp);
     cd.m.forEach(([k,lv,x,y])=>spawnMon(k,lv+(D.lvOff||0),x,y,camp));});
-  const th=D.theme,tSpr={green:'tree',snow:'snowpine',under:'mushroom',abyss:'deadtree'}[th],rSpr={green:'rock',snow:'snowrock',under:'darkrock',abyss:'darkrock'}[th];tintSprites();
+  const th=D.theme,tSpr={gloom:'tree2',jungle:'oak',desert:'deadtree'}[D.biome]||{green:'tree',snow:'snowpine',under:'mushroom',abyss:'deadtree'}[th],rSpr={green:'rock',snow:'snowrock',under:'darkrock',abyss:'darkrock'}[th];tintSprites();
   const RG=REGIONS[D.reg]||REGIONS[0];const toolOf={tree:'axe',rock:'pick',ore:'sieve',branch:null,spec:null},resOf={tree:'wood',rock:'stone',ore:'gold',branch:'wood',spec:RG.spec};
   for(const k in D.nodes)D.nodes[k].forEach(([x,y])=>L.nodes.push({k,x,y,hp:k==='branch'?1:3,max:k==='branch'?1:3,tool:toolOf[k],res:resOf[k],dead:false,shake:0,sp:k==='tree'?TK(tSpr):k==='rock'?TK(rSpr):k==='ore'?'ore':k==='spec'?'spec_'+RG.spec:'branch'}));
   D.chests.forEach(([x,y,g],i)=>{if(!ls.chests[i])L.chests.push({i,x,y,g});});
@@ -1222,7 +1222,7 @@ function startLevel(idx){
   setMusic(lvMus());
 }
 function tintSprites(){const T=TH();if(!T.decoF)return;const keys=[...new Set([...T.deco,...T.small,'tree','tree2','oak','snowpine','deadtree','mushroom','mushstump','rock','snowrock','darkrock','bush','crystal','vcrystal','spike','bones','stalag'])];
-  for(const k of keys){const nk=k+'@'+L.D.biome;if(SPR[nk]||!SPR[k]||!SPR[k].c)continue;const o=SPR[k],c=document.createElement('canvas');c.width=o.c.width;c.height=o.c.height;const g=c.getContext('2d');g.filter=T.decoF;g.drawImage(o.c,0,0);SPR[nk]={...o,c};}}
+  for(const k of keys){const nk=k+'@'+L.D.biome;if(SPR[nk]||!SPR[k]||!SPR[k].c)continue;const o=SPR[k],c=document.createElement('canvas');c.width=o.c.width;c.height=o.c.height;const g=c.getContext('2d');g.drawImage(o.c,0,0);tint22(g,c.width,c.height,T.decoF);SPR[nk]={...o,c};}}
 const TK=k=>{const T=TH();return T.decoF&&SPR[k+'@'+L.D.biome]?k+'@'+L.D.biome:k;};
 function spawnPet(){const k=S.pet,p=PETS[k],lv=petLv(),pb=S.party.reduce((s,c)=>s+(perkSum(c,S.roster[c]).petp||0),0)/100,ps=petStats(k,lv,pb);
   L.pet={pet:1,k,p,lv,x:L.leader.x-40,y:L.leader.y+40,maxHp:ps.hp,hp:ps.hp,dmg:ps.dmg,cd:p.cd,range:p.range,rad:14,t:0,face:1,atk:0,flash:0,dead:false,b:{slow:0},d:{name:p.n,role:k==='bear'?'tank':'melee'},armor:k==='bear'?.25:.1};}
@@ -1279,7 +1279,7 @@ const THEME={
  green:{base:'#74c14b',b1:'rgba(140,215,90,.45)',b2:'rgba(80,160,60,.35)',pe:'#b8925a',pi:'#e1c28a',dark:'rgba(70,70,80,.7)',wall:'#3f8a3a',deco:['tree','tree2','oak'],small:['bush','bush','rock'],mm:'#1f5a22'},
  snow:{base:'#e6eef6',b1:'rgba(255,255,255,.7)',b2:'rgba(170,190,215,.4)',pe:'#9aa8bc',pi:'#c8d2e0',dark:'rgba(80,90,120,.5)',wall:'#6a7486',deco:['snowpine','snowpine','snowrock'],small:['snowrock','crystal','snowpine'],mm:'#5a6476'},
  under:{base:'#2c2834',b1:'rgba(60,54,72,.7)',b2:'rgba(20,18,28,.6)',pe:'#1e1a24',pi:'#4a4252',dark:'rgba(10,10,20,.6)',wall:'#18141e',deco:['mushroom','stalag','stalag'],small:['grave','bones','crystal'],mm:'#120e18'},
- abyss:{base:'#2c1a3a',b1:'rgba(70,40,95,.65)',b2:'rgba(20,8,30,.6)',pe:'#1e1028',pi:'#4a3458',dark:'rgba(10,0,20,.6)',wall:'#120818',deco:['spike','deadtree','spike'],small:['vcrystal','darkrock','bones'],mm:'#0c0412'}};
+ abyss:{base:'#2c1a3a',b1:'rgba(70,40,95,.65)',b2:'rgba(20,8,30,.6)',pe:'#1e1028',pi:'#4a3458',dark:'rgba(10,0,20,.6)',wall:'#120818',deco:['stalag','deadtree','darkrock'],small:['vcrystal','darkrock','bones'],mm:'#0c0412'}};
 function distToSeg(px,py,ax,ay,bx,by){const dx=bx-ax,dy=by-ay,l=dx*dx+dy*dy;let t=l?((px-ax)*dx+(py-ay)*dy)/l:0;t=clamp(t,0,1);return Math.hypot(px-ax-dx*t,py-ay-dy*t);}
 function distToPaths(x,y){let d=1e9;for(const p of L.D.paths)for(let i=0;i<p.length-1;i++)d=Math.min(d,distToSeg(x,y,p[i][0],p[i][1],p[i+1][0],p[i+1][1]));return d;}
 function inRects(x,y,rs,pad){pad=pad||0;for(const r of rs||[])if(x>r[0]-pad&&x<r[0]+r[2]+pad&&y>r[1]-pad&&y<r[1]+r[3]+pad)return true;return false;}
@@ -1319,12 +1319,12 @@ function buildDecor(){const D=L.D,T=TH();seed=D.W*3+D.H+D.id.length;const tk=T.d
     for(const c of D.cages)if(Math.hypot(c.x-x,c.y-y)<70)return false;for(const c of D.chests)if(Math.hypot(c[0]-x,c[1]-y)<50)return false;for(const it of D.items||[])if(Math.hypot(it.x-x,it.y-y)<60)return false;
     if(D.arena&&Math.hypot(D.arena[0]-x,D.arena[1]-y)<D.arena[2]+30)return false;for(const z of D.zones||[])if(Math.hypot(z.x-x,z.y-y)<110)return false;
     if(Math.hypot(D.start[0]-x,D.start[1]-y)<130)return false;return true;};
-  for(let y=60;y<D.H+40;y+=48){for(const side of [0,1]){const x=side?D.W-20-rnd()*90:20+rnd()*90;if(inRects(x,y,D.void,10))continue;L.decor.push({k:TK(tk[Math.floor(rnd()*3)]),x,y:y+rnd()*20,s:.9+rnd()*.35});}}
-  (D.walls||[]).forEach(r=>{for(let x=r[0]+20;x<r[0]+r[2];x+=38)for(let y=r[1]+10;y<r[1]+r[3]+20;y+=34)L.decor.push({k:TK(tk[Math.floor(rnd()*3)]),x:x+(rnd()-.5)*18,y:y+(rnd()-.5)*12,s:.95+rnd()*.3});});
+  if(!g13on())for(let y=60;y<D.H+40;y+=48){for(const side of [0,1]){const x=side?D.W-20-rnd()*90:20+rnd()*90;if(inRects(x,y,D.void,10))continue;L.decor.push({k:TK(tk[Math.floor(rnd()*3)]),x,y:y+rnd()*20,s:.9+rnd()*.35});}}
+  if(!g13on())(D.walls||[]).forEach(r=>{for(let x=r[0]+20;x<r[0]+r[2];x+=38)for(let y=r[1]+10;y<r[1]+r[3]+20;y+=34)L.decor.push({k:TK(tk[Math.floor(rnd()*3)]),x:x+(rnd()-.5)*18,y:y+(rnd()-.5)*12,s:.95+rnd()*.3});});
   for(let i=0;i<420;i++){const x=40+rnd()*(D.W-80),y=40+rnd()*(D.H-80);if(!ok(x,y))continue;const r=rnd();L.decor.push({k:TK(r<.5?tk[Math.floor(rnd()*3)]:sm[Math.floor(rnd()*3)]),x,y,s:.85+rnd()*.35});}
   if(D.id==='vale')[[210,1520],[380,1520]].forEach(p=>L.decor.push({k:'tent',x:p[0],y:p[1],s:1}));
   if(D.id==='peaks')[[1180,1630],[1330,1720]].forEach(p=>L.decor.push({k:'tent',x:p[0],y:p[1],s:1}));
-  if(D.arena){const ak=D.theme==='green'?'rock':D.theme==='snow'?'snowrock':D.theme==='under'?'grave':'vcrystal';for(let a=0;a<16;a++){const an=a/16*6.283;if(Math.sin(an)>.7)continue;L.decor.push({k:ak,x:D.arena[0]+Math.cos(an)*(D.arena[2]+30),y:D.arena[1]+Math.sin(an)*(D.arena[2]+30),s:.7+rnd()*.3});}}}
+  if(D.arena){const ak=D.theme==='green'?'rock':D.theme==='snow'?'snowrock':D.theme==='under'?'grave':'vcrystal';for(let a=0;a<16;a++){const an=a/16*6.283;if(Math.sin(an)>.7)continue;L.decor.push({k:TK(ak),x:D.arena[0]+Math.cos(an)*(D.arena[2]+30),y:D.arena[1]+Math.sin(an)*(D.arena[2]+30),s:.7+rnd()*.3});}}}
 function initAmbient(){L.amb=[];const th=TH().amb||L.D.theme;const n=th==='snow'?110:th==='green'?40:th==='dust'?70:60;for(let i=0;i<n;i++)L.amb.push(newAmb(th,true));}
 function newAmb(th,init){const p={x:R()*W,y:init?R()*H:(th==='snow'?-10:H+10),t:R()*10};
   if(th==='spore'){p.vx=(R()-.5)*10;p.vy=-6-R()*10;p.s=1.4+R()*1.6;p.c=R()<.5?'170,120,255':'120,255,150';p.a=.7;p.glow=1;return p;}
@@ -1845,12 +1845,12 @@ Object.assign(THEME,{
  gloom:{fam:'green',base:'#26331f',b1:'rgba(40,64,36,.6)',b2:'rgba(8,16,10,.6)',pe:'#262219',pi:'#3e382a',dark:'rgba(0,0,0,.6)',wall:'#121c0e',deco:['deadtree','tree2','deadtree'],small:['bones','mushroom','bush'],mm:'#081206',
    decoF:'brightness(.5) saturate(.55) hue-rotate(-25deg)',w1:'#1a2a20',w2:'#0a1410',light:'rgba(2,8,4,.82)',amb:'spore',fire:['#5aff8a','#c0ffd0','#fff'],grass:'rgba(30,50,30,.6)',flowers:0,bridge:['#3a2a1a','#1e140a','#140c06'],arena:['#2a2a22','#3a3a2e']},
  jungle:{fam:'green',base:'#3b8a2c',b1:'rgba(28,104,36,.55)',b2:'rgba(96,170,50,.35)',pe:'#6e5230',pi:'#8e7046',dark:'rgba(10,40,10,.5)',wall:'#1a5016',deco:['oak','tree','oak'],small:['bush','bush','mushroom'],mm:'#0e3a0c',
-   decoF:'saturate(1.45) hue-rotate(-14deg) brightness(.82)',w1:'#2e6a4a',w2:'#1c5034',amb:'leaf',grass:'rgba(20,90,30,.55)',flowers:1},
+   decoF:'hue-rotate(14deg) saturate(1.2) brightness(.86)',w1:'#2e6a4a',w2:'#1c5034',amb:'leaf',grass:'rgba(20,90,30,.55)',flowers:1},
  desert:{fam:'green',base:'#dcbc78',b1:'rgba(240,212,146,.6)',b2:'rgba(186,146,80,.35)',pe:'#c49654',pi:'#e9cf96',dark:'rgba(120,80,40,.35)',wall:'#a67844',deco:['deadtree','rock','deadtree'],small:['bones','rock','bones'],mm:'#8a6234',
    decoF:'sepia(.65) saturate(1.3) brightness(1.04)',v1:'#3a2812',v2:'#7a5a2a',amb:'dust',grass:'rgba(150,110,60,.4)',flowers:0,arena:['#b89a68','#d8be8a'],bridge:['#c8a060','#8a6030','#6a4520']},
  ice:{fam:'snow',base:'#cde4f4',b1:'rgba(232,248,255,.7)',b2:'rgba(140,190,230,.45)',pe:'#a2c4e2',pi:'#e4f4ff',dark:'rgba(60,90,140,.4)',wall:'#7aa2c6',deco:['snowpine','crystal','snowrock'],small:['crystal','snowrock','crystal'],mm:'#4a6a8a',
    decoF:'hue-rotate(8deg) saturate(1.25)',v1:'#0e2a46',v2:'#3a7ab0',amb:'snow',slip:1},
- volcano:{fam:'abyss',base:'#2a1916',b1:'rgba(74,30,20,.65)',b2:'rgba(10,6,6,.6)',pe:'#1a100e',pi:'#3c2620',dark:'rgba(0,0,0,.5)',wall:'#120806',deco:['spike','darkrock','deadtree'],small:['darkrock','bones','vcrystal'],mm:'#200a06',
+ volcano:{fam:'abyss',base:'#2a1916',b1:'rgba(74,30,20,.65)',b2:'rgba(10,6,6,.6)',pe:'#1a100e',pi:'#3c2620',dark:'rgba(0,0,0,.5)',wall:'#120806',deco:['stalag','darkrock','deadtree'],small:['darkrock','bones','vcrystal'],mm:'#200a06',
    decoF:'sepia(.5) hue-rotate(-45deg) saturate(1.6)',v1:'#c0300a',v2:'#ffb030',vEdge:'rgba(255,170,60,.85)',light:'rgba(16,5,2,.66)',amb:'ember',fire:['#ff5a2a','#ffb03a','#fff3a0'],erupt:1,bridge:['#4a3a34','#2a1e1a','#1a1210'],arena:['#1a0e0a','#3a2218']}});
 THEME.under.light='rgba(4,6,16,.86)';THEME.abyss.light='rgba(10,0,20,.78)';
 for(const k of ['green','snow','under','abyss'])THEME[k].fam=k;
@@ -2184,7 +2184,7 @@ const inCliff=(x,y,pad)=>{for(const c of (L.D.cliffs||[]))if(x>c[0]-(pad||0)&&x<
 {const o=buildDecor;buildDecor=function(){o.apply(this,arguments);const D=L.D;if(!D.cliffs||!D.cliffs.length){(D.props||[]).forEach(([k,x,y,s])=>L.decor.push({k,x,y,s}));return;}
   L.decor=L.decor.filter(d=>!inCliff(d.x,d.y,-6));
   const T=TH(),tk=T.deco;let sd=D.W*7+D.H;const rr=()=>{sd=(sd*16807)%2147483647;return sd/2147483647;};
-  for(const c of D.cliffs){const per=[];for(let x=c[0]+16;x<c[0]+c[2];x+=44){per.push([x,c[1]+14,0,-1],[x,c[1]+c[3]-4,0,1]);}for(let y=c[1]+20;y<c[1]+c[3];y+=40){per.push([c[0]+14,y,-1,0],[c[0]+c[2]-14,y,1,0]);}
+  if(!g13on())for(const c of D.cliffs){const per=[];for(let x=c[0]+16;x<c[0]+c[2];x+=44){per.push([x,c[1]+14,0,-1],[x,c[1]+c[3]-4,0,1]);}for(let y=c[1]+20;y<c[1]+c[3];y+=40){per.push([c[0]+14,y,-1,0],[c[0]+c[2]-14,y,1,0]);}
     for(const [x,y,nx,ny] of per){const ox=x+nx*40,oy=y+ny*40;if(ox<0||oy<0||ox>D.W||oy>D.H||inCliff(ox,oy))continue;L.decor.push({k:TK(tk[Math.floor(rr()*tk.length)]),x:x+(rr()-.5)*14,y:y+(rr()-.5)*10,s:.95+rr()*.35});}}
   (D.props||[]).forEach(([k,x,y,s])=>{if(!inCliff(x,y))L.decor.push({k,x,y,s});});};}
 
@@ -2223,7 +2223,7 @@ function paintExtras(){const D=L.D,T=TH(),bio=D.biome||D.theme,th=D.theme,g=grou
   const prC=snow?'rgba(80,100,140,.32)':sand?'rgba(110,70,30,.3)':stoneTh?'rgba(0,0,0,.28)':'rgba(40,26,12,.26)';
   /* --- faint trails: barely used --- */
   (D.trails||[]).forEach(p=>{const pts=curvePts(p,8);g.lineCap='round';
-    for(let i=0;i<pts.length-1;i++){if(r()<.12)continue;const [x,y]=pts[i],[x2,y2]=pts[i+1];if(inC(x,y)||inZ(x,y)||inA(x,y,20)||ix.near(x,y,50,(id,k,tr)=>tr)<50)continue;g.strokeStyle=T.pi;g.globalAlpha=.42+r()*.2;g.lineWidth=40+r()*16;g.beginPath();g.moveTo(x,y);g.lineTo(x2,y2);g.stroke();}
+    for(let i=0;i<pts.length-1;i++){if(r()<.12)continue;const [x,y]=pts[i],[x2,y2]=pts[i+1];if(inC(x,y)||inZ(x,y)||inRects(x,y,D.water,32)||inRects(x,y,D.chasm,32)||inRects(x,y,D.void,32)||inA(x,y,20)||ix.near(x,y,50,(id,k,tr)=>tr)<50)continue;g.strokeStyle=g13on()?g13P().dirt[1]:T.pi;g.globalAlpha=.42+r()*.2;g.lineWidth=40+r()*16;g.beginPath();g.moveTo(x,y);g.lineTo(x2,y2);g.stroke();}
     g.globalAlpha=1;
     for(let i=0;i<pts.length;i+=3){const [x,y,nx,ny]=pts[i];if(inC(x,y)||inA(x,y,10)||ix.near(x,y,60,(id,k,tr)=>tr)<60)continue;const o=(r()-.5)*40;if(th==='green'&&!sand){g.strokeStyle='rgba(50,110,40,.55)';g.lineWidth=2;const px=x+nx*o,py=y+ny*o;g.beginPath();g.moveTo(px,py);g.lineTo(px-3,py-7);g.moveTo(px,py);g.lineTo(px+2,py-8);g.stroke();}}
     if(r()<.6){let i=Math.floor(r()*pts.length*.6);for(let k=0;k<8&&i<pts.length;k++,i+=3)foot(pts[i],k,.6);}});
@@ -2256,7 +2256,7 @@ function paintExtras(){const D=L.D,T=TH(),bio=D.biome||D.theme,th=D.theme,g=grou
   function hoof(pt,s){const [x,y,nx,ny,tx,ty]=pt;if(inZ(x,y)||inC(x,y)||inA(x,y,4))return;const side=s%2?1:-1,px=x+nx*side*9,py=y+ny*side*9,ang=Math.atan2(ty,tx);g.save();g.translate(px,py);g.rotate(ang);g.strokeStyle=prC;g.lineWidth=2;
     g.beginPath();g.arc(0,0,3.6,-Math.PI*.8,Math.PI*.8);g.stroke();g.restore();}
   /* --- ponds: a small water rectangle becomes a round pool with a wet rim --- */
-  (D.water||[]).forEach(w=>{if(w[2]>400||w[3]>400)return;const cx=w[0]+w[2]/2,cy=w[1]+w[3]/2,rx=w[2]/2,ry=w[3]/2;g.fillStyle=T.base;g.fillRect(w[0]-9,w[1]-9,w[2]+18,w[3]+18);
+  (D.water||[]).forEach(w=>{if(w[2]>400||w[3]>400)return;const cx=w[0]+w[2]/2,cy=w[1]+w[3]/2,rx=w[2]/2,ry=w[3]/2;g.fillStyle=g13on()?g.createPattern(g13tile(g13P().f,6,4111,320,.03),'repeat'):T.base;g.fillRect(w[0]-16,w[1]-16,w[2]+32,w[3]+32);
     const blob=(k,c)=>{g.fillStyle=c;g.beginPath();for(let a=0;a<=40;a++){const t=a/40*6.2832,q=k+Math.sin(t*3+1)*.045+Math.sin(t*5)*.03;g.lineTo(cx+Math.cos(t)*rx*q,cy+Math.sin(t)*ry*q);}g.closePath();g.fill();};
     blob(1.2,sand?'#c49a5c':'rgba(40,60,30,.35)');blob(1.1,sand?'#6f8f46':'rgba(40,60,30,.5)');blob(1,T.w1||'#4a9fd8');blob(.88,T.w2||'#2f7fc0');blob(.55,'rgba(10,40,90,.25)');
     g.strokeStyle='rgba(255,255,255,.4)';g.lineWidth=2.5;g.lineCap='round';for(let k=0;k<5;k++){const x=cx+(r()-.5)*rx,y=cy+(r()-.5)*ry;g.beginPath();g.moveTo(x,y);g.lineTo(x+14+r()*12,y);g.stroke();}});
@@ -2269,7 +2269,7 @@ function paintExtras(){const D=L.D,T=TH(),bio=D.biome||D.theme,th=D.theme,g=grou
   /* --- solid masses --- */
   const M=MASS[bio]||MASS[th]||MASS.green;
   (D.cliffs||[]).forEach(c=>{g.fillStyle=M.b;g.fillRect(c[0],c[1],c[2],c[3]);});
-  (D.cliffs||[]).forEach(c=>{const n=Math.ceil(c[2]*c[3]/(M.k==='canopy'?700:1400));g.save();
+  if(!g13on())(D.cliffs||[]).forEach(c=>{const n=Math.ceil(c[2]*c[3]/(M.k==='canopy'?700:1400));g.save();
     if(M.k!=='canopy'){g.beginPath();g.rect(c[0],c[1],c[2],c[3]);g.clip();}
     for(let k=0;k<n;k++){const x=c[0]+r()*c[2],y=c[1]+r()*c[3];
       if(M.k==='canopy'){const rad=14+r()*22;g.fillStyle='rgba(0,0,0,.35)';g.beginPath();g.arc(x+4,y+6,rad,0,7);g.fill();g.fillStyle=M.c[Math.floor(r()*M.c.length)];g.beginPath();g.arc(x,y,rad,0,7);g.fill();
@@ -2280,7 +2280,7 @@ function paintExtras(){const D=L.D,T=TH(),bio=D.biome||D.theme,th=D.theme,g=grou
         if(M.glow&&r()<.08){g.strokeStyle=M.glow;g.lineWidth=2;g.beginPath();g.moveTo(x-rad*.5,y);g.lineTo(x,y+rad*.2);g.lineTo(x+rad*.4,y-rad*.1);g.stroke();}}}
     g.restore();});
   /* cliff faces: shadowed lip where a mass meets open ground below */
-  if(M.k!=='canopy')(D.cliffs||[]).forEach(c=>{for(let x=c[0];x<c[0]+c[2];x+=12){const y=c[1]+c[3];if(inC(x+6,y+8)||y>=D.H)continue;const gr=g.createLinearGradient(0,y,0,y+22);gr.addColorStop(0,'rgba(0,0,0,.45)');gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(x,y,12,22);}});
+  if(M.k!=='canopy'&&!g13on())(D.cliffs||[]).forEach(c=>{for(let x=c[0];x<c[0]+c[2];x+=12){const y=c[1]+c[3];if(inC(x+6,y+8)||y>=D.H)continue;const gr=g.createLinearGradient(0,y,0,y+22);gr.addColorStop(0,'rgba(0,0,0,.45)');gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(x,y,12,22);}});
   /* minimap: keep it compact for long or wide levels */
   const s=Math.min(96/D.W,150/D.H),mw=Math.round(D.W*s),mh=Math.round(D.H*s);mini=document.createElement('canvas');mini.width=mw;mini.height=mh;const m=mini.getContext('2d');m.drawImage(ground,0,0,mw,mh);
   m.fillStyle=T.mm||'#123';(D.walls||[]).concat(D.cliffs||[]).forEach(w=>m.fillRect(w[0]*s,w[1]*s,Math.max(1,w[2]*s),Math.max(1,w[3]*s)));}
@@ -2724,7 +2724,7 @@ function render(){
   const hint=(L.state==='play'&&!L.inCombat)?stepTarget():null;
   if(hint&&!hint.nav){ctx.save();ctx.translate(hint.x,hint.y);ctx.scale(1,.55);const pr=(L.t*1.5)%1;ctx.strokeStyle=`rgba(255,240,120,${1-pr})`;ctx.lineWidth=5;ctx.beginPath();ctx.arc(0,0,30+pr*40,0,7);ctx.stroke();ctx.restore();}
   const E=[];
-  for(const d of L.decor)if(vis(d.x,d.y,90))E.push({y:d.y,f:()=>{if(!['bones','crystal','vcrystal','grave'].includes(d.k))shadow(d.x,d.y,22*d.s);spr(d.k,d.x,d.y+6,{sc:d.s,a:decorFade(d)});}});
+  for(const d of L.decor)if(vis(d.x,d.y,90))E.push({y:d.y,f:()=>{if(!d.ns&&!['bones','crystal','vcrystal','grave'].includes(d.k))shadow(d.x,d.y,22*d.s);spr(d.k,d.x,d.y+6,{sc:d.s,a:decorFade(d)});}});
   for(const n of L.nodes)if(vis(n.x,n.y,90))E.push({y:n.y,f:()=>{
     if(n.dead){if(n.k==='tree')spr(n.sp.startsWith('mushroom')?TK('mushstump'):'stump',n.x,n.y+6);else if(n.k!=='branch')spr('rubble',n.x,n.y+6);return;}
     const locked=n.tool&&!S.tools[n.tool];const s=locked?0:Math.sin(L.t*50)*n.shake*5,sq=locked?0:n.shake*.08;if(n.k!=='branch')shadow(n.x,n.y,24);
@@ -7388,6 +7388,95 @@ function supply21(){const s=L.step>=0?L.D.steps[L.step]:null,z=s&&(s.k==='build'
 .topbar .pill b,#hudTop .pill b{white-space:nowrap}
 body.m7 .vfoot7{background:linear-gradient(#2c1b52,#21143f)!important;border-top:.14em solid #c8922e;padding:.4em .5em!important;font-size:.82em;color:#e8dcc8}
 body:not(.wide) #quest{left:.45em;right:.45em}`;document.head.appendChild(st);}
+
+// forest22.js: every place nobody can walk is filled with our own models (trees, rocks, stalagmites, crystals) instead of
+// painted blobs, and nothing stands in water, chasms or lava any more.
+// The inside of a mass is baked into the ground once per level (no cost per frame); its rim is ordinary decor, so heroes
+// walk in front of and behind it, and the trees fade as usual.
+
+/* ---------- biome tint without canvas "filter": iPhones ignore that, so there every biome showed the plain green models ---------- */
+function tint22(g,w,h,f){if(!f)return;let M=[1,0,0,0,1,0,0,0,1];const mul=(a,b)=>{const o=[];for(let i=0;i<3;i++)for(let j=0;j<3;j++)o.push(a[i*3]*b[j]+a[i*3+1]*b[j+3]+a[i*3+2]*b[j+6]);return o;};
+  for(const [,n,v0] of f.matchAll(/([a-z-]+)\(([-.\d]+)(?:deg)?\)/g)){const v=+v0;let m;
+    if(n==='brightness')m=[v,0,0,0,v,0,0,0,v];
+    else if(n==='saturate')m=[.213+.787*v,.715-.715*v,.072-.072*v,.213-.213*v,.715+.285*v,.072-.072*v,.213-.213*v,.715-.715*v,.072+.928*v];
+    else if(n==='sepia'){const u=1-v;m=[.393+.607*u,.769-.769*u,.189-.189*u,.349-.349*u,.686+.314*u,.168-.168*u,.272-.272*u,.534-.534*u,.131+.869*u];}
+    else if(n==='hue-rotate'){const a=v*Math.PI/180,c=Math.cos(a),s=Math.sin(a);m=[.213+c*.787-s*.213,.715-c*.715-s*.715,.072-c*.072+s*.928,.213-c*.213+s*.143,.715+c*.285+s*.14,.072-c*.072-s*.283,.213-c*.213-s*.787,.715-c*.715+s*.715,.072+c*.928+s*.072];}
+    else continue;M=mul(m,M);}
+  const id=g.getImageData(0,0,w,h),d=id.data;for(let i=0;i<d.length;i+=4){if(!d[i+3])continue;const r=d[i],q=d[i+1],b=d[i+2];d[i]=M[0]*r+M[1]*q+M[2]*b;d[i+1]=M[3]*r+M[4]*q+M[5]*b;d[i+2]=M[6]*r+M[7]*q+M[8]*b;}g.putImageData(id,0,0);}
+
+/* ---------- what each land is walled in with: [model, share, size]; "in" fills the mass, "rim" stands on its edge and on the map's border ---------- */
+const MIX22={
+  green:{in:[['tree',5,1.1],['tree2',3,1.1],['oak',4,1.05]],rim:[['tree',5,1.05],['tree2',3,1.05],['oak',3,1]],sx:44,sy:32},
+  gloom:{in:[['tree2',5,1.15],['tree',4,1.1],['deadtree',3,1.1]],rim:[['deadtree',4,1.1],['tree2',4,1.1],['tree',2,1]],sx:42,sy:32},
+  jungle:{in:[['oak',7,1.15],['tree',2,1.1],['bush',2,1.2]],rim:[['oak',6,1.05],['tree',2,1.05],['bush',2,1.15]],sx:50,sy:32},
+  desert:{in:[['rock',9,1.5],['deadtree',1,.95]],rim:[['rock',5,1.25],['deadtree',3,1]],sx:52,sy:34},
+  snow:{in:[['snowpine',8,1.15],['snowrock',1,1.3]],rim:[['snowpine',6,1.05],['snowrock',2,1.2]],sx:40,sy:32},
+  ice:{in:[['snowpine',5,1.15],['snowrock',3,1.45],['crystal',2,1.7]],rim:[['snowpine',4,1.05],['snowrock',2,1.25],['crystal',2,1.5]],sx:42,sy:32},
+  under:{in:[['darkrock',6,1.5],['stalag',5,1.5],['mushroom',1,.9]],rim:[['stalag',5,1.3],['darkrock',4,1.2],['mushroom',2,1]],sx:46,sy:30},
+  volcano:{in:[['darkrock',7,1.5],['stalag',4,1.5]],rim:[['darkrock',4,1.2],['stalag',4,1.3],['deadtree',2,1]],sx:46,sy:30},
+  abyss:{in:[['darkrock',5,1.5],['stalag',4,1.5],['vcrystal',2,1.7],['deadtree',1,1]],rim:[['stalag',4,1.3],['darkrock',3,1.2],['vcrystal',2,1.5],['deadtree',2,1]],sx:46,sy:30}};
+const mix22=()=>MIX22[L.D.biome||L.D.theme]||MIX22.green;
+function pick22(l,r){let n=0;for(const e of l)n+=e[1];n*=r();for(const e of l)if((n-=e[1])<0)return e;return l[0];}
+const mass22=D=>[...(D.cliffs||[]),...(D.walls||[])];
+const wet22=D=>[...(D.water||[]),...(D.chasm||[]),...(D.void||[])];
+const TALL22={tree:36,tree2:34,oak:48,snowpine:34,deadtree:34,mushroom:26,stalag:20,tent:50};
+/* does a model with its foot at x,y stand in water, or cover the water behind it? */
+function onWet22(D,x,y,k,s){k=k.split('@')[0];const w=(TALL22[k]||22)*(s||1)*.8,up=TALL22[k]>30?92:TALL22[k]?50:18;
+  return wet22(D).some(c=>x>c[0]-w&&x<c[0]+c[2]+w&&y>c[1]-10&&y<c[1]+c[3]+up);}
+
+/* ---------- level data: creatures, cages, finds and gatherables that lay in a river move to its bank ---------- */
+LEVELS.forEach(D=>{const W0=wet22(D);if(!W0.length)return;
+  // a pond is worth more than the rock heap that covered it
+  (D.water||[]).forEach(w=>{if(w[2]<400&&w[3]<400&&D.cliffs)D.cliffs=D.cliffs.filter(c=>c[0]>w[0]+w[2]+30||c[0]+c[2]<w[0]-30||c[1]>w[1]+w[3]+60||c[1]+c[3]<w[1]-30);});
+  const M=mass22(D),br=(D.zones||[]).filter(z=>z.kind==='bridge');
+  const gap=(x,y,c)=>{const b=y-c[1]-c[3];return Math.hypot(Math.max(c[0]-x,0,x-c[0]-c[2]),Math.max(c[1]-y,0,b>0?b*.55:b));},wet=(x,y,p)=>W0.some(c=>gap(x,y,c)<p)||br.some(z=>Math.abs(x-z.x)<z.w/2+p&&Math.abs(y-z.y)<z.h/2+p);
+  const taken=[...D.camps.flatMap(c=>c.m.map(m=>[m[2],m[3],m])),...D.cages.map(c=>[c.x,c.y,c]),...(D.items||[]).map(c=>[c.x,c.y,c]),...D.chests.map(c=>[c[0],c[1],c]),...Object.values(D.nodes||{}).flat().map(n=>[n[0],n[1],n])];
+  // side: which bank. The start side unless the thing clearly belongs to the far bank, so nothing ends up behind a bridge that is not built yet
+  const move=(o,x,y,pad,room,side)=>{const c=W0.reduce((a,b)=>gap(x,y,a)<gap(x,y,b)?a:b),hor=c[2]>c[3];if(gap(x,y,c)>=pad)return null;
+    const s=hor?(side||((y<c[1]||y>c[1]+c[3])?Math.sign(y-c[1]-c[3]/2):(D.start[1]>c[1]?1:-1))):((x<c[0]||x>c[0]+c[2])?Math.sign(x-c[0]-c[2]/2):Math.sign(D.start[0]-c[0]));
+    for(const rm of [room,room*.6,8])for(let q=0;q<=520;q+=12)for(let a=0;a<(q?20:1);a++){const X=Math.round(x+Math.cos(a/20*6.283)*q),Y=Math.round(y+Math.sin(a/20*6.283)*q);
+      if(hor?(s>0?Y<c[1]+c[3]:Y>c[1]):(s>0?X<c[0]+c[2]:X>c[0]))continue;if(X<110||Y<120||X>D.W-110||Y>D.H-90||wet(X,Y,pad)||M.some(m=>Math.hypot(Math.max(m[0]-X,0,X-m[0]-m[2]),Math.max(m[1]-Y,0,Y-m[1]-m[3]))<44)||taken.some(t=>t[2]!==o&&Math.hypot(t[0]-X,t[1]-Y)<rm))continue;
+      const t=taken.find(t=>t[2]===o);if(t){t[0]=X;t[1]=Y;}return [X,Y];}return null;};
+  for(const c of D.camps){let side=0;const h=W0.find(w=>w[2]>w[3]&&c.m.some(m=>gap(m[2],m[3],w)<30));if(h){const my=c.m.reduce((a,m)=>a+m[3],0)/c.m.length;side=my<h[1]-10?-1:1;}
+    c.m.forEach(m=>{const p=move(m,m[2],m[3],EN[m[0]].elite||EN[m[0]].boss?62:34,44,side);if(p){m[2]=p[0];m[3]=p[1];}});}
+  for(const o of [...D.cages,...(D.items||[])]){const p=move(o,o.x,o.y,48,56);if(p){o.x=p[0];o.y=p[1];}}
+  for(const o of D.chests){const p=move(o,o[0],o[1],42,56);if(p){o[0]=p[0];o[1]=p[1];}}
+  for(const k in D.nodes||{})D.nodes[k].forEach(o=>{const p=move(o,o[0],o[1],k==='tree'?64:k==='branch'?26:46,54);if(p){o[0]=p[0];o[1]=p[1];}});});
+
+/* ---------- inside of the masses, baked into the ground ---------- */
+function bake22(){const D=L.D,M=mass22(D);if(!M.length||!ground||!g13on())return;const g=ground.getContext('2d'),P=g13P(),X=mix22(),r=g13rng(D.W*3+D.H*29+7);
+  g.save();g.beginPath();M.forEach(c=>g.rect(c[0],c[1],c[2],c[3]));g.clip();
+  if((D.walls||[]).length){g.beginPath();g.rect(0,0,D.W,D.H);wet22(D).forEach(c=>g.rect(c[0]-6,c[1]-6,c[2]+12,c[3]+12));g.clip('evenodd');}   // the river runs on through a wall
+  g.fillStyle=P.lo;g.fillRect(0,0,D.W,D.H);g.fillStyle=D.theme==='snow'?'rgba(40,56,84,.2)':'rgba(8,8,14,.38)';g.fillRect(0,0,D.W,D.H);
+  const inM=(x,y,p)=>M.some(c=>x>c[0]-p&&x<c[0]+c[2]+p&&y>c[1]-p&&y<c[1]+c[3]+p),T=[];
+  for(let j=0,y=0;y<D.H+110;y+=X.sy,j++)for(let x=(j%2)*X.sx/2-10;x<D.W+20;x+=X.sx){const px=x+(r()-.5)*X.sx*.5,py=y+(r()-.5)*X.sy*.6,e=pick22(X.in,r),s=e[2]*(.88+r()*.3),f=r()<.5;if(inM(px,py-20,24)&&!((D.walls||[]).length&&onWet22(D,px,py,e[0],s)))T.push([py,px,e[0],s,f]);}
+  T.sort((a,b)=>a[0]-b[0]);const snowy=D.theme==='snow';
+  for(const [y,x,k,s,f] of T){const q=SPR[TK(k)];if(!q||!q.c)continue;g.fillStyle='rgba(6,8,12,.28)';g.beginPath();g.ellipse(x+6*s,y,q.w*.42*s,9*s,0,0,7);g.fill();
+    g.save();g.translate(x,y+4);if(f)g.scale(-1,1);g.drawImage(q.c,-q.px*s,-q.py*s,q.w*s,q.h*s);g.restore();}
+  // the deeper into the thicket, the darker
+  const C=48,w=Math.ceil(D.W/C),h=Math.ceil(D.H/C),d=[];for(let y=0;y<h;y++)for(let x=0;x<w;x++)d.push(inM((x+.5)*C,(y+.5)*C,0)?9:0);
+  for(let n=0;n<4;n++)for(let i=0;i<d.length;i++){if(!d[i])continue;const x=i%w,y=(i-x)/w;let m=9;for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]){const u=x+a,v=y+b;if(u<0||v<0||u>=w||v>=h)continue;m=Math.min(m,d[v*w+u]);}d[i]=Math.min(d[i],m+1);}
+  const c=document.createElement('canvas');c.width=w;c.height=h;const z=c.getContext('2d');d.forEach((v,i)=>{if(!v)return;z.fillStyle=`rgba(8,10,20,${snowy?Math.min(.13,v*.035):Math.min(.3,.02+v*.07)})`;z.fillRect(i%w,Math.floor(i/w),1,1);});
+  g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.drawImage(c,0,0,w*C,h*C);g.restore();}
+{const o=paintGround;paintGround=function(){const x=o.apply(this,arguments);try{bake22();}catch(e){console.error(e);}return x;};}
+
+/* ---------- rims, the border of the map, and a last look at the water ---------- */
+{const o=buildDecor;buildDecor=function(){const res=o.apply(this,arguments);if(!g13on()||!ground)return res;const D=L.D,M=mass22(D),X=mix22(),P=g13P(),g=ground.getContext('2d'),r=g13rng(D.W*31+D.H*5+11),add=[];
+  const inM=(x,y)=>M.some(c=>x>c[0]&&x<c[0]+c[2]&&y>c[1]&&y<c[1]+c[3]);
+  const wall=(D.walls||[]).length>0,put=(x,y)=>{const e=pick22(X.rim,r),d={k:TK(e[0]),x:x+(r()-.5)*12,y:y+(r()-.5)*8,s:e[2]*(.88+r()*.28),ns:1};if(!wall||!onWet22(D,d.x,d.y,d.k,d.s))add.push(d);};
+  // L.decor of the old random scatter must not stand inside a mass
+  L.decor=L.decor.filter(d=>!inM(d.x,d.y)&&!onWet22(D,d.x,d.y,d.k,d.s));
+  for(const c of M){const sx=Math.min(38,X.sx*.82);for(let x=c[0]+14;x<c[0]+c[2]-4;x+=sx){if(!inM(x,c[1]-16)&&c[1]>10)put(x,c[1]+16);if(!inM(x,c[1]+c[3]+16)&&c[1]+c[3]<D.H-10)put(x,c[1]+c[3]-3);}
+    for(let y=c[1]+42;y<c[1]+c[3]-14;y+=34){if(!inM(c[0]-16,y)&&c[0]>10)put(c[0]+12,y);if(!inM(c[0]+c[2]+16,y)&&c[0]+c[2]<D.W-10)put(c[0]+c[2]-12,y);}}
+  // the border strip nobody walks on: two staggered rows all around, open where a road leaves the map
+  const keep=[...L.nodes.map(n=>[n.x,n.y,46]),...L.cages.map(n=>[n.x,n.y,60]),...L.chests.map(n=>[n.x,n.y,50]),...L.items.map(n=>[n.x,n.y,50]),...(D.camps||[]).flatMap(c=>c.m.map(m=>[m[2],m[3],44])),...(D.zones||[]).map(z=>[z.x,z.y,100]),[D.start[0],D.start[1],110]];
+  const edge=(x,y,out)=>{if(inM(x,y)||distToPaths(x,y)<92||(D.arena&&Math.hypot(x-D.arena[0],y-D.arena[1])<D.arena[2]+26)||keep.some(k=>Math.hypot(k[0]-x,k[1]-y)<k[2]))return;const n=add.length;put(x,y);if(add.length>n&&onWet22(D,add[n].x,add[n].y,add[n].k,add[n].s))add.length=n;if(out&&add.length>n)add[n].out=1;};
+  for(let y=70,i=0;y<D.H+50;y+=21,i++){const x=i%2?16:58;edge(x,y,i%2);edge(D.W-x,y,i%2);}
+  for(let x=84,i=0;x<D.W-70;x+=23,i++){edge(x,i%2?34:76,i%2);edge(x,i%2?D.H+44:D.H+6);}
+  g.fillStyle=P.sh;for(const d of add){const s=d.s;g.save();g.translate(d.x+14*s,d.y+4*s);g.rotate(.32);g.beginPath();g.ellipse(0,0,30*s,11*s,0,0,7);g.fill();g.restore();}
+  // the outermost row is never beside a hero: baked as well
+  add.filter(d=>d.out).sort((a,b)=>a.y-b.y).forEach(d=>{const q=SPR[d.k];if(q&&q.c)g.drawImage(q.c,d.x-q.px*d.s,d.y+6-q.py*d.s,q.w*d.s,q.h*d.s);else d.out=0;});
+  L.decor.push(...add.filter(d=>!d.out));return res;};}
 
 /* ================= MAIN ================= */
 let firstTouchDone=false;
