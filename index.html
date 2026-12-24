@@ -2795,7 +2795,7 @@ function render(){
   if(th==='green'){ctx.globalAlpha=.12;for(let i=0;i<3;i++){const x=((L.t*12+i*230)%(W+400))-200,y=200+i*260;const g=ctx.createRadialGradient(x,y,10,x,y,180);g.addColorStop(0,'#fff');g.addColorStop(1,'rgba(255,255,255,0)');ctx.fillStyle=g;ctx.fillRect(x-180,y-180,360,360);}ctx.globalAlpha=1;}
   if(inp.active&&!inp.kb&&L.state==='play'){ctx.fillStyle='rgba(255,255,255,.14)';ctx.strokeStyle='rgba(255,230,160,.7)';ctx.lineWidth=4;ctx.beginPath();ctx.arc(inp.bx,inp.by,58,0,7);ctx.fill();ctx.stroke();
     let kx=inp.cx-inp.bx,ky=inp.cy-inp.by;const kl=Math.hypot(kx,ky);if(kl>58){kx=kx/kl*58;ky=ky/kl*58;}ctx.fillStyle='rgba(255,240,200,.9)';ctx.beginPath();ctx.arc(inp.bx+kx,inp.by+ky,26,0,7);ctx.fill();ctx.strokeStyle='#1a1226';ctx.lineWidth=3;ctx.stroke();}
-  if(L.state==='play'&&!(L.ls.done&&L.step<0)&&!$('story').classList.contains('on')&&!inp.active&&!document.body.classList.contains('kb')&&(!(L.touched||S.dragOK)||(!S.hintOff&&L.t-L.lastInput>7&&!L.inCombat))){const k=L.t*2.2,hx=W/2+Math.sin(k)*90,hy=H*.62+Math.sin(k*2)*28;spr('hand',hx+20,hy+78,{a:.9});stext('DRAG TO MOVE',W/2,H*.53,28*(1+Math.sin(L.t*6)*.05),'#fff');}
+  if(L.state==='play'&&!(L.ls.done&&L.step<0)&&!$('story').classList.contains('on')&&!inp.active&&!document.body.classList.contains('kb')&&!L.touched&&dragTip()){const k=L.t*2.2,hx=W/2+Math.sin(k)*90,hy=H*.62+Math.sin(k*2)*28;spr('hand',hx+20,hy+78,{a:.9});stext('DRAG TO MOVE',W/2,H*.53,28*(1+Math.sin(L.t*6)*.05),'#fff');}
   if(mini){const mw=mini.width,mh=mini.height,mx=W-mw-10,my=150;ctx.globalAlpha=.9;ctx.fillStyle='rgba(20,14,30,.75)';rrect(mx-4,my-4,mw+8,mh+8,8);ctx.fill();ctx.strokeStyle='#b8925a';ctx.lineWidth=2;ctx.stroke();ctx.drawImage(mini,mx,my);ctx.globalAlpha=1;
     const k=mw/D.W;ctx.strokeStyle='rgba(255,255,255,.7)';ctx.lineWidth=1;ctx.strokeRect(mx+cx*k,my+cy*k,W*k,H*k);
     const dot=(x,y,c,r)=>{ctx.fillStyle=c;ctx.beginPath();ctx.arc(mx+x*k,my+y*k,r||2.5,0,7);ctx.fill();};
@@ -4737,6 +4737,9 @@ addEventListener('keydown',e=>{if(e.code!=='Enter'&&e.code!=='NumpadEnter'&&e.co
 // toasts show above dialogs, so a tip opened from a dialog is visible
 {const st=document.createElement('style');st.textContent='#toasts{z-index:30!important}';document.head.appendChild(st);}
 
+// the "drag to move" tip belongs to the very first level entry on this device, until the first move; standing still never brings it back
+function dragTip(){if(L.dragT)return true;if(S.dragOK)return false;try{if(localStorage.getItem('cl_dragtip')){S.dragOK=1;return false;}localStorage.setItem('cl_dragtip','1');}catch(e){}
+  S.dragOK=1;L.dragT=1;return true;}
 // I6: the "drag to move" tip is kept as learnt even if the game is closed in the middle of a level
 {let saved=false;const o=update;if(typeof o==='function')update=function(){const r=o.apply(this,arguments);if(!saved&&S&&S.dragOK){saved=true;try{save();}catch(e){}}return r;};}
 // M1: in a tall dialog that scrolls, the main button row stays visible at the bottom
