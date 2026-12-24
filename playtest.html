@@ -6885,18 +6885,19 @@ diffHTML=function(){if(noob21())return 'Lands grow more dangerous the further th
 
 // map16.js: the marks on the painted world map never cover each other.
 //  - everything on the map is sized by the width of the map (1em = 1/36 of it), so the layout is the same on every screen;
-//  - a region is one small plate (icon, name, stars, tier) instead of a big badge, a label and a counter;
+//  - a region is one small plate (its number in the campaign, name, stars, tier) instead of a big badge, a label and a counter;
 //  - a stage is one compact mark: lock, monster with its number, or flag with its stars; the next stage shows the party leader;
 //  - layout16() puts every plate on the free spot nearest to its wanted place (POS16, px of the 1024x1536 picture).
 Object.assign(WM5ST,{deep:[[140,1045],[232,972],[128,930],[150,862],[238,884]],ice:[[110,712],[200,625],[112,560],[222,494],[62,462]],
   vale:[[648,456],[700,388],[784,322],[830,386],[905,262]],peaks:[[910,835],[850,936],[770,1006],[825,1094],[918,1014]],gloom:[[755,543],[872,602],[962,640],[906,716],[968,574]],abyss:[[448,252],[615,238],[443,183],[684,194],[585,112]],volcano:[[255,424],[174,356],[338,308],[262,256],[126,284]]});
-const POS16={vale:[480,512],gloom:[900,478],peaks:[620,975],jungle:[600,1235],desert:[165,1440],deep:[125,795],ice:[352,612],volcano:[190,50],abyss:[860,60]};
-const TWO16={vale:1,ice:1};   // names in two lines: these plates stand in the narrow meadow between Oakhaven, the ice and the volcano
+const POS16={vale:[470,520],gloom:[900,478],peaks:[620,975],jungle:[600,1235],desert:[165,1440],deep:[125,795],ice:[345,612],volcano:[190,50],abyss:[860,60]};
+const ROM16=['I','II','III','IV','V','VI','VII','VIII','IX','X'];   // the campaign order of the regions, on every plate
 const star16=on=>`<svg viewBox="0 0 24 24" class="${on?'on':''}"><path d="M12 1.6l3.1 6.8 7.3.8-5.5 5 1.6 7.3L12 17.8l-6.5 3.7 1.6-7.3-5.5-5 7.3-.8z"/></svg>`;
 {const o=renderMap;renderMap=function(){const r=o.apply(this,arguments),box=document.querySelector('#mapArea.wm4 .wm4i');if(!box)return r;box.classList.add('m16');
   const nx=wm5next();
   box.querySelectorAll('.node[data-a=region]').forEach(n=>{const i=+n.dataset.v,R=REGIONS[i],un=regUnlocked(i),st=R.lv.reduce((s,d)=>s+lvStars(d).reduce((a,b)=>a+b,0),0),t=tierMax(i);n.className='node pl16'+(un?'':' lock')+(regDone(i)?' done':'');
-    n.innerHTML=`<i style="background:radial-gradient(circle at 35% 30%,#fff8,${un?R.c:'#4a4458'})"><img src="${icon(un?(R.portal?'portal':R.spec):'lock')}"></i><div><b>${TWO16[R.id]?R.n.replace(' ','<br>'):R.n}</b>${un?`<small>${star16(1)}${st}/15${t?`<em>Tier ${ROM15[t]}</em>`:''}</small>`:''}</div>`;});
+    const sm=un?`<small>${star16(1)}${st}/15${t?`<em>Tier ${ROM15[t]}</em>`:''}</small>`:'',w=R.n.length>10?R.n.lastIndexOf(' '):-1;   // long names in two lines, the stars beside the second one: every plate is two lines high
+    n.innerHTML=`<i style="background:radial-gradient(circle at 35% 25%,#fff5,${un?R.c:'#4a4458'} 60%)">${ROM16[i]}</i><div>${w>0?`<b>${R.n.slice(0,w)}</b><p><b>${R.n.slice(w+1)}</b>${sm}</p>`:`<b>${R.n}</b>${sm}`}</div>`;});
   box.querySelectorAll('.wm5s').forEach(s=>{const D=LEVELS[+s.dataset.v],un=!s.classList.contains('lock'),dn=s.classList.contains('done'),me=nx===D;
     if(dn)s.innerHTML=`<svg class="fg" viewBox="0 0 24 24"><path d="M6 2v20" stroke="#3a2208" stroke-width="3.4" stroke-linecap="round"/><path d="M7.5 3L21 7.5 7.5 12.5Z" fill="${D.li===4?'#ff8a4a':'#f7cf5c'}" stroke="#3a2208" stroke-width="1.8" stroke-linejoin="round"/></svg><div class="s16">${lvStars(D).map(star16).join('')}</div>`;
     else if(un){const rn=s.querySelector('.rn');if(rn)rn.className='n16';if(me){const m=s.querySelector('img.m');if(m)m.remove();}}});
@@ -6926,7 +6927,8 @@ if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{const b=d
 #mapArea.wm4 .m16 .pl16{position:absolute;transform:none;display:flex;flex-direction:row;align-items:center;gap:.35em;padding:.1em .55em .1em .15em;border-radius:1.2em;background:rgba(24,15,40,.9);border:.12em solid #c8902c;box-shadow:0 .12em .5em rgba(0,0,0,.55);z-index:5;white-space:nowrap;cursor:pointer;width:auto}
 #mapArea.wm4 .m16 .pl16.done{border-color:#8fe07a}#mapArea.wm4 .m16 .pl16.lock{border-color:#5d5670;background:rgba(20,14,32,.8)}
 #mapArea.wm4 .m16 .pl16 i{width:1.8em;height:1.8em;border-radius:50%;display:flex;align-items:center;justify-content:center;flex:none}
-#mapArea.wm4 .m16 .pl16 i img{width:72%}
+#mapArea.wm4 .m16 .pl16 i{font:700 .82em/1 Cinzel,serif;width:2.3em;height:2.3em;color:#fff6d8;text-shadow:0 0 .15em #000,0 .06em .12em #000,0 0 .3em #000;box-shadow:inset 0 0 0 .09em rgba(0,0,0,.35)}#mapArea.wm4 .m16 .pl16.lock i{color:#cfc7e0}
+#mapArea.wm4 .m16 .pl16 p{display:flex;align-items:center;gap:.4em;margin:0}
 #mapArea.wm4 .m16 .pl16 b{display:block;font:700 .87em/1.1 Cinzel,serif;color:#ffe3a0}#mapArea.wm4 .m16 .pl16.lock b{color:#a79fb8}
 #mapArea.wm4 .m16 .pl16 small{display:flex;align-items:center;gap:.25em;font:700 .8em/1.08 Cinzel,serif;color:#fff}
 #mapArea.wm4 .m16 .pl16 small svg{width:1em;height:1em;fill:#ffd24a}#mapArea.wm4 .m16 .pl16 em{font-style:normal;color:#ffb04a;margin-left:.4em}
@@ -7491,7 +7493,7 @@ const PT={KEY:'cl_playtest_v1',MAX:6000,ev:[],sid:null,tid:null,t0:0,lvT0:0,step
   if(!PT.tid)PT.tid=Math.random().toString(36).slice(2,8);
   PT.sid=Math.random().toString(36).slice(2,8);PT.t0=Date.now();
 })();
-const PT_URL='https://script.google.com/macros/s/AKfycbz2Hp-H6KBugT66yL9_tcO__OeF2kLVPQ1rDI-_qHDmTlX-JBzs6SlJld0-kkyk1l57/exec',PT_BUILD='def5144';
+const PT_URL='https://script.google.com/macros/s/AKfycbz2Hp-H6KBugT66yL9_tcO__OeF2kLVPQ1rDI-_qHDmTlX-JBzs6SlJld0-kkyk1l57/exec',PT_BUILD='c8361bb';
 let ptSending=false;
 let ptSaveT=null;
 function ptSave(){try{if(PT.ev.length>PT.MAX)PT.ev.splice(0,PT.ev.length-PT.MAX);localStorage.setItem(PT.KEY,JSON.stringify({tid:PT.tid,ev:PT.ev}));}catch(e){}}
