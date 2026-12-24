@@ -2794,7 +2794,7 @@ function render(){
   if(th==='green'){ctx.globalAlpha=.12;for(let i=0;i<3;i++){const x=((L.t*12+i*230)%(W+400))-200,y=200+i*260;const g=ctx.createRadialGradient(x,y,10,x,y,180);g.addColorStop(0,'#fff');g.addColorStop(1,'rgba(255,255,255,0)');ctx.fillStyle=g;ctx.fillRect(x-180,y-180,360,360);}ctx.globalAlpha=1;}
   if(inp.active&&!inp.kb&&L.state==='play'){ctx.fillStyle='rgba(255,255,255,.14)';ctx.strokeStyle='rgba(255,230,160,.7)';ctx.lineWidth=4;ctx.beginPath();ctx.arc(inp.bx,inp.by,58,0,7);ctx.fill();ctx.stroke();
     let kx=inp.cx-inp.bx,ky=inp.cy-inp.by;const kl=Math.hypot(kx,ky);if(kl>58){kx=kx/kl*58;ky=ky/kl*58;}ctx.fillStyle='rgba(255,240,200,.9)';ctx.beginPath();ctx.arc(inp.bx+kx,inp.by+ky,26,0,7);ctx.fill();ctx.strokeStyle='#1a1226';ctx.lineWidth=3;ctx.stroke();}
-  if(L.state==='play'&&!(L.ls.done&&L.step<0)&&!$('story').classList.contains('on')&&!inp.active&&!document.body.classList.contains('kb')&&(!(L.touched||S.dragOK)||(L.t-L.lastInput>7&&!L.inCombat))){const k=L.t*2.2,hx=W/2+Math.sin(k)*90,hy=H*.62+Math.sin(k*2)*28;spr('hand',hx+20,hy+78,{a:.9});stext('DRAG TO MOVE',W/2,H*.53,28*(1+Math.sin(L.t*6)*.05),'#fff');}
+  if(L.state==='play'&&!(L.ls.done&&L.step<0)&&!$('story').classList.contains('on')&&!inp.active&&!document.body.classList.contains('kb')&&(!(L.touched||S.dragOK)||(!S.hintOff&&L.t-L.lastInput>7&&!L.inCombat))){const k=L.t*2.2,hx=W/2+Math.sin(k)*90,hy=H*.62+Math.sin(k*2)*28;spr('hand',hx+20,hy+78,{a:.9});stext('DRAG TO MOVE',W/2,H*.53,28*(1+Math.sin(L.t*6)*.05),'#fff');}
   if(mini){const mw=mini.width,mh=mini.height,mx=W-mw-10,my=150;ctx.globalAlpha=.9;ctx.fillStyle='rgba(20,14,30,.75)';rrect(mx-4,my-4,mw+8,mh+8,8);ctx.fill();ctx.strokeStyle='#b8925a';ctx.lineWidth=2;ctx.stroke();ctx.drawImage(mini,mx,my);ctx.globalAlpha=1;
     const k=mw/D.W;ctx.strokeStyle='rgba(255,255,255,.7)';ctx.lineWidth=1;ctx.strokeRect(mx+cx*k,my+cy*k,W*k,H*k);
     const dot=(x,y,c,r)=>{ctx.fillStyle=c;ctx.beginPath();ctx.arc(mx+x*k,my+y*k,r||2.5,0,7);ctx.fill();};
@@ -6142,7 +6142,7 @@ Object.assign(AB,{
 .t14.lock .ip>img.it{filter:brightness(.18) saturate(.1)}
 .t14 .ip>img.lk{position:absolute;right:-.15em;bottom:-.15em;width:38%;filter:drop-shadow(0 1px 2px #000)}
 .t14 .ip .cnt{position:absolute;right:.15em;bottom:.15em;background:#15111f;border:1px solid #c5a065;color:#f2e7d3;border-radius:.3em;font:700 .8em Cinzel,serif;padding:0 .3em}
-.t14 .nm{font:700 .78em/1.15 Cinzel,serif;color:#f2e7d3;min-height:2.3em;display:flex;align-items:center;justify-content:center}
+.t14 .lk20{font-size:.62em;color:#ffb0a0;margin:-.2em 0 .15em;line-height:1.1}.t14 .nm{font:700 .78em/1.15 Cinzel,serif;color:#f2e7d3;min-height:2.3em;display:flex;align-items:center;justify-content:center}
 .t14.lock .nm{color:#8f8496;font-size:.7em}
 .t14 .pr{font:700 .95em Cinzel,serif;color:#f6d794;display:flex;align-items:center;justify-content:center;gap:.2em}
 .t14 .pr img{width:1.05em}.t14.lock .pr{opacity:.45}
@@ -6185,7 +6185,7 @@ Object.assign(AB,{
   const boss=id=>EN[REGIONS[regOfLeg(id)].boss].n,isLeg=shopTab==='legend';
   const tiles=list.map(id=>{const it=ITEMS[id],n=invCount(id),lock=isLeg?!n:it.tier>tier;
     return `<div class="t14 ${lock?'lock':''} ${shopSel===id?'on':''} tap" style="--rc:${RAR[rarOf(id)].c}" data-a="shopsel" data-v="${id}"><div class="ip"><img class="it" src="${icon(it.ic)}">${lock?`<img class="lk" src="${icon('lock')}">`:n?`<span class="cnt">${n}</span>`:''}</div>
-      <div class="nm">${isLeg?it.n:lock?lockName(it.tier):it.n}</div><div class="pr">${isLeg?(n?`Rank ${ROM15[rankOf(id)-1]}`:REGIONS[regOfLeg(id)].n):`<img src="${icon('gold')}">${it.price}`}</div></div>`;}).join('');
+      <div class="nm">${it.n}</div>${lock&&!isLeg?`<div class="lk20">🔒 ${lockName(it.tier)}</div>`:''}<div class="pr">${isLeg?(n?`Rank ${ROM15[rankOf(id)-1]}`:REGIONS[regOfLeg(id)].n):`<img src="${icon('gold')}">${it.price}`}</div></div>`;}).join('');
   let det=`<div class="sd14 empty">Tap an item to see it here.</div>`;
   if(shopSel&&list.includes(shopSel)){const id=shopSel,it=ITEMS[id],reg=regOfLeg(id),lock=!isLeg&&it.tier>tier,c=buyCost(id),ab=it.ab||it.wab,rc=RAR[rarOf(id)].c;
     det=`<div class="sd14" style="--rc:${rc}"><div class="ip"><img src="${icon(it.ic)}" style="${lock?'filter:brightness(.18) saturate(.1)':''}"></div><div class="tx">
@@ -7158,6 +7158,122 @@ function home18(m){m.aggro=false;m.tgt=null;m.hp=m.maxHp;m.wp18=null;m.home18=L.
 {const o=update;update=function(dt){N18.left=2;if(L&&L.state==='play')grid18();o.apply(this,arguments);if(!L||L.state!=='play'||!L.inCombat){if(L)L.cutT18=0;return;}
    const a=L.mons.filter(m=>!m.dead&&m.aggro);L.cutT18=a.length&&a.every(m=>m.cut18&&!m.wave&&!m.hide)&&L.t-(L.hitT||0)>1.6?(L.cutT18||0)+dt:0;
    if(L.cutT18>1.2){L.cutT18=0;for(const m of a){home18(m);if(m.camp){m.camp.aggro=true;m.camp.calm=L.t+15;}}msg('cut','They cannot get to you and pull back.',12);}};}
+
+// QA pass 2026-12-24 (external tester's list). Each block names the item it answers.
+
+// ---------- 1. gathering: a tree or rock the party stands on is gathered; a tap walks the nearest hero to it ----------
+const Q20={go:new Map()};
+function q20ok(n){return n&&!n.dead&&!(n.tool&&!S.tools[n.tool]);}
+// a hero "on" a node: its sprite overlaps the crown (up to 120 px above the foot) or stands just beside it
+function q20over(h,n){const dx=Math.abs(h.x-n.x),dy=h.y-n.y,tall=n.k==='tree';return dx<(tall?62:52)&&dy>(tall?-125:-70)&&dy<40;}
+{const o=update;update=function(dt){const r=o.apply(this,arguments);try{q20tick(dt);}catch(e){console.error(e);}return r;};}
+function q20tick(dt){if(!L||!L.heroes||screen!=='level')return;const HS=L.heroes.filter(h=>!h.dead),inC=L.inCombat;
+  // 2. a little more room between heroes, so four of them do not stand on one spot
+  for(let i=0;i<HS.length;i++)for(let j=i+1;j<HS.length;j++){const a=HS[i],b=HS[j],dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)||1;if(d<36){const p=(36-d)/2*.5;a.x-=dx/d*p;a.y-=dy/d*p;b.x+=dx/d*p;b.y+=dy/d*p;}}
+  if(L.state!=='play')return;
+  // 21. any hero at a chest or cage opens it, not only the leader
+  for(let i=L.chests.length-1;i>=0;i--){const c=L.chests[i];if(HS.some(h=>dist(h,c)<64)){L.ls.chests[c.i]=true;L.chests.splice(i,1);openChest(c);}}
+  if(!inC)for(let i=L.cages.length-1;i>=0;i--){const c=L.cages[i];if(HS.some(h=>dist(h,c)<70)){L.cages.splice(i,1);freeCage(c);}}
+  if(inC){Q20.go.clear();return;}
+  // a hero standing on a node it cannot reach by the 74 px rule walks the last steps
+  for(const h of HS){if(Q20.go.has(h))continue;if(L.nodes.some(n=>q20ok(n)&&Math.hypot(n.x-h.x,n.y-h.y)<74))continue;
+    const n=L.nodes.find(n=>q20ok(n)&&q20over(h,n));if(n)Q20.go.set(h,{n,t:2.5});}
+  for(const [h,g] of Q20.go){g.t-=dt;const n=g.n;if(h.dead||!q20ok(n)||g.t<=0){Q20.go.delete(h);continue;}
+    const tx=n.x+(h.x<n.x?-34:34),ty=n.y+8,dx=tx-h.x,dy=ty-h.y,d=Math.hypot(dx,dy);
+    if(d>8){const st=Math.min(d,620*dt);h.x+=dx/d*st;h.y+=dy/d*st;h.moving=true;h.face=dx<0?-1:1;collide(h,12);}}}
+{let d=null;addEventListener('pointerdown',e=>{d=(screen==='level'&&e.target===cv)?{x:e.clientX,y:e.clientY,t:performance.now()}:null;});
+ addEventListener('pointerup',e=>{if(!d||!L||!L.D||L.state!=='play')return;const q=d;d=null;if(Math.hypot(e.clientX-q.x,e.clientY-q.y)>10||performance.now()-q.t>350)return;
+  const r=cv.getBoundingClientRect(),wx=L.cam.x+(e.clientX-r.left)/r.width*W,wy=L.cam.y+(e.clientY-r.top)/r.height*H;
+  const n=L.nodes.find(n=>!n.dead&&Math.abs(n.x-wx)<48&&wy<n.y+24&&wy>n.y-(n.k==='tree'?130:70));
+  if(n){if(n.tool&&!S.tools[n.tool]){toast(`You need the ${TOOLS[n.tool].n} for this.`,n.tool);return;}
+    const hs=L.heroes.filter(h=>!h.dead).sort((a,b)=>dist(a,n)-dist(b,n));
+    if(hs[0]&&dist(hs[0],n)<300&&!L.inCombat){Q20.go.set(hs[0],{n,t:3});Q20.tapT=performance.now();}
+    else toast(L.inCombat?'Finish the fight first.':'Walk closer to gather it.');return;}
+  const c=L.chests.find(c=>Math.hypot(c.x-wx,c.y-wy)<60);
+  if(c&&L.heroes.some(h=>!h.dead&&dist(h,c)<220)){L.ls.chests[c.i]=true;L.chests.splice(c&&L.chests.indexOf(c),1);openChest(c);Q20.tapT=performance.now();}});}
+// the old "walk next to it" hint (fixes6) stays quiet when the tap was handled here
+{const o=toast;toast=function(s){if(Q20.tapT&&performance.now()-Q20.tapT<400&&/^Walk your party/.test(s))return;return o.apply(this,arguments);};}
+
+// ---------- 2. heroes behind a tree, tent or monster show through as a light outline ----------
+const Q20SIL={};
+function q20sil(k){if(Q20SIL[k])return Q20SIL[k];const s=SPR[k];if(!s||!s.c)return null;const c=document.createElement('canvas');c.width=s.c.width;c.height=s.c.height;const g=c.getContext('2d');
+  g.drawImage(s.c,0,0);g.globalCompositeOperation='source-in';g.fillStyle='#fff1c4';g.fillRect(0,0,c.width,c.height);return Q20SIL[k]={c,s};}
+function q20hidden(h){const tall=(k,x,y,sc)=>{const s=SPR[k];if(!s)return false;const hh=s.h*(sc||1),hw=s.w*(sc||1)*.36;return y>h.y+2&&y-h.y<hh*.85&&Math.abs(x-h.x)<hw&&hh>70;};
+  for(const d of L.decor)if(Math.abs(d.x-h.x)<120&&d.y>h.y&&tall(d.k,d.x,d.y,d.s))return true;
+  for(const n of L.nodes)if(!n.dead&&n.k!=='branch'&&Math.abs(n.x-h.x)<120&&n.y>h.y&&tall(n.sp,n.x,n.y,1))return true;
+  for(const m of L.mons)if(!m.dead&&m.y>h.y+4&&m.y-h.y<90&&Math.abs(m.x-h.x)<(m.rad||20)+10)return true;
+  for(const o of L.heroes)if(o!==h&&!o.dead&&o.y>h.y+4&&o.y-h.y<55&&Math.abs(o.x-h.x)<26)return true;return false;}
+{const o=render;render=function(){const r=o.apply(this,arguments);try{if(!L||!L.heroes||screen!=='level')return r;
+  ctx.save();ctx.setTransform(scale,0,0,scale,0,0);ctx.translate(-Math.round(L.cam.x),-Math.round(L.cam.y));
+  // valid nodes near the party: a soft gold ring at the foot (decorative trees and rocks have none)
+  if(L.state==='play'&&!L.inCombat&&L.leader){const p=.5+.5*Math.sin(L.t*3);for(const n of L.nodes){if(!q20ok(n)||n.k==='branch'||dist(n,L.leader)>420)continue;
+    ctx.save();ctx.translate(n.x,n.y+4);ctx.scale(1,.42);ctx.strokeStyle=`rgba(255,214,110,${.35+.3*p})`;ctx.lineWidth=3;ctx.beginPath();ctx.arc(0,0,n.k==='tree'?30:26,0,7);ctx.stroke();ctx.restore();}}
+  for(const h of L.heroes){if(h.dead||!q20hidden(h))continue;const S1=q20sil(h.bear>0?'b_bear':'b_'+h.c);if(!S1)continue;const s=S1.s;
+    ctx.save();ctx.globalAlpha=.42;ctx.translate(h.x,h.y);if(h.face<0)ctx.scale(-1,1);ctx.drawImage(S1.c,-s.px,-s.py,s.w,s.h);ctx.restore();}
+  ctx.restore();}catch(e){console.error(e);}return r;};}
+// wider marching order
+FORM[2]=[[-20,-12],[22,14]];FORM[3]=[[0,-28],[-32,18],[32,18]];FORM[4]=[[-30,-26],[30,-26],[-30,24],[30,24]];
+
+// ---------- 3. gold on the level HUD updates while a window is open; a second copy asks first ----------
+{const o=pay;pay=function(){const r=o.apply(this,arguments);try{if(screen==='level'&&L)updateHud(true);if(typeof renderTop==='function')renderTop();}catch(e){}return r;};}
+// ---------- 4. Quests in the bottom bar always opens the Daily tab; 22. selling ×10 or gear asks once ----------
+{const o=act;act=function(a,v,el){
+  if(a==='quests')hallTab='daily';
+  if(a==='pbuy15'&&invCount(v)>0&&Q20.cf!==v){Q20.cf=v;const b=document.querySelector(`[data-a=pbuy15][data-v="${v}"]`);if(b){b.textContent=`Owned ×${invCount(v)}. Buy another?`;b.classList.add('q20c');}setTimeout(()=>{if(Q20.cf===v)Q20.cf=null;},4000);return;}
+  if(a==='pbuy15')Q20.cf=null;
+  const big=(a==='sell'&&/\|10$/.test(v||''))||a==='sellitem';
+  if(big&&Q20.sc!==a+v){Q20.sc=a+v;const b=document.querySelector(`[data-a=${a}][data-v="${v}"]`);if(b){b.dataset.q20=b.innerHTML;b.textContent='Sure?';}setTimeout(()=>{if(Q20.sc===a+v){Q20.sc=null;if(b&&b.isConnected&&b.dataset.q20)b.innerHTML=b.dataset.q20;}},2500);return;}
+  if(big)Q20.sc=null;
+  if(['hall','quests','shop','heroes','kennel','forge','well','gate','map'].includes(a)&&typeof m7card==='function'&&$('m7card'))m7card(-1);   // 14
+  return o.apply(this,arguments);};}
+
+// ---------- 5. the sound icon shows the saved choice from the start (it showed "off" until the first tap) ----------
+try{AU.on=(localStorage.getItem('cl_snd')||'1')==='1';}catch(e){}
+addEventListener('load',()=>{try{refreshMutes();}catch(e){}});
+
+// ---------- 6. browser Back: a guard entry made after a real tap (browsers skip entries added without one) ----------
+{let armed=false;const arm=()=>{if(armed)return;armed=true;try{history.pushState({cl:2},'');}catch(e){}};
+ addEventListener('pointerdown',arm,true);addEventListener('keydown',arm,true);addEventListener('popstate',()=>{armed=false;});}
+
+// ---------- 7. Kennel: says what really opens it, and the button says Locked ----------
+const Q20K='Defeat the Rootwarden first';
+{const o=renderVillage;renderVillage=function(){const r=o.apply(this,arguments);document.querySelectorAll('.vhot.lock small').forEach(e=>{if(/Whisperwood/.test(e.textContent))e.textContent=Q20K;});return r;};}
+{const o=m7card;m7card=function(i){const r=o.apply(this,arguments);const c=$('m7card'),lk=c&&c.querySelector('.lk7');if(lk){lk.textContent=Q20K+' (the Whisperwood boss).';const b=c.querySelector('.btn');if(b){b.textContent='Locked';b.classList.add('d');}}return r;};}
+
+// ---------- 9. Cáer's page after the first level: she is already with the party ----------
+{const p=ST6.find(x=>x.k==='caer');if(p)p.c='When the last goblin fell, the druid who had fought beside you since the cage smiled for the first time in days. "The forest sent you," she said. "I will walk with you to its end."';}
+
+// ---------- 10. the first level-up comes at the end of the first level; the hero sheet shows the numbers ----------
+{const x=LEVELS[0]&&LEVELS[0].xpAll;if(x&&XPTAB[1]>x*.9){XPTAB[1]=Math.max(20,Math.floor(x*.9/10)*10);}}
+{const o=heroModal;heroModal=function(c,pick){const r=o.apply(this,arguments);try{const rr=S&&S.roster[c],b=$('modal').querySelector('.lx19');if(rr&&b&&!pick&&rr.lvl<MAXLV&&!b.querySelector('.xp20'))b.insertAdjacentHTML('beforeend',`<small class="xp20">${rr.xp} / ${XPNEED(rr.lvl)} XP</small>`);}catch(e){}return r;};}
+
+// ---------- 11. the profile window can be closed: closing plays as a guest ----------
+if(typeof ask17==='function'){const o=ask17;ask17=function(){const r=o.apply(this,arguments);const p=$('prof17'),b=p&&p.closest('.box');if(b&&!b.querySelector('.x20'))b.insertAdjacentHTML('afterbegin','<div class="x x20 tap" data-a="guest17" aria-label="Close and play as a guest">✕</div>');return r;};
+ addEventListener('keydown',e=>{if(e.code==='Escape'&&$('prof17')&&$('modal').classList.contains('on')){e.stopImmediatePropagation();act('guest17');}},true);}
+
+// ---------- 12. full screen: no Home Screen advice when the game already runs from the Home Screen ----------
+{const o=act;act=function(a){if(a==='fs'&&(navigator.standalone||matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches)){toast('You are already playing full screen.');return;}return o.apply(this,arguments);};}
+
+// ---------- 20. the banner ("Bram Freed!") plays once; it came back whenever the level screen was shown again ----------
+addEventListener('animationend',e=>{if(e.target&&e.target.id==='banner')e.target.classList.remove('on');},true);
+
+// ---------- 24. camps come back on every visit: said once ----------
+{const o=beginLevel;beginLevel=function(){const r=o.apply(this,arguments);try{if(L&&L.ls&&(L.replay||L.ls.step>0||Object.keys(L.ls.zones||{}).length)&&!S.rsp20){S.rsp20=1;save();later(2.5,()=>toast('Enemy camps return each time you enter a level. Cleared objectives stay done.'));}}catch(e){}return r;};}
+
+// ---------- village: light snow ----------
+const SN20={f:[],t:0};
+function sn20draw(dt){const c=vcv,g=vctx;if(!c||!g)return;const w=c.width,h=c.height,k=w/Math.max(1,c.clientWidth||w);
+  if(SN20.f.length===0||SN20.w!==w||SN20.h!==h){SN20.w=w;SN20.h=h;SN20.f=[];const n=Math.round(Math.min(110,(w/k)*(h/k)/3200));for(let i=0;i<n;i++)SN20.f.push({x:Math.random()*w,y:Math.random()*h,r:(1+Math.random()*1.6)*k,v:(16+Math.random()*24)*k,p:Math.random()*7,a:.55+Math.random()*.4});}
+  SN20.t+=dt;g.save();g.setTransform(1,0,0,1,0,0);g.fillStyle='#fff';
+  for(const f of SN20.f){f.y+=f.v*dt;f.x+=Math.sin(SN20.t*.7+f.p)*f.v*.35*dt;if(f.y>h+4){f.y=-4;f.x=Math.random()*w;}if(f.x<-4)f.x=w+4;else if(f.x>w+4)f.x=-4;
+    g.globalAlpha=f.a;g.beginPath();g.arc(f.x,f.y,f.r,0,7);g.fill();}
+  g.restore();}
+{const o=drawVillage;drawVillage=function(dt){const r=o.apply(this,arguments);if(screen==='village'&&vcv&&!S20off())try{sn20draw(Math.min(.05,dt||0));}catch(e){}return r;};}
+const S20off=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+{const st=document.createElement('style');st.textContent=`.lx19 .xp20{display:block;font-size:.62em;opacity:.75;margin-top:.15em;letter-spacing:.02em}
+.btn.q20c{font-size:.72em!important;white-space:normal;line-height:1.1}
+.box .x20{position:absolute;top:.35em;right:.35em;z-index:3}`;document.head.appendChild(st);}
 
 /* ================= MAIN ================= */
 let firstTouchDone=false;
