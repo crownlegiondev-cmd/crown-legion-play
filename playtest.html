@@ -2177,7 +2177,8 @@ LEVELS.forEach(D=>{if(D.gen)return;D.camps.forEach(c=>{const cx=c.m.reduce((s,m)
 
 /* ---------- runtime: cliffs, props, safe old saves ---------- */
 const LVLV=2;
-{const o=startLevel;startLevel=function(idx){const D=LEVELS[idx];if(D&&D.gen===2&&S&&S.lv[D.id]){const ls=S.lv[D.id];if(ls.v!==LVLV&&!ls.done){ls.steps={};ls.cages={};ls.taken={};ls.chests={};ls.zones={};ls.waves={};}ls.v=LVLV;}
+{const o=startLevel;startLevel=function(idx){const D=LEVELS[idx];if(D&&D.gen===2&&S){const ls=lvState(D.id);if(ls.v==null)ls.v=LVLV;   // a stage left half done was wiped on the first return, because its first visit never got a version
+  if(ls.v!==LVLV&&!ls.done){ls.steps={};ls.cages={};ls.taken={};ls.chests={};ls.zones={};ls.waves={};}ls.v=LVLV;}
   const res=o.apply(this,arguments);if(L&&L.D){(L.D.cliffs||[]).forEach(c=>L.blockers.push({x:c[0],y:c[1],w:c[2],h:c[3],k:'wall'}));}return res;};}
 const inCliff=(x,y,pad)=>{for(const c of (L.D.cliffs||[]))if(x>c[0]-(pad||0)&&x<c[0]+c[2]+(pad||0)&&y>c[1]-(pad||0)&&y<c[1]+c[3]+(pad||0))return true;return false;};
 {const o=distToPaths;distToPaths=function(x,y){let d=o(x,y);if(L&&L.D&&L.D.trails)for(const p of L.D.trails)for(let i=0;i<p.length-1;i++)d=Math.min(d,distToSeg(x,y,p[i][0],p[i][1],p[i+1][0],p[i+1][1])+40);return d;};}
@@ -6883,6 +6884,50 @@ diffHTML=function(){if(noob21())return 'Lands grow more dangerous the further th
 .pd15 .ic{font-size:.8em;flex:none}
 .btn.red{filter:hue-rotate(-20deg) saturate(1.2)}.src15{font-size:.78em;color:#ffb04a}`;document.head.appendChild(st);}
 
+// resume23.js: closing the app never costs the player the stage they are in.
+// 1. The game is saved the moment the app goes to the background or is closed (besides every 3 s on a stage and after every purchase or find).
+// 2. While a stage is being played every save carries a small picture of it (S.mid): where the party stood before the fight, health,
+//    cooldowns, what is dead, cut down or half paid, the wave of a defence. "Continue" puts the party back there.
+// Leaving the stage, winning or losing it clears S.mid. Wounds and dead monsters are kept as they are, so closing the app is no way out of a fight.
+const MID23=1,r23=n=>Math.round(n*1000)/1000;
+/* the health of a camp, in the order it is born in; monsters that were dead at the last return are no longer in the list, their place is in n23 */
+function camp23(c){const old=c.n23&&c.mons.some(m=>m.i23!=null),a=old?Array(c.n23).fill(0):[];c.mons.forEach((m,i)=>{const k=old?m.i23:i;if(k!=null)a[k]=m.dead?0:r23(m.hp/m.maxHp);});
+  return a.some(f=>f<1)?a:null;}
+function snap23(){if(!L||L.state!=='play'||!S||L.replay&&L.replay.won||L.ls.done&&!L.replay)return null;const Ld=L.leader,z=tw10z();
+  return {v:MID23,id:L.D.id,idx:L.idx,t:Math.round(L.t),deaths:L.deaths,rp:L.replay?1:0,def:L.def15,p:(L.safe23||[Ld.x,Ld.y]).map(Math.round),
+    h:Object.fromEntries(L.heroes.filter(h=>!h.dead).map(h=>[h.c,[r23(h.hp/h.maxHp),Object.fromEntries((h.abil||[]).filter(a=>a&&a.cd>0).map(a=>[a.id,r23(a.cd)]))]])),
+    c:{...L.gone23,...Object.fromEntries(L.camps.map(c=>[c.id,camp23(c)]).filter(e=>e[1]))},
+    cl:Object.keys(L.ls.cleared).filter(k=>L.ls.cleared[k]),n:L.nodes.filter(n=>n.dead).map(n=>Math.round(n.x)+','+Math.round(n.y)),
+    z:Object.fromEntries(L.zones.filter(q=>!q.built&&(q.ruined||Object.keys(q.paid).length)).map(q=>[q.id,[q.paid,q.cost,q.ruined?1:0]])),
+    rc:L.chests.filter(c=>c.rare).map(c=>[c.x,c.y,c.g]),tw:z&&z.maxHp?[r23(z.hp),r23(z.maxHp),z.raids|0]:z?[0,0,z.raids|0]:0,w:L.wave?L.wave.i:L.wi15||0};}
+{const o=save;save=function(){if(S&&screen!=='title'&&screen!=='pick'){const m=screen==='level'?snap23():null;if(m)S.mid=m;else delete S.mid;}return o.apply(this,arguments);};}
+{const o=show;show=function(s){const r=o.apply(this,arguments);if(S&&S.mid&&['village','map','heroes','shop'].includes(s)){delete S.mid;save();}return r;};}
+/* the last place the party stood in peace: after a break nobody wakes up in the middle of a boss */
+{const o=update;update=function(dt){const r=o.apply(this,arguments);if(L&&L.state==='play'&&!L.inCombat&&!L.wave){L.sf23=(L.sf23||0)-dt;if(L.sf23<=0||!L.safe23){L.sf23=.5;L.safe23=[L.leader.x,L.leader.y];}}return r;};}
+const bye23=()=>{if(S&&screen!=='title'&&screen!=='pick')save();};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)bye23();});addEventListener('pagehide',bye23);
+
+function restore23(m){const D=L.D,ls=L.ls;L.t=m.t;L.deaths=m.deaths|0;if(m.def!=null)L.def15=m.def;
+  for(const id of m.cl)ls.cleared[id]=true;
+  L.gone23={};
+  for(const c of L.camps){const a=m.c[c.id];c.n23=c.mons.length;c.mons.forEach((q,i)=>{q.i23=i;});if(m.cl.includes(c.id)||a)c.mons.forEach((q,i)=>{const f=m.cl.includes(c.id)?0:a[i];if(f===0){q.dead=true;q.gone23=1;}else if(f<1)q.hp=Math.max(1,q.maxHp*f);});c.mons=c.mons.filter(q=>!q.gone23);if(a&&!c.mons.length)L.gone23[c.id]=a;}
+  L.mons=L.mons.filter(q=>!q.gone23);L.camps=L.camps.filter(c=>c.mons.length);
+  const cut=new Set(m.n);for(const n of L.nodes)if(cut.has(Math.round(n.x)+','+Math.round(n.y))){n.dead=true;n.hp=0;}
+  for(const z of L.zones){const a=m.z[z.id];if(a&&!z.built){z.paid=a[0];z.cost=a[1];z.ruined=!!a[2];}}
+  L.chests=L.chests.filter(c=>!c.rare);m.rc.forEach(([x,y,g])=>L.chests.push({i:'rare',x,y,g,rare:1}));
+  const z=tw10z();if(z&&m.tw){z.raids=m.tw[2];if(m.tw[1]&&z.built){z.hp=m.tw[0];z.maxHp=m.tw[1];}}
+  if(m.w)L.wi15=m.w;
+  if(tw10free(m.p[0],m.p[1])){L.leader.x=m.p[0];L.leader.y=m.p[1];}
+  for(const h of L.heroes){const a=m.h[h.c];h.x=L.leader.x+h.slot[0];h.y=L.leader.y+h.slot[1];if(!a)continue;h.hp=Math.max(1,h.maxHp*a[0]);h.abil.forEach(q=>{if(q&&a[1][q.id])q.cd=Math.min(q.max,a[1][q.id]);});}
+  if(L.pet){L.pet.x=L.leader.x-40;L.pet.y=L.leader.y+40;}
+  L.cam.x=clamp(L.leader.x-W/2,0,D.W-W);L.cam.y=clamp(L.leader.y-H*.6,0,camMaxY());L.touched=true;}
+function resume23(){const m=S&&S.mid,D=m&&LEVELS[m.idx];if(!m||m.v!==MID23||!D||D.id!==m.id||!liveParty().length||!S.lv[D.id]||!!S.lv[D.id].done!==!!m.rp)return false;
+  try{closeModal();show('level');startLevel(m.idx);buildHud();restore23(m);beginLevel();}
+  catch(e){console.warn('resume',e);delete S.mid;return false;}
+  if(typeof ptLog==='function')ptLog('resume',{lv:D.id,t:m.t});
+  modal(`<div class="mh h">Welcome back</div><p class="mp">Your party is where you left it: <b>${D.n}</b>${D.n===REGIONS[D.reg].n?', stage '+(D.li+1):' ('+D.ch+')'}.</p><div class="mbt"><div class="btn gold tap" data-a="close">Go on</div></div>`);return true;}
+{const o=act;act=function(a){if(a==='cont'&&load()&&S.mid){if(resume23())return;delete S.mid;}return o.apply(this,arguments);};}
+
 // map16.js: the marks on the painted world map never cover each other.
 //  - everything on the map is sized by the width of the map (1em = 1/36 of it), so the layout is the same on every screen;
 //  - a region is one small plate (its number in the campaign, name, stars, tier) instead of a big badge, a label and a counter;
@@ -7493,7 +7538,7 @@ const PT={KEY:'cl_playtest_v1',MAX:6000,ev:[],sid:null,tid:null,t0:0,lvT0:0,step
   if(!PT.tid)PT.tid=Math.random().toString(36).slice(2,8);
   PT.sid=Math.random().toString(36).slice(2,8);PT.t0=Date.now();
 })();
-const PT_URL='https://script.google.com/macros/s/AKfycbz2Hp-H6KBugT66yL9_tcO__OeF2kLVPQ1rDI-_qHDmTlX-JBzs6SlJld0-kkyk1l57/exec',PT_BUILD='11d70f7';
+const PT_URL='https://script.google.com/macros/s/AKfycbz2Hp-H6KBugT66yL9_tcO__OeF2kLVPQ1rDI-_qHDmTlX-JBzs6SlJld0-kkyk1l57/exec',PT_BUILD='d81bd8c';
 let ptSending=false;
 let ptSaveT=null;
 function ptSave(){try{if(PT.ev.length>PT.MAX)PT.ev.splice(0,PT.ev.length-PT.MAX);localStorage.setItem(PT.KEY,JSON.stringify({tid:PT.tid,ev:PT.ev}));}catch(e){}}
