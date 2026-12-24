@@ -1773,7 +1773,10 @@ cv.addEventListener('pointermove',e=>{if(!inp.active||e.pointerId!==inp.id)retur
   const dx=inp.cx-inp.bx,dy=inp.cy-inp.by,l=Math.hypot(dx,dy);if(l>75){inp.bx=inp.cx-dx/l*75;inp.by=inp.cy-dy/l*75;}if(L)L.lastInput=L.t;});
 const pUp=e=>{if(e.pointerId===inp.id){inp.active=false;if(L)L.lastInput=L.t;}};
 cv.addEventListener('pointerup',pUp);cv.addEventListener('pointercancel',pUp);
-document.addEventListener('touchmove',e=>{if(!e.target.closest('.scroll,#modal .in'))e.preventDefault();},{passive:false});
+/* a finger may scroll whatever really is a list (any overflow auto/scroll box with more in it than fits); everywhere else the page stays put */
+function canScroll(t){for(let e=t&&t.nodeType===1?t:t&&t.parentElement;e&&e!==document.body;e=e.parentElement)if(e.scrollHeight>e.clientHeight+1&&/auto|scroll/.test(getComputedStyle(e).overflowY))return true;return false;}
+let tScroll=false;document.addEventListener('touchstart',e=>{tScroll=canScroll(e.target);},{passive:true,capture:true});
+document.addEventListener('touchmove',e=>{if(!tScroll&&e.cancelable)e.preventDefault();},{passive:false});
 
 /* ================= WORLD: regions, biomes, generated levels, new monsters ================= */
 /* --- SVG recolouring: hue/saturation/lightness on every hex colour --- */
@@ -6141,7 +6144,7 @@ Object.assign(AB,{
 // ---- shared styles
 (()=>{const st=document.createElement('style');st.textContent=`
 #s-shop .page{display:flex;flex-direction:column;height:100%}
-.sg14{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:.7em 2.8% 1em;background:linear-gradient(#211a30,#15111f);border-top:1px solid #6b563d}
+.sg14{flex:1;min-height:0;overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:.7em 2.8% 1em;background:linear-gradient(#211a30,#15111f);border-top:1px solid #6b563d}
 .sg14 .mp{margin:0 0 .6em}
 .grid14{display:grid;grid-template-columns:repeat(3,1fr);gap:.55em 2%}
 .t14{--rc:#a8a4ab;position:relative;background:linear-gradient(#30253b,#241c31);border:1px solid #4a3c52;border-radius:.55em;padding:.45em .3em .4em;text-align:center;box-shadow:inset 0 1px 0 rgba(255,255,255,.05),0 2px 4px rgba(0,0,0,.35)}
