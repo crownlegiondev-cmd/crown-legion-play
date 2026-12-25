@@ -3026,12 +3026,12 @@ function statusModal(i){const rows=L.heroes.map(h=>{const bk=Object.keys(BUFN).f
     ${boss.e.tip?`<p class="mp" style="font-size:.78em">${boss.e.tip}</p>`:''}</div></div>`:''}
   <div class="mbt"><div class="btn gold tap" data-a="close">Resume</div></div>`);}
 function showIntro(){const D=L.D,e=$('story');e.style.background=BGC[D.theme];
-  e.innerHTML=`<div class="chn">${D.ch.toUpperCase()}</div><div class="ttl hd">${D.n}</div><div class="rule"></div><div class="txt">${(D.intro||'').replace(/\n\n/g,'<br><br>')}</div>${D.bossLv?`<div class="ms" style="margin-top:.6em">Stars: victory · no hero falls · win within ${D.fast} s</div>`:''}<div class="btn gold tap" data-a="begin">Begin</div>`;e.classList.add('on');}
+  e.innerHTML=`<div class="chn">${D.ch.toUpperCase()}</div><div class="ttl hd">${D.n}</div><div class="rule"></div><div class="txt">${(D.intro||'').replace(/\n\n/g,'<br><br>')}</div>${D.bossLv||L.tier>0?`<div class="ms" style="margin-top:.6em">Stars: ${GOAL26(D,L.tier|0).join(' · ')}</div>`:''}<div class="btn gold tap" data-a="begin">Begin</div>`;e.classList.add('on');}
 function showChapterEnd(){const D=L.D,e=$('story'),st=lvStars(D);e.style.background=BGC[D.theme];const nx=LEVELS[D.idx+1],canNext=nx&&lvUnlocked(nx);
-  const lb=D.chal?['Victory','No hero lost','Fast win']:['Story','Prisoners','Treasure'];
+  const lb=L.tier>0?GOAL26(D,L.tier):D.chal?['Victory','No hero lost','Fast win']:['Story','Prisoners','Treasure'];
   e.innerHTML=`<div class="chn">${D.ch.toUpperCase()} COMPLETE</div><div class="ttl hd">Victory</div><div class="rule"></div><div class="txt">${D.outro}</div>
   <div class="starsrow">${lb.map((s,k)=>`<div><img src="${icon(st[k]?'star':'star0')}">${s}</div>`).join('')}</div>
-  ${D.bossLv&&D.reg<8?`<p class="mp" style="color:#9fff8a">A new land opens: ${REGIONS[D.reg+1].n}. Travel there from the World Gate.</p>`:''}
+  ${D.bossLv&&D.reg<8&&!L.replay?`<p class="mp" style="color:#9fff8a">A new land opens: ${REGIONS[D.reg+1].n}. Travel there from the World Gate.</p>`:''}
   ${L.ls.petOffer&&!S.pets.length?`<p class="mp" style="color:#f2c66a">The beast-keeper in Oakhaven wants to see you. A companion awaits!</p>`:''}
   <div class="mbt">${canNext&&nx.reg===D.reg?`<div class="btn gold tap" data-a="play" data-v="${nx.idx}">Next: ${nx.n}</div>`:''}<div class="btn ${canNext&&nx.reg===D.reg?'b':'gold'} tap" data-a="tovillage">Return to Oakhaven</div><div class="btn b tap" data-a="stay">Keep exploring</div></div>`;e.classList.add('on');}
 
@@ -3610,7 +3610,7 @@ function mapDecor(){let sd=777;const rnd=()=>{sd=(sd*16807)%2147483647;return sd
 const TUNE={
   specNodes:3,                    // region-material nodes per normal level
   specRewardMul:.23,              // region-material story rewards (share of the raw values in levels2.js / world.js)
-  goldNormal:.15, goldElite:3,     // gold of a monster (chance of 1 / amount); gear drops and region material: econ25.js
+  goldNormal:.2, goldElite:3,     // gold of a monster (chance of 1 / amount); gear drops and region material: econ25.js
   chestMul:.75, itemPriceMul:1.6, itemResMul:1.5,
   buildShare:.8,                  // a building never costs more than 80% of the wood/stone one run of that level gives
 };
@@ -4232,12 +4232,12 @@ const GUIDE={
   gr19(img19('w3'),'Gear','Five places: weapon, armor, trinket and two abilities. <b>Take everything off</b> on the Gear tab empties one hero; the button under the inventory empties all.'),
   gr19(img19('anvil'),'Forge','A small lasting bonus for every copy of the item. Common gear takes materials of the first 2 lands, Rare 4, Unique 6, Legendary all 9 and Mistgems.'),
   gr19(img19('hero'),'Heroes at home','Only heroes who travel gain experience.'),
-  gr19(gl19('skull','#ffb04a'),'Tiers','Every land has five. A full run opens the next one. See Runs.')].join('')],
+  gr19(gl19('skull','#ffb04a'),'Tiers','Every land has five. Beating its boss opens the next one. See Runs.')].join('')],
  run:['Runs',()=>`<p class="mp">A <b>run</b> is the five stages of a land in one go. Going to Oakhaven or to the map ends it.</p>${[
   [img19('lw1'),'Legendary items','Each land\'s boss guards one. It drops only at the end of a full run. The chance is small, but certain on the '+RUN15.pity+'th run.'],
   [gl19('star4','#d09aff'),'One of a kind','There is one copy of every epic (purple) and legendary (orange) item. Common and blue ones can be bought again.'],
   [gl19('skull','#ff8a7a'),'Fallen heroes','Reviving costs '+RUN15.revive+' gold in Oakhaven, and twice as much after every further fall, up to '+RUN15.reviveMax+'. Surviving a region boss lowers the price.'],
-  [gl19('up','#ffd45a'),'Tiers','A full run opens the next of five tiers there: stronger enemies, more waves, and from tier II a rule of the land. The boss raises the rank of a legendary item you own.']].map(x=>gr19(...x)).join('')}
+  [gl19('up','#ffd45a'),'Tiers','Beating the boss opens the next of five tiers there. Each tier has its own five stages to beat: stronger enemies, more waves, and from tier II a rule of the land. The boss raises the rank of a legendary item you own.']].map(x=>gr19(...x)).join('')}
   <div class="sec">What you need</div><div class="gt">${[0,1,2,3,4].map(t=>`<div><b>Tier ${ROM15[t]}</b><span>${TIERNEED[t]}${t?'':'. Finished lands keep up with your level'}</span></div>`).join('')}</div>
   <div class="sec">Rules of the lands from tier II</div>${REGIONS.map(r=>{const Z=LAND15[r.id];return gr19(ty19(Z.ward),`${r.n}: ${Z.n}`,`${Z.d(1)} <span class="cs19"><span class="ch19 bad">${ty19(Z.ward)}resists</span><span class="ch19 good">${ty19(Z.weak)}weak</span></span>`);}).join('')}`],
  combo:['Combos',()=>`${[[gl19('aim','#7cc0ff'),'1. Mark','Every ability marks the enemies it hits for '+CMB.mark+' seconds. A small diamond shows it.'],[gl19('burst','#ffd45a'),'2. Set it off','Another hero\'s ability on a marked enemy deals <b>20% more</b>.'],
@@ -5527,11 +5527,8 @@ const SPL9VID='data:video/mp4;base64,AAAAIGZ0eXBpc29tAAACAGlzb21pc28yYXZjMW1wNDE
   splash.addEventListener('touchend',e=>{e.preventDefault();dismiss();},{passive:false});
   document.addEventListener('keydown',onKey,true);})();
 
-// worldmap5.js: every level has a station on its clearing of the painted world map (4 clearings + the boss
-// landmark per region, in level order, image px of the 1024x1536 map). Locked: a lock; open: one of its
-// monsters (the boss on the 5th); cleared: a flag and its stars. Tapping a station opens a small card with
-// a Start button. The party leader stands on the next level; live effects (embers, snow, fireflies, sand,
-// mist, cloud shadows, chimney smoke) and a dark fog over locked regions are drawn on a canvas on top.
+// worldmap5.js: live effects on the painted world map (embers, snow, fireflies, sand, mist, cloud shadows, chimney smoke, dark fog over
+// locked regions), the next stage of the campaign (wm5next) and monster pictures. WM5ST: the clearings of each land, px of the picture.
 const WM5ST={vale:[[650,450],[705,385],[800,330],[820,378],[905,268]],
   gloom:[[755,543],[870,608],[965,645],[915,705],[992,585]],
   peaks:[[910,835],[860,943],[770,1006],[825,1090],[902,1000]],
@@ -5548,53 +5545,14 @@ function wm5mon(D,R){if(D.li===4)return R.boss;const c={};(D.camps||[]).forEach(
 function wm5next(){for(let i=0;i<REGIONS.length;i++){if(!regUnlocked(i))break;for(const D of REGIONS[i].lv)if(lvUnlocked(D)&&!(S.lv[D.id]&&S.lv[D.id].done))return D;}return null;}
 {const st=document.createElement('style');st.textContent=`
 #mapArea.wm4 .wm5c{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-#mapArea.wm4 .wm5s{position:absolute;transform:translate(-50%,-50%);width:6.2%;aspect-ratio:1.6;cursor:pointer;z-index:2}
-#mapArea.wm4 .wm5s img.m{position:absolute;left:50%;bottom:30%;transform:translateX(-50%);height:150%;filter:drop-shadow(0 2px 2px rgba(0,0,0,.6));pointer-events:none}
-#mapArea.wm4 .wm5s.boss img.m{height:230%}
-#mapArea.wm4 .wm5s .rn{position:absolute;left:50%;bottom:-18%;transform:translateX(-50%);font:700 .62em Cinzel,serif;color:#fff3c8;background:rgba(30,20,40,.78);border:1px solid #c8902c;border-radius:.6em;padding:0 .45em;white-space:nowrap;pointer-events:none}
-#mapArea.wm4 .wm5s .lk{position:absolute;left:50%;top:45%;transform:translate(-50%,-50%);width:42%;opacity:.8;filter:drop-shadow(0 1px 2px #000)}
-#mapArea.wm4 .wm5s.lock{cursor:default}
-#mapArea.wm4 .wm5s .fl{position:absolute;left:46%;bottom:38%;width:4%;height:85%;background:#4a2c08}
-#mapArea.wm4 .wm5s .fl:after{content:"";position:absolute;left:100%;top:0;border-left:1.6em solid #f3cc62;border-top:.45em solid transparent;border-bottom:.45em solid transparent;filter:drop-shadow(0 1px 1px #000);animation:wm5f 1.6s ease-in-out infinite}
-@keyframes wm5f{0%,100%{transform:skewY(0)}50%{transform:skewY(-8deg)}}
-#mapArea.wm4 .wm5s .sts{position:absolute;left:50%;bottom:-24%;transform:translateX(-50%);display:flex;gap:1px;pointer-events:none}
-#mapArea.wm4 .wm5s .sts img{width:.85em}
-#mapArea.wm4 .wm5s.done:before,#mapArea.wm4 .wm5s.nx:before{content:"";position:absolute;inset:-10%;border-radius:50%;background:radial-gradient(closest-side,rgba(255,215,120,.45),rgba(255,215,120,0));pointer-events:none}
-#mapArea.wm4 .wm5s.nx:before{animation:wm4p 2s ease-in-out infinite;background:radial-gradient(closest-side,rgba(255,240,170,.7),rgba(255,240,170,0))}
-#mapArea.wm4 .wm5h img{height:100%;display:block}
-#mapArea.wm4 .wm5h{position:absolute;transform:translate(-50%,-100%);height:6.5%;pointer-events:none;z-index:3;filter:drop-shadow(0 3px 2px rgba(0,0,0,.6));animation:wm5b 1.4s ease-in-out infinite}
-@keyframes wm5b{0%,100%{margin-top:0}50%{margin-top:-.35%}}
-.wm5card .mons{display:flex;gap:.6em;justify-content:center;flex-wrap:wrap;margin:.5em 0}
-.wm5card .mons div{text-align:center;font-size:.72em;width:5em}.wm5card .mons img{height:3.2em;display:block;margin:0 auto .2em;filter:drop-shadow(0 2px 2px rgba(0,0,0,.5))}
-.wm5card .stl{display:flex;gap:.8em;justify-content:center;font-size:.75em;margin:.4em 0}.wm5card .stl span{display:flex;align-items:center;gap:.25em;opacity:.55}.wm5card .stl span.on{opacity:1}.wm5card .stl img{width:1.3em}`;
+@keyframes wm5b{0%,100%{margin-top:0}50%{margin-top:-.35%}}`;
  document.head.appendChild(st);}
 {const o=renderMap;renderMap=function(){o.apply(this,arguments);const box=document.querySelector('#mapArea.wm4 .wm4i');if(!box)return;
-  const nx=wm5next();let h='';
-  REGIONS.forEach((R,ri)=>{const P=WM5ST[R.id];if(!P)return;R.lv.forEach((D,j)=>{const [x,y]=P[j],un=regUnlocked(ri)&&lvUnlocked(D),dn=!!(S.lv[D.id]&&S.lv[D.id].done),boss=j===4,st=lvStars(D);
-    const cls=['wm5s',boss?'boss':'',un?'':'lock',dn?'done':'',nx===D?'nx':''].join(' ');
-    let inner='';if(!un)inner=`<img class="lk" src="${icon(boss?'skull':'lock')}">`;
-    else if(dn)inner=`<div class="fl"></div><div class="sts">${st.map(s=>`<img src="${icon(s?'star':'star0')}">`).join('')}</div>`;
-    else{const u=wm5img('m_'+wm5mon(D,R));inner=(u?`<img class="m" src="${u}">`:'')+`<div class="rn">${boss?'BOSS':j+1}</div>`;}
-    h+=`<div class="${cls}" style="left:${x/10.24}%;top:${y/15.36}%" data-a="wm5" data-v="${D.idx}">${inner}</div>`;});});
-  // party leader on the next level
-  if(nx){const P=WM5ST[REGIONS[nx.reg].id][nx.li],c=S.party&&S.party[0];if(P&&c&&FULL[c])h+=`<div class="wm5h" style="left:${P[0]/10.24-3.2}%;top:${P[1]/15.36+.6}%"><img src="${FULL[c]}"></div>`;}
-  box.insertAdjacentHTML('beforeend','<canvas class="wm5c"></canvas>'+h);
-  box.querySelectorAll('.node:not(.vnode) .b').forEach(b=>b.style.zIndex=4);
-  wm5start(box.querySelector('.wm5c'));requestAnimationFrame(()=>wm5fit(box));};}
-// keep region labels inside the screen on narrow phones
-function wm5fit(box){const A=$('mapArea');if(!A)return;const ar=A.getBoundingClientRect();box.querySelectorAll('.node .lbl').forEach(l=>{l.style.position='relative';l.style.left='0';const r=l.getBoundingClientRect();
-  const dx=Math.max(0,ar.left+4-r.left)-Math.max(0,r.right-(ar.right-4));if(dx)l.style.left=dx+'px';});}
-addEventListener('resize',()=>{const b=document.querySelector('#mapArea.wm4 .wm4i');if(b&&screen==='map')wm5fit(b);});
+  box.insertAdjacentHTML('beforeend','<canvas class="wm5c"></canvas>');
+  wm5start(box.querySelector('.wm5c'));};}
+function wm5fit(){}
 {const o=act;act=function(a,v){if(a==='wm5'){wm5card(+v);return;}return o.apply(this,arguments);};}
-function wm5card(i){const D=LEVELS[i],R=REGIONS[D.reg],un=regUnlocked(D.reg)&&lvUnlocked(D),dn=!!(S.lv[D.id]&&S.lv[D.id].done),st=lvStars(D),boss=D.li===4;
-  const ks=boss?[R.boss]:[...new Set((D.camps||[]).flatMap(c=>(c.m||[]).map(m=>m[0])))].slice(0,5);
-  const lab=boss?['Victory','No hero lost',`Win in ${R.lv[4].fast} s`]:['Story','Prisoners','Treasure'];
-  modal(`<div class="wm5card"><div class="ms" style="letter-spacing:.2em">${R.n.toUpperCase()} · ${boss?'BOSS':D.li+1}</div><div class="mh hd">${D.n}</div>
-  ${un?`<div class="ms">${boss?EN[R.boss].n:'Monster level '+[...new Set([monLv(D.lvMin),monLv(D.lvTop)])].join('–')}</div>`:''}
-  <div class="mons">${ks.map(k=>{const u=wm5img('m_'+k);return `<div>${u?`<img src="${u}">`:''}${(EN[k]||{}).n||k}</div>`;}).join('')}</div>
-  <div class="stl">${lab.map((l,k)=>`<span class="${st[k]?'on':''}"><img src="${icon(st[k]?'star':'star0')}">${l}</span>`).join('')}</div>
-  ${un?`<div style="text-align:center;margin-top:.6em"><button class="btn gold tap" data-a="play" data-v="${i}">${dn?'Play again':'Start'}</button></div>`
-     :`<p class="mp" style="color:#ffb0a0;text-align:center">${regUnlocked(D.reg)?'Clear the previous stage first.':`Defeat the boss of ${REGIONS[D.reg-1].n} to open this land.`}</p>`}</div>`);sfx('click');}
+function wm5card(){}   // region26.js
 // live effects
 let WM5A=null;
 function wm5start(cv){if(!cv)return;const box=cv.parentElement;let last=performance.now(),parts=[],t=0;const self={};WM5A=self;
@@ -5651,8 +5609,7 @@ function hint9(){if(!S)return null;const nx=wm5next(),done=LEVELS.some(D=>S.lv[D
 .hq9.dot:after{content:"";position:absolute;margin:-1.1em 0 0 1.1em;width:.5em;height:.5em;border-radius:50%;background:#f2c66a;box-shadow:0 0 6px #f2c66a}
 .go9{position:absolute;left:50%;top:-1.3em;transform:translateX(-50%);font:700 .78em Cinzel,serif;color:#fff3c8;text-shadow:0 1px 3px #000,0 0 8px #f2c66a;white-space:nowrap;pointer-events:none;animation:go6 1.2s ease-in-out infinite;z-index:3}
 #hint9 p{margin:.4em 0 .8em;line-height:1.4}#hint9 .tg{margin-top:.6em;font-size:.82em;opacity:.85;text-align:center}
-body.hint9 .wm5s.nx{z-index:3}
-body.hint9 .wm5s.nx:before{content:"";position:absolute;left:50%;top:50%;width:150%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;border:.15em solid #f2c66a;box-shadow:0 0 .8em #f2c66a;animation:nx9 1.6s ease-out infinite;pointer-events:none}
+body.hint9 .rg16.nx .md16:after{content:"";position:absolute;left:50%;top:50%;width:150%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;border:.15em solid #f2c66a;box-shadow:0 0 .8em #f2c66a;animation:nx9 1.6s ease-out infinite;pointer-events:none}
 @keyframes nx9{0%{opacity:.9;transform:translate(-50%,-50%) scale(.6)}100%{opacity:0;transform:translate(-50%,-50%) scale(1.25)}}
 .pulse9{animation:pl9 1.3s ease-in-out infinite}@keyframes pl9{0%,100%{box-shadow:0 0 0 0 rgba(242,198,106,.0)}50%{box-shadow:0 0 0 .35em rgba(242,198,106,.55)}}`;document.head.appendChild(st);}
 const h9sync=()=>document.body.classList.toggle('hint9',hint9on());
@@ -5675,7 +5632,6 @@ function h9card(){const h=hint9();if(!h)return;const onMap=screen==='map',nx=wm5
 // world map: "?" in the top bar; the next stage is ringed (CSS, class nx) and its Start button pulses
 {const o=renderMap;renderMap=function(){const r=o.apply(this,arguments);try{h9sync();const tb=document.querySelector('#s-map .topbar');
   if(tb&&!tb.querySelector('.hq9'))tb.insertAdjacentHTML('beforeend','<div class="hq9 tap" data-a="h9" title="What next?">?</div>');}catch(e){}return r;};}
-{const o=wm5card;wm5card=function(i){const r=o.apply(this,arguments);try{if(hint9on()&&LEVELS[i]===wm5next()){const b=document.querySelector('.wm5card [data-a=play]');if(b)b.classList.add('pulse9');}}catch(e){}return r;};}
 // Settings (upright phone): a hints switch
 {const o=m7set;m7set=function(){const r=o.apply(this,arguments);const rows=document.querySelector('#m7set .m7rows');
   if(rows)rows.insertAdjacentHTML('beforeend',`<div class="btn b tap" data-a="h9t">💡 Hints ${hint9on()?'on':'off'}</div>`);return r;};}
@@ -6702,7 +6658,7 @@ body.wide #modal.s19 .box{max-width:40em}`;document.head.appendChild(st);}
 //    on a higher tier the same boss raises the item you own to that tier's rank (+20% of its stats per rank).
 //  - A hero who falls stays down until revived in the Hall of Heroes: 50 gold, twice as much after every fall of that hero, 800 at most.
 //    Every region boss the hero survives brings the price one step down again.
-//  - A full run opens the next tier of that region (I to V). Numbers of the tiers: TIERM in rules.js.
+//  - Beating the boss opens the next tier of that region (I to V); progress of the tiers: region26.js. Numbers of the tiers: TIERM in rules.js.
 const RUN15={pity:25,leg:[.08,.08,.09,.1,.12],epic:[.03,.07,.08,.1,.11],gold:[12,60,90,120,160],more:[0,.15,.3,.45,.6],waves:[4,5,6,8,10],rank:.2,revive:50,reviveMax:800};
 const TIERNEED=['Level 1 to 20','Level 20, 2 legendary and 4 epic items','5 legendary items, 6 epic items, gear forged to +5','8 legendary items, half of them of rank III, forged to +10','All legendary items of rank IV, forged to +15, and the right party for the land'];
 const ROM15=['I','II','III','IV','V'];
@@ -6721,8 +6677,8 @@ const land15=()=>L&&L.tier>0?{...LAND15[REGIONS[L.D.reg].id],t:L.tier}:null,land
 const pl15=(k,d)=>{if(typeof ptLog==='function')ptLog(k,d);};
 const legOf=reg=>LEG_ORDER[reg],regOfLeg=id=>LEG_ORDER.indexOf(id);
 const rankOf=id=>(S&&S.rank&&S.rank[id])||(S&&S.inv.includes(id)?1:0);
-const tierSel=reg=>Math.min((S.tier&&S.tier[REGIONS[reg].id])||0,(S.tierMax&&S.tierMax[REGIONS[reg].id])||0);
-const tierMax=reg=>(S.tierMax&&S.tierMax[REGIONS[reg].id])||0;
+const tierSel=reg=>Math.min((S.tier&&S.tier[REGIONS[reg].id])||0,tierMax(reg));
+const tierMax=reg=>Math.max((S.tierMax&&S.tierMax[REGIONS[reg].id])||0,regDone(reg)?1:0);   // beating the boss opens the next tier (region26.js)
 const pityOf=(reg,t)=>(S.pity&&S.pity[REGIONS[reg].id+t])||0;
 const runGoes=i=>{const r=S&&S.run,D=LEVELS[i];return !!(r&&D&&D.li>0&&r.reg===D.reg&&r.next===D.li&&liveParty().length);};
 const tierTag=t=>`Tier ${ROM15[t]} · ${diffName(t)}`;
@@ -6797,7 +6753,7 @@ const needDef15=()=>!!(L&&L.replay&&L.def15===0);
 
 /* ---------- the run ---------- */
 {const o=startIdx;startIdx=function(i){const D=LEVELS[i],r=S.run;
-  if(!(r&&r.reg===D.reg&&r.next===D.li&&D.li>0)){S.run={reg:D.reg,t:D.li===0?tierSel(D.reg):0,next:D.li,ok:D.li===0?1:0};pl15('run_start',{reg:D.reg,t:S.run.t,ok:S.run.ok});}
+  if(!(r&&r.reg===D.reg&&r.next===D.li&&D.li>0)){S.run={reg:D.reg,t:open26(D,tierSel(D.reg))?tierSel(D.reg):0,next:D.li,ok:D.li===0?1:0};pl15('run_start',{reg:D.reg,t:S.run.t,ok:S.run.ok});}
   save();return o.apply(this,arguments);};}
 {const o=show;show=function(s){if(screen==='level'&&S&&S.run&&['village','map','heroes','shop'].includes(s)){if(S.run.ok)pl15('run_lost',{reg:S.run.reg,t:S.run.t,next:S.run.next});S.run=null;save();}return o.apply(this,arguments);};}
 function giveLeg15(id,rank){const had=S.inv.includes(id);if(!had)S.inv.push(id);S.rank[id]=Math.max(rankOf(id),rank);const p=alive()[0]||L.leader;sfx('victory');burst(p.x,p.y-30,['#fff4a0','#ffd24a','#ff9a3a','#fff'],60,380,8);
@@ -6807,7 +6763,6 @@ function runDone15(r){const R_=REGIONS[r.reg],t=r.t,id=legOf(r.reg),k=R_.id+t,o=
   if(rankOf(id)<t+1){S.pity[k]=(S.pity[k]||0)+1;o.n=S.pity[k];if(Math.random()<RUN15.leg[t]||S.pity[k]>=RUN15.pity){o.drop=S.inv.includes(id)?'rank':'new';S.pity[k]=0;giveLeg15(id,t+1);}}else o.have=1;
   if(Math.random()<RUN15.epic[t]){const l=epicLeft();if(l.length){o.epic=l[Math.floor(Math.random()*l.length)];S.inv.push(o.epic);}}
   o.mats=CAP25(r.reg)*t;S[R_.spec]+=o.mats;o.gold=Math.round(RUN15.gold[t]*(t?1:R_.tier));S.gold+=o.gold;
-  if(t===tierMax(r.reg)&&t<TIERS-1){S.tierMax[R_.id]=t+1;S.tier[R_.id]=t;o.tier=t+1;}
   pl15('run_done',{reg:r.reg,t,drop:o.drop||0,n:o.n||0,epic:o.epic||0,fallen:fallenIn(S.party).length});return o;}
 {const o=finishLevel;finishLevel=function(){const x=o.apply(this,arguments),D=L.D,r=S.run;L.fin15=null;
   if(D.li===4)liveParty().forEach(c=>{if(S.fell[c]>0)S.fell[c]--;});   // surviving a region boss brings the temple's price one step down
@@ -6835,7 +6790,7 @@ showDefeat=function(){if(screen!=='level'||!L||L.state!=='lose')return;const ok=
   <p class="mp" style="font-size:.8em;opacity:.85"><b>Tip:</b> move out of the red circles, and let one hero's ability follow another's: a marked enemy takes more damage.</p>
   <div class="mbt"><div class="btn gold tap" data-a="exit15">Return to Oakhaven</div></div>`,{noclose:1});};
 function leave15(via){const r=S.run,fin=L.ls.done&&!L.replay||L.replay&&L.replay.won;$('modal').classList.contains('on')&&closeModal();
-  modal(`<div class="mh h" style="color:#ffb04a">Leave the run?</div>${lights15(r.next)}<p class="mp">Going home ends this run. You keep what you gathered, but you <b>lose the chance</b> for the legendary item of ${EN[REGIONS[r.reg].boss].n}, and the next run starts at stage 1.</p>
+  modal(`<div class="mh h" style="color:#ffb04a">Leave the run?</div>${lights15(r.next)}<p class="mp">Going home ends this run. You keep what you gathered, but you <b>lose the chance</b> for the legendary item of ${EN[REGIONS[r.reg].boss].n}, which only comes on a run from stage 1. The stages you have beaten stay open.</p>
   <div class="lg15"><img src="${icon(ITEMS[legOf(r.reg)].ic)}"><div>${stake15(r.reg,r.t)}</div></div>${fallenIn(S.party).length?`<p class="mp">Fallen heroes can only be revived in Oakhaven.</p>`:''}
   <div class="mbt">${fin&&r.next<5?`<div class="btn gold tap" data-a="play" data-v="${REGIONS[r.reg].lv[r.next].idx}">Next stage</div>`:'<div class="btn gold tap" data-a="close">Stay</div>'}<div class="btn red tap" data-a="exit15" data-v="${via}">Leave the run</div></div>`);sfx('deny');}
 /* between the stages of a run a peddler follows the party: common and blue gear only, no forge, no village */
@@ -6854,8 +6809,7 @@ function party15(){modal(`<div class="mh h">Your party</div><p class="mp">Spend 
   if((a==='equip'||a==='unequip')&&screen==='level'&&L){const c=v.split('|')[0],x=o.apply(this,arguments),h=L.heroes.find(q=>q.c===c);if(h){const q=h.hp/h.maxHp;Object.assign(h,calcStats(c,h.rec));h.hp=h.maxHp*q;refreshAbil(h);}return x;}
   if(a==='revive'){const p=revivePrice(v);if(!isFallen(v))return;if(S.gold<p){sfx('deny');toast(`You need ${p} gold.`);return;}S.gold-=p;delete S.fallen[v];save();sfx('holy');toast(`${CLS[v].name} is back on their feet.`,'hero');pl15('revive',{hero:v,p});
     if(screen==='heroes'){closeModal();renderHeroes();}else if(fallenIn(Object.keys(S.roster)).length&&!liveParty().length)noParty15();else closeModal();return;}
-  if(a==='tier'){const [g,t]=v.split('|').map(Number);if(t<0||t>tierMax(g)){sfx('deny');toast(t<TIERS?`Finish a full run on ${tierTag(t-1)} first.`:'This is the highest tier.');return;}S.tier[REGIONS[g].id]=t;save();sfx('click');wm5card(REGIONS[g].lv[0].idx);return;}
-  if(a==='play'||a==='start'){const D=LEVELS[+v];if(D&&!runGoes(+v)){if(!liveParty().length){sfx('deny');noParty15();return;}if(D.li>0&&tierSel(D.reg)>0){sfx('deny');wm5card(REGIONS[D.reg].lv[0].idx);return;}}}
+  if((a==='play'||a==='start')&&LEVELS[+v]&&!runGoes(+v)&&!liveParty().length){sfx('deny');noParty15();return;}
   if(a==='pause'){const x=o.apply(this,arguments),m=$('modal').querySelector('.in'),r=S.run;if(m&&L){const p=m.querySelector('.mp'),won=L.replay?L.replay.won:L.ls.done;
      if(p&&r)p.innerHTML=`${L.D.ch}: ${L.D.n}${r.t?` · ${tierTag(r.t)}`:''}. ${r.ok&&!noob21()?`Leaving keeps what you gathered but <b style="color:#ffb04a">ends the run</b>. ${stake15(r.reg,r.t)}`:'Leaving keeps everything you have gathered and every objective you finished.'}`;
      const b=m.querySelector('.mbt');if(b&&r&&won&&r.next>L.D.li&&r.next<5)b.insertAdjacentHTML('afterbegin',`<div class="btn gold tap" data-a="play" data-v="${REGIONS[r.reg].lv[r.next].idx}">Next stage</div>`);
@@ -6867,19 +6821,8 @@ function party15(){modal(`<div class="mh h">Your party</div><p class="mp">Spend 
   return o.apply(this,arguments);};}
 
 /* ---------- world map ---------- */
-function runBox15(reg){const t=tierSel(reg),mx=tierMax(reg),id=legOf(reg),Z=LAND15[REGIONS[reg].id],own=rankOf(id);
-  const inv=[...new Set(S.inv)],leg=inv.filter(x=>rarOf(x)===4).length,ep=inv.filter(x=>rarOf(x)===3).length;
-  return `<div class="run15 bx">${mx?`<div class="difrow"><div class="btn sm tap ${t>0?'':'d'}" data-a="tier" data-v="${reg}|${t-1}">◀</div><b>${tierTag(t)}</b><div class="btn sm tap ${t<mx?'':'d'}" data-a="tier" data-v="${reg}|${t+1}">▶</div></div>`:''}
-  <div class="lg15 ${own?'':'no'}"><img src="${icon(ITEMS[id].ic)}"><div>${stake15(reg,t)}<br><small>All five stages in one go, without returning home.</small></div></div>
-  ${t?`<p><b style="color:#ff9a8a">${Z.n}:</b> ${Z.d(t)}</p><p>Resists <b style="color:${DT[Z.ward].c}">${DT[Z.ward].n}</b> +${9*t}%, weak to <b style="color:${DT[Z.weak].c}">${DT[Z.weak].n}</b> +${7*t}%. Health ×${diffMul(t).hp.toFixed(1)}, damage ×${diffMul(t).dmg.toFixed(1)}.</p><p style="opacity:.85">Meant for: ${TIERNEED[t]}. You have ${leg} legendary and ${ep} epic item${ep===1?'':'s'}.</p>`:''}</div>`;}
-{const o=wm5card;wm5card=function(i){const D=LEVELS[i],un=regUnlocked(D.reg)&&lvUnlocked(D),t=un?tierSel(D.reg):0;T15=t;try{o.apply(this,arguments);}finally{T15=null;}
-  if(!un||noob21())return;const c=$('modal').querySelector('.wm5card'),b=c&&c.querySelector('[data-a=play]');if(!b)return;const wrap=b.parentElement;
-  if(D.li===0||t>0){wrap.insertAdjacentHTML('beforebegin',runBox15(D.reg));b.dataset.v=REGIONS[D.reg].lv[0].idx;b.textContent=t>0||S.runs[REGIONS[D.reg].id]?'Start a run':b.textContent;}
-  else wrap.insertAdjacentHTML('beforebegin',`<div class="run15 bx"><p>Starting here is fine for the story, but the boss drops <b style="color:#ffb04a">${ITEMS[legOf(D.reg)].n}</b> only at the end of a run from stage 1.</p></div>`);
-  const f=fallenIn(S.party);if(f.length)wrap.insertAdjacentHTML('beforebegin',`<p class="mp" style="color:#ff9a8a;text-align:center">${f.map(x=>CLS[x].name).join(', ')} ${f.length>1?'are':'is'} fallen and stays at home.</p>`);};}
-{const o=regionModal;regionModal=function(i){T15=tierSel(i);try{o.apply(this,arguments);}finally{T15=null;}if(!regUnlocked(i)||noob21())return;const l=$('modal').querySelector('.lvl-list');if(l)l.insertAdjacentHTML('beforebegin',runBox15(i));};}
 diffHTML=function(){if(noob21())return 'Lands grow more dangerous the further they lie from Oakhaven.';const n=LEG_ORDER.filter(id=>S.inv.includes(id)).length,r=Object.values(S.runs).reduce((a,b)=>a+b,0);
-  return r||n?`Full runs: <b>${r}</b> · Boss legendaries: <b>${n}/9</b> · Highest tier: <b>${ROM15[Math.max(0,...Object.values(S.tierMax))]}</b>`:'Play the five stages of a land in one go: only then can its boss drop a legendary item.';};
+  return r||n?`Runs: <b>${r}</b> · Boss legendaries: <b>${n}/9</b> · Highest tier: <b>${ROM15[Math.max(0,...REGIONS.map((x,i)=>tierMax(i)))]}</b>`:'Play the five stages of a land in one go: only then can its boss drop a legendary item.';};
 {const o=hint9;hint9=function(){if(!S)return null;const f=fallenIn(S.party);if(f.length)return {k:'heroes',m:'Revive',t:`${CLS[f[0]].name} has fallen. Revive them in the Hall of Heroes for ${revivePrice(f[0])} gold.`};
   const h=o.apply(this,arguments);if(h&&h.m==='Adventure')h.t='The road is open. Run a land from stage 1 to its boss for the legendary item, then take on the next tier.';return h;};}
 
@@ -6942,7 +6885,7 @@ function resume23(){const m=S&&S.mid,D=m&&LEVELS[m.idx];if(!m||m.v!==MID23||!D||
 //  - Forge (upCost in rules.js): Common gear needs the materials of lands 1-2, Rare 1-4, Unique 1-6, Legendary 1-9 and Mistgems. The amounts
 //    keep the same 9:8:...:1 as the stages. Gold is 0.5 : 1 : 3 : 5 by rarity.
 //  - Common gear drops often, Rare gear sometimes. What it sells for is taken out of the gold of monsters and objectives (at load, below).
-const LOOT25={common:{mon:.008,elite:.12,boss:.3,chest:.12},rare:{mon:0,elite:.03,boss:.1,chest:.02},replay:.5};
+const LOOT25={common:{mon:.0027,elite:.04,boss:.1,chest:.04},rare:{mon:0,elite:.01,boss:.033,chest:.007},replay:.5};
 const nodes25=reg=>[3,3,3,2,2,2,1,1,0][reg];   // gathering spots of the region material in a stage
 const pool25=(reg,r)=>SHOP_ORDER.filter(id=>rarOf(id)===r&&(ITEMS[id].tier||1)<=REGIONS[reg].tier+1);
 
@@ -6996,67 +6939,114 @@ const junk25=()=>{const o=[];for(const id of new Set(S.inv))if(rarOf(id)===1&&!u
   return o.apply(this,arguments);};}
 {const st=document.createElement('style');st.textContent=`.ex25{display:grid;grid-template-columns:repeat(3,1fr);gap:.4em;margin:.3em 0 .5em}.ex25 .btn{min-width:0;padding-left:.2em;padding-right:.2em;white-space:nowrap;justify-content:center}.ex25 img{width:1.15em;vertical-align:-.2em}.ex25 i{font-style:normal;opacity:.7}`;document.head.appendChild(st);}
 
-// map16.js: the marks on the painted world map never cover each other.
-//  - everything on the map is sized by the width of the map (1em = 1/36 of it), so the layout is the same on every screen;
-//  - a region is one small plate (its number in the campaign, name, stars, tier) instead of a big badge, a label and a counter;
-//  - a stage is one compact mark: lock, monster with its number, or flag with its stars; the next stage shows the party leader;
-//  - layout16() puts every plate on the free spot nearest to its wanted place (POS16, px of the 1024x1536 picture).
-Object.assign(WM5ST,{deep:[[140,1045],[232,972],[128,930],[150,862],[238,884]],ice:[[110,712],[200,625],[112,560],[222,494],[62,462]],
-  vale:[[648,456],[700,388],[784,322],[830,386],[905,262]],peaks:[[910,835],[850,936],[770,1006],[825,1094],[918,1014]],gloom:[[755,543],[872,602],[962,640],[906,716],[968,574]],abyss:[[448,252],[615,238],[443,183],[684,194],[585,112]],volcano:[[255,424],[174,356],[338,308],[262,256],[126,284]]});
-const POS16={vale:[470,520],gloom:[900,478],peaks:[620,975],jungle:[600,1235],desert:[165,1440],deep:[125,795],ice:[345,612],volcano:[190,50],abyss:[860,60]};
-const ROM16=['I','II','III','IV','V','VI','VII','VIII','IX','X'];   // the campaign order of the regions, on every plate
-const star16=on=>`<svg viewBox="0 0 24 24" class="${on?'on':''}"><path d="M12 1.6l3.1 6.8 7.3.8-5.5 5 1.6 7.3L12 17.8l-6.5 3.7 1.6-7.3-5.5-5 7.3-.8z"/></svg>`;
+// map16.js: the marks on the painted world map. One emblem per region (its Roman number in the campaign, name, stars), Oakhaven, and the
+// party leader beside the land where the campaign goes on. Nothing else: the stages are shown in the region panel (region26.js).
+//  - everything is sized by the width of the map (1em = 1/36 of it), so the layout is the same on every screen;
+//  - POS16: the middle of each land, px of the 1024x1536 picture. After a change run tools/map_check.py (0 overlaps).
+const POS16={vale:[715,390],gloom:[880,640],peaks:[850,965],jungle:[735,1255],desert:[235,1290],deep:[165,960],ice:[140,640],volcano:[235,325],abyss:[575,165]};
+for(const k in POS16)WM4POS[k]=[POS16[k][0]/10.24,POS16[k][1]/15.36];
+const ROM16=['I','II','III','IV','V','VI','VII','VIII','IX','X'];   // the campaign order of the regions
+const star16=on=>`<svg viewBox="0 0 24 24" class="s16 ${on?'on':''}"><path d="M12 1.6l3.1 6.8 7.3.8-5.5 5 1.6 7.3L12 17.8l-6.5 3.7 1.6-7.3-5.5-5 7.3-.8z"/></svg>`;
+const hex16=(col,lit)=>`<svg class="hx16" viewBox="0 0 40 40"><path d="M20 1L37 10.5V29.5L20 39L3 29.5V10.5Z" fill="#160d2c" stroke="${lit||'#d9a441'}" stroke-width="2.2" stroke-linejoin="round"/><path d="M20 4.6L33.8 12.3V27.7L20 35.4L6.2 27.7V12.3Z" fill="${col}"/><path d="M20 4.6L33.8 12.3L20 20L6.2 12.3Z" fill="#fff" opacity=".22"/><path d="M6.2 27.7L20 20L33.8 27.7L20 35.4Z" fill="#000" opacity=".22"/></svg>`;
+const name16=n=>{const w=n.length>10?n.lastIndexOf(' '):-1;return w>0?n.slice(0,w)+'<br>'+n.slice(w+1):n;};
 {const o=renderMap;renderMap=function(){const r=o.apply(this,arguments),box=document.querySelector('#mapArea.wm4 .wm4i');if(!box)return r;box.classList.add('m16');
-  const nx=wm5next();
-  box.querySelectorAll('.node[data-a=region]').forEach(n=>{const i=+n.dataset.v,R=REGIONS[i],un=regUnlocked(i),st=R.lv.reduce((s,d)=>s+lvStars(d).reduce((a,b)=>a+b,0),0),t=tierMax(i);n.className='node pl16'+(un?'':' lock')+(regDone(i)?' done':'');
-    const sm=un?`<small>${star16(1)}${st}/15${t?`<em>Tier ${ROM15[t]}</em>`:''}</small>`:'',w=R.n.length>10?R.n.lastIndexOf(' '):-1;   // long names in two lines, the stars beside the second one: every plate is two lines high
-    n.innerHTML=`<i style="background:radial-gradient(circle at 35% 25%,#fff5,${un?R.c:'#4a4458'} 60%)">${ROM16[i]}</i><div>${w>0?`<b>${R.n.slice(0,w)}</b><p><b>${R.n.slice(w+1)}</b>${sm}</p>`:`<b>${R.n}</b>${sm}`}</div>`;});
-  box.querySelectorAll('.wm5s').forEach(s=>{const D=LEVELS[+s.dataset.v],un=!s.classList.contains('lock'),dn=s.classList.contains('done'),me=nx===D;
-    if(dn)s.innerHTML=`<svg class="fg" viewBox="0 0 24 24"><path d="M6 2v20" stroke="#3a2208" stroke-width="3.4" stroke-linecap="round"/><path d="M7.5 3L21 7.5 7.5 12.5Z" fill="${D.li===4?'#ff8a4a':'#f7cf5c'}" stroke="#3a2208" stroke-width="1.8" stroke-linejoin="round"/></svg><div class="s16">${lvStars(D).map(star16).join('')}</div>`;
-    else if(un){const rn=s.querySelector('.rn');if(rn)rn.className='n16';if(me){const m=s.querySelector('img.m');if(m)m.remove();}}});
-  const h=box.querySelector('.wm5h');if(h&&nx){const P=WM5ST[REGIONS[nx.reg].id][nx.li];h.style.left=P[0]/10.24+'%';h.style.top=P[1]/15.36+.9+'%';}
-  box.querySelectorAll('.wm5s').forEach(s=>s.classList.toggle('me',LEVELS[+s.dataset.v]===nx));
-  layout16(box);return r;};}
-function layout16(box){const B=box.getBoundingClientRect();if(B.width<50)return;const k=1024/B.width,pad=4,obs=[];
-  const put=e=>{const r=e.getBoundingClientRect();if(r.width>1)obs.push([(r.left-B.left)*k-pad,(r.top-B.top)*k-pad,(r.right-B.left)*k+pad,(r.bottom-B.top)*k+pad]);};
-  box.querySelectorAll('.wm5s>*,.vnode .lbl').forEach(put);
-  /* the party leader and the number of the next stage: the pose that touches the fewest neighbours */
-  const hb=box.querySelector('.wm5h'),me=box.querySelector('.wm5s.me');if(hb&&me){obs.length=0;box.querySelectorAll('.wm5s:not(.me)>*,.vnode .lbl').forEach(put);const n=me.querySelector('.n16'),P=WM5ST[REGIONS[LEVELS[+me.dataset.v].reg].id][LEVELS[+me.dataset.v].li],em=1024/36;
-    const area=l=>l.reduce((s,q)=>s+obs.reduce((t,o)=>t+Math.max(0,Math.min(q[2],o[2])-Math.max(q[0],o[0]))*Math.max(0,Math.min(q[3],o[3])-Math.max(q[1],o[1])),0),0);
-    const hr=hb.getBoundingClientRect(),hw=hr.width*k,hh=hr.height*k,nw=n?n.getBoundingClientRect().width*k:0,nh=n?n.getBoundingClientRect().height*k:0;let best=null,bs=1e9;
-    for(const dy of [0,-.5,.5,-1,1,-1.6])for(const dx of [0,-.5,.5,-1,1,-1.6,1.6,-2.2,2.2])for(const [nx_,ny_] of [[0,1],[-1,0],[1,0],[0,-1]]){const x=P[0]+dx*em,y=P[1]+(.45+dy)*em,H=[x-hw/2,y-hh,x+hw/2,y],cx=x+nx_*(hw+nw+4)/2,cy=ny_?ny_>0?y+nh/2+3:y-hh-nh/2-3:y-nh/2,N=[cx-nw/2,cy-nh/2,cx+nw/2,cy+nh/2];
-      const out=[H,N].some(q=>q[0]<6||q[2]>1018||q[1]<6||q[3]>1530)?5e3:0,sc=area([H,N])*3+out+(Math.abs(dx)+Math.abs(dy))*14+(ny_>0?0:nx_?12:30);if(sc<bs){bs=sc;best=[x,y,cx,cy,H,N];}}
-    hb.style.left=best[0]/10.24+'%';hb.style.top=best[1]/15.36+'%';if(n){n.style.left=((best[2]-P[0])/em+me.offsetWidth*k/em/2)+'em';n.style.fontSize='1em';n.style.transform='translate(-50%,-50%)';n.style.bottom='auto';n.style.top=((best[3]-P[1])/em+me.offsetHeight*k/em/2)+'em';}
-    obs.push(best[4],best[5]);}
-  const hit=(x,y,w,hh)=>obs.some(o=>x<o[2]&&x+w>o[0]&&y<o[3]&&y+hh>o[1]);
-  box.querySelectorAll('.pl16').forEach(n=>{const p=POS16[REGIONS[+n.dataset.v].id],r=n.getBoundingClientRect(),w=r.width*k,hh=r.height*k,x0=p[0]-w/2,y0=p[1]-hh/2;let best=null,bd=1e9;
-    for(let d=0;d<=420&&!best;d+=12)for(let a=0;a<24;a++){const x=clamp(x0+Math.cos(a*.2618)*d,10,1014-w),y=clamp(y0+Math.sin(a*.2618)*d*.8,10,1526-hh),q=Math.hypot(x-x0,y-y0);if(q<bd&&!hit(x,y,w,hh)){bd=q;best=[x,y];}if(!d)break;}
-    const [x,y]=best||[clamp(x0,10,1014-w),clamp(y0,10,1526-hh)];n.style.left=x/10.24+'%';n.style.top=y/15.36+'%';obs.push([x-pad,y-pad,x+w+pad,y+hh+pad]);});}
-wm5fit=layout16;   // the old label fixer ran on every resize
-if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{const b=document.querySelector('#mapArea.wm4 .wm4i');if(b&&screen==='map')layout16(b);});
+  const nx=wm5next(),lead=S.party&&S.party[0];
+  box.querySelectorAll('.node[data-a=region]').forEach(n=>{const i=+n.dataset.v,R=REGIONS[i],un=regUnlocked(i),t=tierMax(i),dn=regDone(i),me=nx&&nx.reg===i,left=POS16[R.id][0]>800;
+    n.className='node rg16'+(un?'':' lock')+(dn?' done':'')+(me?' nx':'');n.style.setProperty('--rc',R.c);
+    n.innerHTML=`<div class="md16">${hex16(un?R.c:'#3d3750',un?dn?'#8fe07a':'':'#6a6280')}<b>${ROM16[i]}</b>${un?'':`<img class="lk16" src="${icon('lock')}">`}${me&&lead&&FULL[lead]?`<img class="hr16 ${left?'l':''}" src="${FULL[lead]}">`:''}</div>
+     <div class="nm16"><b>${name16(R.n)}</b>${un?`<small>${t?`<em>Tier ${ROM15[t]}</em>`:''}${star16(1)}${tierStars26(i,t)}/15</small>`:''}</div>`;});
+  return r;};}
+wm5fit=function(){};
 {const st=document.createElement('style');st.textContent=`
 #mapArea.wm4 .m16{font-size:calc(min(100cqw,66.667cqh)/36)}
-#mapArea.wm4 .m16 .vnode .lbl{font-size:1.25em}
-#mapArea.wm4 .m16 .pl16{position:absolute;transform:none;display:flex;flex-direction:row;align-items:center;gap:.35em;padding:.1em .55em .1em .15em;border-radius:1.2em;background:rgba(24,15,40,.9);border:.12em solid #c8902c;box-shadow:0 .12em .5em rgba(0,0,0,.55);z-index:5;white-space:nowrap;cursor:pointer;width:auto}
-#mapArea.wm4 .m16 .pl16.done{border-color:#8fe07a}#mapArea.wm4 .m16 .pl16.lock{border-color:#5d5670;background:rgba(20,14,32,.8)}
-#mapArea.wm4 .m16 .pl16 i{width:1.8em;height:1.8em;border-radius:50%;display:flex;align-items:center;justify-content:center;flex:none}
-#mapArea.wm4 .m16 .pl16 i{font:700 .82em/1 Cinzel,serif;width:2.3em;height:2.3em;color:#fff6d8;text-shadow:0 0 .15em #000,0 .06em .12em #000,0 0 .3em #000;box-shadow:inset 0 0 0 .09em rgba(0,0,0,.35)}#mapArea.wm4 .m16 .pl16.lock i{color:#cfc7e0}
-#mapArea.wm4 .m16 .pl16 p{display:flex;align-items:center;gap:.4em;margin:0}
-#mapArea.wm4 .m16 .pl16 b{display:block;font:700 .87em/1.1 Cinzel,serif;color:#ffe3a0}#mapArea.wm4 .m16 .pl16.lock b{color:#a79fb8}
-#mapArea.wm4 .m16 .pl16 small{display:flex;align-items:center;gap:.25em;font:700 .8em/1.08 Cinzel,serif;color:#fff}
-#mapArea.wm4 .m16 .pl16 small svg{width:1em;height:1em;fill:#ffd24a}#mapArea.wm4 .m16 .pl16 em{font-style:normal;color:#ffb04a;margin-left:.4em}
-#mapArea.wm4 .m16 .wm5s{width:3em;height:2.3em;aspect-ratio:auto}
-#mapArea.wm4 .m16 .wm5s .fg{position:absolute;left:50%;top:0;width:1.65em;height:1.65em;transform:translateX(-42%);filter:drop-shadow(0 .08em .1em rgba(0,0,0,.6))}
-#mapArea.wm4 .m16 .s16{position:absolute;left:50%;bottom:0;transform:translateX(-50%);display:flex;padding:.08em .18em;border-radius:.6em;background:rgba(24,15,40,.88)}
-#mapArea.wm4 .m16 .s16 svg{width:.8em;height:.8em;fill:#645a7a}#mapArea.wm4 .m16 .s16 svg.on{fill:#ffd24a}
-#mapArea.wm4 .m16 .wm5s .lk{width:1.15em;opacity:.9}
-#mapArea.wm4 .m16 .wm5s img.m{height:2em;bottom:.75em}#mapArea.wm4 .m16 .wm5s.boss img.m{height:2.6em}
-#mapArea.wm4 .m16 .n16{position:absolute;left:50%;bottom:-.15em;transform:translateX(-50%);font:700 1em/1.25 Cinzel,serif;color:#fff3c8;background:rgba(24,15,40,.92);border:.1em solid #c8902c;border-radius:.6em;padding:0 .4em;white-space:nowrap}
-#mapArea.wm4 .m16 .wm5s:not(.me) .n16{font-size:.8em}
-#mapArea.wm4 .m16 .wm5h{height:3.2em}`;document.head.appendChild(st);}
+#mapArea.wm4 .m16 .vnode .lbl{font-size:1.35em}
+#mapArea.wm4 .m16 .rg16{width:auto;z-index:4;gap:0}
+.md16{position:relative;width:4.3em;height:4.3em;z-index:1;filter:drop-shadow(0 .16em .25em rgba(0,0,0,.65))}.hx16{position:absolute;inset:0;width:100%;height:100%}
+.md16>b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:700 1.55em/1 Cinzel,serif;color:#fff6d8;text-shadow:0 0 .12em #000,0 .06em .14em #000,0 0 .35em #000}
+.nm16{margin-top:-.45em;padding:.5em .7em .22em;min-width:6.2em;text-align:center;border-radius:.6em;background:rgba(24,15,40,.88);border:.1em solid #c8902c;box-shadow:0 .12em .5em rgba(0,0,0,.5)}
+.nm16 b{display:block;font:700 1.05em/1.12 Cinzel,serif;color:#ffe3a0;white-space:nowrap}
+.nm16 small{display:flex;align-items:center;justify-content:center;gap:.22em;margin-top:.1em;font:700 1em/1.2 Cinzel,serif;color:#fff;white-space:nowrap}.nm16 em{font-style:normal;color:#ffb04a;margin-right:.3em}
+.s16{width:1.05em;height:1.05em;fill:#4a4164;stroke:#8d82a8;stroke-width:1.4;flex:none}.s16.on{fill:#ffd24a;stroke:#8a5a10}
+.rg16.done .nm16{border-color:#8fe07a}
+.rg16.lock .nm16{background:rgba(20,14,32,.78);border-color:#5d5670;padding-bottom:.3em}.rg16.lock .nm16 b{color:#a79fb8}.rg16.lock .md16>b{color:#b9b0cc;font-size:1.35em}
+.lk16{position:absolute;right:-.15em;bottom:.1em;width:1.7em}
+.hr16{position:absolute;bottom:-.3em;left:84%;height:4.9em;filter:drop-shadow(0 3px 2px rgba(0,0,0,.6));animation:wm5b 1.4s ease-in-out infinite}.hr16.l{left:auto;right:84%}
+.rg16.nx .md16:before{content:"";position:absolute;inset:-.5em;border-radius:50%;background:radial-gradient(closest-side,rgba(255,240,170,.75),rgba(255,240,170,0));animation:wm4p16 2s ease-in-out infinite}
+@keyframes wm4p16{0%,100%{opacity:.4}50%{opacity:1}}`;document.head.appendChild(st);}
 /* small things seen on the same round: empty stars were almost invisible on dark panels; bonuses in one line sat at different heights */
 icU.star0=URI('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><path d="M16 3l4.1 8.6 9.4 1.2-6.9 6.5 1.8 9.4L16 24.1l-8.4 4.6 1.8-9.4-6.9-6.5 9.4-1.2z" fill="#3b3156" stroke="#8d82a8" stroke-width="2" stroke-linejoin="round"/></svg>');
-{const st=document.createElement('style');st.textContent='.sl{display:inline-flex;align-items:center;gap:.2em;vertical-align:middle}.sl img{flex:none}.sl .dtd{flex:none}.wm5card .stl span{opacity:.85}';document.head.appendChild(st);}
+{const st=document.createElement('style');st.textContent='.sl{display:inline-flex;align-items:center;gap:.2em;vertical-align:middle}.sl img{flex:none}.sl .dtd{flex:none}';document.head.appendChild(st);}
+
+// region26.js: every tier of a land keeps its own progress, and the region panel shows it.
+//  - Tier I is the campaign (S.lv). Tiers II-V: S.tl[region+tier] = [stars of stage 1..5], 0 = not beaten yet.
+//  - Stage 1 of an open tier can be played; the next stage opens when the one before it is beaten on that tier. Beating the boss opens
+//    the next tier. Everything beaten can be replayed at any time. The legendary item still needs a run from stage 1 to the boss in one go.
+//  - Stars on tier II and up: victory, at most one hero lost, no hero lost.
+//  - A tier below the highest open one counts as beaten, also in saves from before S.tl.
+const tl26=(reg,t)=>(S.tl&&S.tl[REGIONS[reg].id+t])||[];
+const stage26=(D,t)=>{if(!t)return {dn:!!(S.lv[D.id]||{}).done,st:lvStars(D)};const n=tl26(D.reg,t)[D.li]||(t<tierMax(D.reg)?1:0);return {dn:n>0,st:[1,2,3].map(k=>n>=k?1:0)};};
+const open26=(D,t)=>regUnlocked(D.reg)&&(t?t<=tierMax(D.reg)&&(D.li===0||stage26(REGIONS[D.reg].lv[D.li-1],t).dn):lvUnlocked(D));
+const tierStars26=(reg,t)=>REGIONS[reg].lv.reduce((s,D)=>s+stage26(D,t).st.reduce((a,b)=>a+b,0),0);
+const next26=(reg,t)=>{const l=REGIONS[reg].lv,i=l.findIndex(D=>!stage26(D,t).dn);return i<0?0:i;};
+const GOAL26=(D,t)=>t?['Victory','At most one hero lost','No hero lost']:D.li===4?['Victory','No hero lost',`Win in ${D.fast} s`]:['Story','Prisoners','Treasure'];
+/* the result card shows the stars of the tier that was played */
+{const o=lvStars;lvStars=function(D){return L&&screen==='level'&&L.tier>0&&L.D===D&&L.st26?[1,2,3].map(k=>L.st26>=k?1:0):o.apply(this,arguments);};}
+{const o=finishLevel;finishLevel=function(){const D=L.D,t=L.tier|0,mx=tierMax(D.reg);if(t){const n=L.deaths===0?3:L.deaths===1?2:1,k=REGIONS[D.reg].id+t;L.st26=n;S.tl=S.tl||{};const a=S.tl[k]=S.tl[k]||[0,0,0,0,0];for(let i=0;i<5;i++)a[i]=Math.max(a[i]|0,i===D.li?n:t<mx?1:0);}
+  const x=o.apply(this,arguments);
+  if(D.li===4&&t===mx&&t<TIERS-1){S.tierMax[REGIONS[D.reg].id]=t+1;if(L.fin15)L.fin15.tier=t+1;if(!S.tier[REGIONS[D.reg].id])S.tier[REGIONS[D.reg].id]=t;later(3.2,()=>toast(`${tierTag(t+1)} is open in ${REGIONS[D.reg].n}`,'star'));save();}
+  return x;};}
+
+/* ---------- the panel ---------- */
+let sel26=0;
+regionModal=function(reg,li){const R=REGIONS[reg],un=regUnlocked(reg),mx=un?tierMax(reg):0,t=un?tierSel(reg):0,simple=noob21()||!un,sp=R.spec;
+  sel26=li==null?next26(reg,t):li;const X=R.lv[sel26],boss=sel26===4,ok=open26(X,t),me=stage26(X,t);T15=t;let h;
+  try{
+    const Z=LAND15[R.id],id=legOf(reg),own=rankOf(id)>t,f=fallenIn(S.party),lvl=D=>[...new Set([monLv(D.lvMin),monLv(D.lvTop)])].join('–');
+    const ks=boss?[R.boss,...new Set(X.camps.flatMap(c=>c.m.map(m=>m[0])).filter(k=>k!==R.boss))].slice(0,5):[...new Set(X.camps.flatMap(c=>c.m.map(m=>m[0])))].slice(0,5);
+    h=`<div class="wm5card r26" style="--rc:${R.c}"><div class="hd26"><div class="md16">${hex16(un?R.c:'#3d3750')}<b>${ROM16[reg]}</b></div><div class="tt26"><b>${R.n}</b><span>${star16(1)}${tierStars26(reg,t)}/15<i></i><img src="${icon(sp)}">${SPEC[sp].n}, up to ${CAP25(reg)} a stage</span></div></div>
+    ${simple?'':`<div class="ti26">${ROM15.map((x,i)=>{const op=i<=mx,dn=op&&stage26(R.lv[4],i).dn;return `<div class="tap ${i===t?'on':''} ${op?'':'lock'} ${dn?'dn':''}" data-a="tier" data-v="${reg}|${i}"><b>${x}</b><span>${DIFFN[i]}</span>${op?dn?'<u>✓</u>':'':`<img src="${icon('lock')}">`}</div>`;}).join('')}</div>`}
+    ${t?`<div class="ru26"><div class="cs19"><span class="ch19">${gl19('heart','#ff7a8a')}<b>×${diffMul(t).hp.toFixed(1)}</b></span><span class="ch19">${gl19('sword','#ff9a5a')}<b>×${diffMul(t).dmg.toFixed(1)}</b></span><span class="ch19 bad">${ty19(Z.ward)}<b>resists</b></span><span class="ch19 good">${ty19(Z.weak)}<b>weak</b></span></div><p><b>${Z.n}.</b> ${Z.d(t)}</p><p class="nd26">Meant for: ${TIERNEED[t]}</p></div>`:''}
+    <div class="ls26">${R.lv.map((D,j)=>{const op=open26(D,t),s=stage26(D,t),u=op?wm5img('m_'+wm5mon(D,R)):'';
+      return `<div class="rw26 tap ${op?'':'lock'} ${s.dn?'dn':''} ${j===sel26?'on':''}" data-a="stage26" data-v="${reg}|${j}"><span class="no26">${j===4?gl19('skull','#ff8a7a'):j+1}</span>${u?`<img class="mo26" src="${u}">`:`<span class="mo26"></span>`}<div class="tx26"><b>${D.n}</b><small>${j===4?EN[R.boss].n:'Monster level '+lvl(D)}</small></div>${op?`<div class="st26">${s.st.map(star16).join('')}</div>`:`<img class="lo26" src="${icon('lock')}">`}</div>`;}).join('')}</div>
+    <div class="dt26"><div class="mn26">${ks.map(k=>{const u=wm5img('m_'+k);return `<div>${u?`<img src="${u}">`:''}<span>${EN[k].n.split(',')[0]}</span></div>`;}).join('')}</div>
+     ${ok?`<div class="go26">${GOAL26(X,t).map((g,i)=>`<span class="${me.st[i]?'on':''}">${star16(me.st[i])}${g}</span>`).join('')}</div>`:''}
+     ${simple?'':`<div class="le26 ${own?'':'no'}"><img src="${icon(ITEMS[id].ic)}"><p>${own?`You own <b>${ITEMS[id].n}</b> in the best rank of this tier.`:sel26===0?`<b>${ITEMS[id].n}</b>${rankOf(id)?` rank ${ROM15[t]}`:''}: play all five stages without going home. Full runs ${pityOf(reg,t)}/${RUN15.pity}`:`The boss brings <b>${ITEMS[id].n}</b> only on a run from stage 1.`}</p></div>`}
+     ${f.length&&ok?`<p class="fa26">${f.map(x=>CLS[x].name.split(' ')[0]).join(', ')} ${f.length>1?'are':'is'} fallen and stays at home.</p>`:''}
+     ${ok?`<div class="btn gold tap bt26 ${typeof hint9on==='function'&&hint9on()&&X===wm5next()&&!t?'pulse9':''}" data-a="play" data-v="${X.idx}">${me.dn?'Play again':'Start'} · ${boss?'Boss':'Stage '+(sel26+1)}${t?' · Tier '+ROM15[t]:''}</div>`
+       :`<div class="nk26"><img src="${icon('lock')}">${!un?`Defeat ${EN[REGIONS[reg-1].boss].n.split(',')[0]} in ${REGIONS[reg-1].n} first.`:`Beat stage ${sel26}${t?' on Tier '+ROM15[t]:''} first.`}</div>`}</div></div>`;
+  }finally{T15=null;}
+  const old=$('modal').querySelector('.r26 .ls26'),y=old?old.scrollTop:0;page19(h,'b19');$('modal').classList.add('b26');const l=$('modal').querySelector('.ls26');if(l){l.scrollTop=y;const r=l.children[sel26];if(l.scrollHeight>l.clientHeight+4&&r)r.scrollIntoView({block:'nearest'});}};
+wm5card=function(i){sfx('click');regionModal(LEVELS[i].reg,LEVELS[i].li);};
+{const o=page19;page19=function(){$('modal').classList.remove('b26');return o.apply(this,arguments);};}
+{const o=act;act=function(a,v){
+  if(a==='stage26'){sfx('click');const [g,j]=v.split('|').map(Number);regionModal(g,j);return;}
+  if(a==='tier'){const [g,t]=v.split('|').map(Number);if(t<0||t>=TIERS)return;if(t>tierMax(g)){sfx('deny');toast(`Beat the boss on Tier ${ROM15[t-1]} first.`,'lock');return;}S.tier[REGIONS[g].id]=t;save();sfx('click');regionModal(g);return;}
+  if(a==='play'||a==='start'){const D=LEVELS[+v];if(D&&!runGoes(+v)&&!open26(D,tierSel(D.reg))){sfx('deny');if(screen!=='level')regionModal(D.reg,D.li);return;}}
+  return o.apply(this,arguments);};}
+{const st=document.createElement('style');st.textContent=`
+#modal.b26 .box .in{padding:0 .1em .1em}
+.r26{flex:1;min-height:0;display:flex;flex-direction:column;gap:.45em;text-align:left}.r26>*{flex:none}
+.hd26{display:flex;align-items:center;gap:.6em;padding:.35em 2.6em .35em .4em;border-radius:.5em;background:linear-gradient(90deg,color-mix(in srgb,var(--rc) 55%,#1a1034),rgba(26,16,52,.25))}.hd26 .md16{width:3.4em;height:3.4em;flex:none}.hd26 .md16>b{font-size:1.25em}
+.tt26 b{display:block;font:700 1.35em/1.1 Cinzel,serif;color:#ffe3a0}.tt26 span{display:flex;align-items:center;gap:.25em;font-size:.88em;color:#efe6ff;margin-top:.2em}.tt26 i{width:.7em}.tt26 img{width:1.35em;height:1.35em;object-fit:contain}
+.ti26{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.3em}
+.ti26>div{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:.3em 0 .25em;border-radius:.45em;background:linear-gradient(#33205c,#1a1034);border:.1em solid #8d6f45}
+.ti26 b{font:700 1.25em/1.1 Cinzel,serif;color:#e8d9ff}.ti26 span{font:700 .68em/1.2 Cinzel,serif;color:#cbbfe4}
+.ti26 .on{background:linear-gradient(#ffd163,#c07f1c);border-color:#fff0b8}.ti26 .on b,.ti26 .on span{color:#2a1604}
+.ti26 .lock{opacity:.62;border-color:#5d5670}.ti26 img{position:absolute;right:.15em;top:.1em;width:1.1em}.ti26 u{position:absolute;right:.2em;top:.12em;text-decoration:none;font:700 .8em/1.25 sans-serif;color:#8dff9a}.ti26 .on u{color:#14581c}
+.ru26{padding:.45em .55em;border-radius:.45em;background:rgba(0,0,0,.28);border:.07em solid rgba(216,164,65,.35)}.ru26 .cs19{justify-content:space-between}.ru26 p{margin:.3em 0 0;font-size:.86em;line-height:1.3;color:#efe6ff}.ru26 p b{color:#ff9a8a}.ru26 .nd26{color:#c9bde0;font-size:.8em}
+.r26>.ls26{flex:1 1 auto;min-height:7.4em;overflow-y:auto;display:flex;flex-direction:column;gap:.35em}
+.rw26{flex:1 0 3.3em;max-height:6.8em;display:flex;align-items:center;gap:.5em;padding:.2em .6em .2em .4em;border-radius:.5em;background:linear-gradient(90deg,rgba(92,60,160,.5),rgba(26,16,52,.6));border:.1em solid #6b5636}
+.rw26.dn{border-color:#5f9a55}.rw26.on{background:linear-gradient(90deg,rgba(150,104,40,.75),rgba(60,36,80,.7));border-color:#ffd77e}.rw26.lock{background:rgba(20,14,34,.7);border-color:#453c5c}.rw26.lock .tx26,.rw26.lock .no26{opacity:.6}
+.no26{width:1.75em;height:1.75em;flex:none;display:flex;align-items:center;justify-content:center;font:700 1.15em/1 Cinzel,serif;color:#ffe3a0;border-radius:50%;background:#160d2c;border:.09em solid #c8902c}.no26 .gl19{width:1.9em;height:1.9em}
+.mo26{width:2.7em;height:2.7em;flex:none;object-fit:contain}.rw26.lock span.mo26{display:none}
+.tx26{flex:1;min-width:0}.tx26 b{display:block;font:700 1em/1.15 Cinzel,serif;color:#fff3d0}.tx26 small{font-size:.8em;color:#cfc3e6}
+.st26{display:flex;gap:.1em;flex:none}.st26 .s16{width:1.35em;height:1.35em}.lo26{width:1.6em;flex:none}
+.dt26{padding:.5em .55em .55em;border-radius:.5em;background:rgba(0,0,0,.3);border:.08em solid rgba(216,164,65,.4);display:flex;flex-direction:column;gap:.45em}
+.mn26{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:.2em}.mn26 div{display:flex;flex-direction:column;align-items:center;gap:.1em}.mn26 img{height:3em;max-width:100%;object-fit:contain}.mn26 span{font-size:.74em;line-height:1.1;text-align:center;color:#e6dcf6}
+.go26{display:flex;justify-content:space-around;gap:.4em;font-size:.82em;line-height:1.15}.go26 span{display:flex;align-items:center;gap:.3em;color:#b9aed0}.go26 .on{color:#fff}.go26 .s16{width:1.35em;height:1.35em}
+.le26{display:flex;align-items:center;gap:.55em}.le26 img{width:2.5em;height:2.5em;object-fit:contain;flex:none}.le26 p{margin:0;font-size:.84em;line-height:1.25;color:#e6dcf6}.le26 b{color:#ffb04a}.le26.no img{filter:brightness(.55) saturate(.6)}
+.fa26{margin:0;font-size:.84em;color:#ff9a8a;text-align:center}.bt26{width:100%;box-sizing:border-box;justify-content:center;text-align:center;margin:0}
+.nk26{display:flex;align-items:center;justify-content:center;gap:.4em;padding:.5em;font-size:.95em;color:#ffb0a0}.nk26 img{width:1.4em}`;document.head.appendChild(st);}
 
 // cloud17.js: the player's profile and the save in the cloud (Firebase Authentication + Cloud Firestore, no server of our own).
 //  - the profile comes first: right after the splash, before the hero choice (Google, Apple when it is switched on, or guest);
@@ -7086,7 +7076,7 @@ const hash17=s=>{let h=2166136261;for(let i=0;i<s.length;i++)h=Math.imul(h^s.cha
 const parse17=s=>{try{const x=JSON.parse(s);return x&&x.roster?x:null;}catch(e){return null;}};
 const local17=()=>{let s=null;try{s=localStorage.getItem(SAVE_KEY);}catch(e){}const x=s&&parse17(s);return x?{raw:s,x}:null;};
 /* only what the player has achieved counts as a change, not the new daily quests or the time of day */
-const fp17=x=>hash17(JSON.stringify([x.gold,x.wood,x.stone,x.gems,Object.keys(SPEC).map(k=>x[k]||0),x.roster,x.inv,x.up,x.lv,x.party,x.q,x.pets,x.pet,x.runs,x.tierMax,x.rank,x.pity,x.fallen,x.patron,...(x.a2?[x.a2]:[])]));
+const fp17=x=>hash17(JSON.stringify([x.gold,x.wood,x.stone,x.gems,Object.keys(SPEC).map(k=>x[k]||0),x.roster,x.inv,x.up,x.lv,x.party,x.q,x.pets,x.pet,x.runs,x.tierMax,x.rank,x.pity,x.fallen,x.patron,...(x.a2?[x.a2]:[]),...(x.tl?[x.tl]:[])]));
 const sum17=x=>({lvl:Math.max(1,...Object.values(x.roster).map(r=>r.lvl||1)),stages:Object.values(x.lv||{}).filter(l=>l&&l.done).length,heroes:Object.keys(x.roster).length,gold:x.gold|0,gems:x.gems|0});
 const when17=t=>{const d=t&&t.toMillis?t.toMillis():+t;if(!d)return 'unknown time';const m=Math.round((Date.now()-d)/6e4);return m<2?'just now':m<90?m+' minutes ago':m<2160?Math.round(m/60)+' hours ago':new Date(d).toLocaleDateString('en-GB',{day:'numeric',month:'long'});};
 
@@ -7617,7 +7607,7 @@ P('a2_15_crack',8,4,'It Can Be Done','The crack was as thin as a hair. He looked
 const act2on=()=>!!S&&!!(S.lv[LEVELS[LEVELS.length-1].id]||{}).done;
 // a finished Tier II run opened Tier III (tierMax 2): then all five stages were completed on Tier II, also in saves older than S.a2
 const a2got=p=>!!(S&&(S.a2&&S.a2[p.k]||tierMax(p.reg)>=2));
-const a2lock=p=>`Complete ${st6lv(p).n} on Tier II or higher to unlock this page.${tierMax(p.reg)<1?`<br><small>Tier II opens after a full run of ${REGIONS[p.reg].n}: all five stages without going home.</small>`:''}`;
+const a2lock=p=>`Complete ${st6lv(p).n} on Tier II or higher to unlock this page.${tierMax(p.reg)<1?`<br><small>Tier II opens when the boss of ${REGIONS[p.reg].n} is beaten.</small>`:''}`;
 {const o=finishLevel;finishLevel=function(){const D=L.D,p=L.tier>0&&ST6.find(q=>q.a2&&q.reg===D.reg&&q.s[0]===D.li);if(p){S.a2=S.a2||{};S.a2[p.k]=1;}return o.apply(this,arguments);};}
 // the new page is shown once, after the victory and before the result card
 {const o=showChapterEnd;showChapterEnd=function(){const D=L&&L.D,a=arguments,self=this;if(!D||!S||!(L.tier>0)||!act2on())return o.apply(self,a);
@@ -7901,7 +7891,7 @@ const PT={KEY:'cl_playtest_v1',MAX:6000,ev:[],sid:null,tid:null,t0:0,lvT0:0,step
   if(!PT.tid)PT.tid=Math.random().toString(36).slice(2,8);
   PT.sid=Math.random().toString(36).slice(2,8);PT.t0=Date.now();
 })();
-const PT_URL='https://script.google.com/macros/s/AKfycbz2Hp-H6KBugT66yL9_tcO__OeF2kLVPQ1rDI-_qHDmTlX-JBzs6SlJld0-kkyk1l57/exec',PT_BUILD='7990093';
+const PT_URL='https://script.google.com/macros/s/AKfycbz2Hp-H6KBugT66yL9_tcO__OeF2kLVPQ1rDI-_qHDmTlX-JBzs6SlJld0-kkyk1l57/exec',PT_BUILD='e418751';
 let ptSending=false;
 let ptSaveT=null;
 function ptSave(){try{if(PT.ev.length>PT.MAX)PT.ev.splice(0,PT.ev.length-PT.MAX);localStorage.setItem(PT.KEY,JSON.stringify({tid:PT.tid,ev:PT.ev}));}catch(e){}}
