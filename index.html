@@ -1388,12 +1388,11 @@ function dmgMon(m,d,o){if(m.dead||m.hide)return;o=o||{};const t=o.t||'phys',e=m.
 function aoe(x,y,r,d,o){monsNear(x,y,r).forEach(m=>dmgMon(m,d*(.9+R()*.2),{...o,sure:1}));}
 function aggroCamp(m){if(m.camp){if(!m.camp.aggro){m.camp.aggro=true;m.camp.mons.forEach(x=>{if(!x.dead&&!x.aggro){x.aggro=true;txt(x.x,x.y-x.e.h-6,'!','#ff4a4a',26,{life:.6,vy:-30});}});if(m.camp.boss){sfx('roar');shake(10);setMusic('boss');}}}else m.aggro=true;}
 function killMon(m){m.dead=true;m.deadT=0;sfx('die');S.kills[m.k]=(S.kills[m.k]||0)+1;dq('hunt',m.k);if(m.elite||m.boss)dq('elite');
-  {const sp=(REGIONS[L.D.reg]||REGIONS[0]).spec,n=rround((m.boss?TUNE.dropBoss:m.elite?TUNE.dropElite:R()<TUNE.dropNormal?1:0)*diffMul(DT_()).res);for(let i=0;i<n;i++)later(.2+i*.08,()=>fly(sp,m.x,m.y-30,0,0,true,()=>{S[sp]++;uiPop(sp,1);}));}
   const pal={skeleton:['#efebdf','#cfc8b8'],boneArcher:['#efebdf','#cfc8b8'],lich:['#2affb0','#efebdf','#3a2a5a'],spider:['#6a3a7a','#c0ff6a'],spiderQueen:['#6a3a7a','#c0ff6a'],wraith:['#7affea','#4a5a7a'],imp:['#ff7a2a','#d04a3a'],infernal:['#ffb03a','#ff5a2a'],hellhound:['#ff6a2a','#4a2a2a'],abyssLord:['#ff6aff','#4a1a5a','#fff'],demon:['#8a3a5a','#ff8a2a'],frostwolf:['#fff','#bfeaff'],ogre:['#bfeaff','#fff']}[m.k]||['#79c043','#5a9a30','#fff'];
   burst(m.x,m.y-m.e.h*.4,pal,m.boss?60:m.elite?30:14,m.boss?380:220,m.boss?9:5);
   shake(m.boss?22:m.elite?8:2);if(m.boss||m.elite)hitstop(.12);
   partyXp(monXp(m.k,m.lv));
-  let g=0;if(m.elite)g=5;else if(!m.boss&&R()<.3)g=1;g=rround(g*goldMul());
+  let g=0;if(m.elite)g=TUNE.goldElite;else if(!m.boss&&R()<TUNE.goldNormal)g=1;g=rround(g*goldMul());
   for(let i=0;i<g;i++)later(i*.06,()=>fly('gold',m.x,m.y-30,0,0,true,()=>{S.gold+=isPatron()&&R()<.2?2:1;sfx('coin');uiPop('gold',1);}));
   if(m===L.mark)L.mark=null;
   if(m.camp){const c=m.camp;if(c.mons.every(x=>x.dead)){c.cleared=true;if(!c.respawn){L.ls.cleared[c.id]=true;later(.6,()=>advanceSteps());}if(c.boss)setMusic(lvMus());}}}
@@ -1539,7 +1538,7 @@ function endBear(h){h.bear=0;h.maxHp-=h.bearAdd||0;h.hp=Math.min(h.hp,h.maxHp);h
 function harvest(h,n){n.hp--;n.shake=1;h.atk=1;h.face=n.x<h.x?-1:1;const th=L.D.theme;
   if(n.k==='tree'||n.k==='branch'){sfx('chop');burst(n.x,n.y-40,th==='under'?['#3a8ab8','#9af0ff','#e8dcc8']:th==='abyss'?['#4a3a44','#c06aff']:th==='snow'?['#fff','#2f7a66','#a8693a']:['#3aa34a','#a8693a','#7ad66a'],6,170,4);}
   else{sfx('pick');burst(n.x,n.y-20,n.k==='ore'?['#ffcf3a','#fff','#8f8aa2']:['#c7cede','#98a1b4'],6,170,4);}
-  const res=n.res;if(n.hp<=0)fly(res,n.x,n.y-30,0,0,true,()=>{S[res]++;uiPop(res,1);if(res==='gold')sfx('coin');});
+  const res=n.res;if(n.hp<=0&&n.k==='spec')L.ls.sp=(L.ls.sp||0)+1;if(n.hp<=0)fly(res,n.x,n.y-30,0,0,true,()=>{S[res]++;uiPop(res,1);if(res==='gold')sfx('coin');});
   if(n.hp<=0){n.dead=true;burst(n.x,n.y-30,['#98a1b4','#c7cede','#fff'],14,240,6);shake(2);}}
 
 /* ---------- main update ---------- */
@@ -2518,7 +2517,7 @@ Object.assign(ITEMS,{
 const LEG_ORDER=['lw1','lw2','la1','lw3','lt1','la2','lw4','lw5','lt2'];
 /* --- upgrades: tier 3+ and legendary items, forever --- */
 const upLv=id=>(S&&S.up&&S.up[id])||0;
-const canUp=id=>{const it=ITEMS[id];return (it.rar||1)>=2&&(it.slot!=='ability'||it.rar===4);};
+const canUp=id=>{const it=ITEMS[id];return it.slot!=='ability'||it.rar===4;};
 function upCost(id){const it=ITEMS[id],u=upLv(id);const sp=it.cost?Object.keys(it.cost)[0]:REGIONS[Math.min(8,Math.max(0,(it.tier||1)-2))].spec;
   return {gold:Math.round(it.price*.5*Math.pow(1.4,u)),res:{[sp]:6+5*u},gems:it.leg?1+Math.floor(u/2):Math.floor(u/3)};}
 function afford(c){if(S.gold<(c.gold||0))return false;if((S.gems||0)<(c.gems||0))return false;for(const k in c.res||{})if((S[k]||0)<c.res[k])return false;return true;}
@@ -2547,7 +2546,7 @@ const petVal=k=>{const p=PETS[k];const pb=S.party.reduce((s,c)=>s+(perkSum(c,S.r
 const QUESTS=[];REGIONS.forEach((R,i)=>{const ids=R.lv.map(d=>d.id);
   QUESTS.push({id:R.id+'_q0',reg:i,n:`${R.n}: The Way In`,d:`Complete ${R.names[0]}, ${R.names[1]} and ${R.names[2]} with at least 6 stars between them.`,g:1,lv:ids.slice(0,3),stars:6});
   QUESTS.push({id:R.id+'_q1',reg:i,n:`${R.n}: Bring Down ${EN[R.boss].n.split(',')[0]}`,d:`Complete ${R.names[3]} and defeat ${EN[R.boss].n} in ${R.names[4]}.`,g:1,lv:ids.slice(3,5),stars:0});
-  QUESTS.push({id:R.id+'_q2',reg:i,n:`${R.n}: Master of the Land`,d:`Earn all 15 stars in ${R.n}: every prisoner, every chest, and the boss without losing a hero, fast.`,g:2,lv:ids,stars:15});});
+  QUESTS.push({id:R.id+'_q2',reg:i,n:`${R.n}: Master of the Land`,d:`Earn all 15 stars in ${R.n}: every prisoner, every chest, and the boss without losing a hero, fast.`,g:1,lv:ids,stars:15});});
 function questProg(q){const D=q.lv.map(id=>LEVELS.find(l=>l.id===id));const done=D.filter(d=>S.lv[d.id]&&S.lv[d.id].done).length;const st=D.reduce((s,d)=>s+lvStars(d).reduce((a,b)=>a+b,0),0);
   return {done,need:D.length,st,ok:done===D.length&&st>=q.stars};}
 
@@ -2876,10 +2875,10 @@ function renderVillage(){const qn=claimable(),kOpen=regDone(0)||S.pets.length;
   <div class="vfoot">${isPatron()?'<b style="color:#f2c66a">Patron</b> · ':''}${S.qn} quests done · Lord's gift in ${10-(S.qn%10)} quest${10-(S.qn%10)>1?'s':''}</div>`;
   vcv=$('vcv');vctx=vcv.getContext('2d');vcv.width=0;setTimeout(placeHot,0);}
 function forgeModal(){const ids=[...new Set(S.inv)].filter(canUp).sort((a,b)=>rarOf(b)-rarOf(a));
-  modal(`<div class="mh hd">The Forge</div><p class="mp">Durgin's forge burns day and night. Rare, Unique and Legendary gear can be forged higher forever. Every level adds a small, permanent bonus: +1% attack on weapons, +1% health on armor, half of each on trinkets.</p>
+  modal(`<div class="mh hd">The Forge</div><p class="mp">Durgin's forge burns day and night. Every level adds a small, permanent bonus: +1% attack on weapons, +1% health on armor, half of each on trinkets. Common gear takes the materials of the first 2 lands, Rare 4, Unique 6, Legendary all 9 and Mistgems.</p><div class="mbt" style="margin:.2em 0 .5em"><div class="btn b sm tap" data-a="treasury25">Short of gold? Exchange Mistgems</div></div>
   <div class="qlist">${ids.length?ids.map(id=>{const it=ITEMS[id],u=upLv(id),c=upCost(id);return `<div class="qrow frame big"><div class="ic r${rarOf(id)}" style="font-size:.85em;flex:none"><img src="${icon(it.ic)}">${u?`<span class="cnt">+${u}</span>`:''}</div>
-    <div class="qt"><b style="color:${RAR[rarOf(id)].c}">${it.n} ${u?'+'+u:''}</b><div style="font-size:.8em">${statLine(itemSt(id))}</div>${costHTML(c)}</div><div class="qr"><div class="btn gold sm tap ${afford(c)?'':'d'}" data-a="upgrade" data-v="${id}">+${u+1}</div></div></div>`;}).join(''):'<p class="mp" style="opacity:.7">Buy Rare or better gear from the Merchant first.</p>'}</div>`,{forge:1});}
-function storesModal(){modal(`<div class="mh h">Village Stores</div><p class="mp">Rare materials found only in their own lands. Used to buy legendary gear and to upgrade it at the Forge.</p>
+    <div class="qt"><b style="color:${RAR[rarOf(id)].c}">${it.n} ${u?'+'+u:''}</b><div style="font-size:.8em">${statLine(itemSt(id))}</div>${costHTML(c)}</div><div class="qr"><div class="btn gold sm tap ${afford(c)?'':'d'}" data-a="upgrade" data-v="${id}">+${u+1}</div></div></div>`;}).join(''):'<p class="mp" style="opacity:.7">Buy gear from the Merchant or find it in battle first.</p>'}</div>`,{forge:1});}
+function storesModal(){modal(`<div class="mh h">Village Stores</div><p class="mp">Rare materials found only in their own lands. Used to upgrade gear at the Forge. The later the land, the rarer its material: a stage gives up to 9 in the first land and 1 in the last.</p>
   <div class="stores">${Object.keys(SPEC).map((k,i)=>`<div class="srow ${regUnlocked(i)?'':'lock'}"><img src="${icon(k)}"><b>${SPEC[k].n}</b><span>${REGIONS[i].n}</span><i>${S[k]||0}</i></div>`).join('')}
   <div class="srow"><img src="${icon('gem')}"><b>Mistgems</b><span>Quest rewards</span><i>${S.gems}</i></div></div>`);}
 
@@ -2926,7 +2925,7 @@ function kennelModal(choose){const free=!S.pets.length;
 
 /* ---------- items, forge ---------- */
 function statLine(st,mu){mu=mu||1;return Object.keys(st||{}).filter(k=>st[k]).map(k=>{const at=ATTRS.includes(k),r=k.startsWith('r_')||k.startsWith('d_');return `<span class="sl ${at?'at':r?'rs':''}">${at||r?'':`<img src="${icon('s_'+k)}">`}${r?`<i class="dtd" style="background:${DT[k.slice(2)].c}"></i>`:''}+${+(st[k]*(at?1:mu)).toFixed(1)}${STAT[k].u} ${STAT[k].n}</span>`;}).join('');}
-function costHTML(c){return `<span class="cost"><span><img src="${icon('gold')}">${c.gold}</span>${Object.keys(c.res||{}).map(k=>`<span class="${(S[k]||0)>=c.res[k]?'':'no'}"><img src="${icon(k)}">${c.res[k]}</span>`).join('')}${c.gems?`<span class="${S.gems>=c.gems?'':'no'}"><img src="${icon('gem')}">${c.gems}</span>`:''}</span>`;}
+function costHTML(c){return `<span class="cost"><span class="${S.gold>=(c.gold||0)?'':'no'}"><img src="${icon('gold')}">${c.gold}</span>${Object.keys(c.res||{}).map(k=>`<span class="${(S[k]||0)>=c.res[k]?'':'no'}"><img src="${icon(k)}">${c.res[k]}</span>`).join('')}${c.gems?`<span class="${S.gems>=c.gems?'':'no'}"><img src="${icon('gem')}">${c.gems}</span>`:''}</span>`;}
 function itemTip(id,extra){const it=ITEMS[id],u=upLv(id),ab=it.ab||it.wab;return `<div class="tip"><div class="ic r${rarOf(id)}"><img src="${icon(it.ic)}">${u?`<span class="cnt">+${u}</span>`:''}</div><div class="tx"><b class="n">${it.n}${u?` +${u}`:''}</b>
   <span style="font-size:.85em;font-family:Cinzel,serif;color:${RAR[rarOf(id)].c}">${RAR[rarOf(id)].n} ${SLOTN[it.slot==='ability'?'ab0':it.slot].replace(' I','')}${it.caster?' · spellcasters only':''}</span><br>${statLine(itemSt(id))}
   ${ab?`<div class="abl"><img src="${icon('ab_'+ab)}"><span><b style="color:#f2c66a">${ABN[ab]}</b> · ${it.cd} s cooldown${it.wab?' · active from gear':''}<br>${ABD[ab]||it.d}</span></div>`:''}
@@ -3072,7 +3071,7 @@ function act(a,v){sfx('click');
     case 'petset':S.pet=v;save();kennelModal();break;
     case 'hero':heroModal(v);break;
     case 'setsub':{const [c,id]=v.split('|');S.roster[c].sub=id;save();sfx('shield');heroModal(c);if(screen==='heroes')renderHeroes();break;}
-    case 'upgrade':{const c=upCost(v);if(!afford(c)){toast('Not enough materials.');sfx('deny');break;}pay(c);S.up[v]=upLv(v)+1;save();sfx('lvl');toast(`${ITEMS[v].n} forged to +${S.up[v]}!`,'anvil');
+    case 'upgrade':{const c=upCost(v);if(!afford(c)){toast(S.gold<c.gold&&afford({...c,gold:0})?`Need ${c.gold-S.gold} more gold. The Treasury gives ${GEMGOLD} for a Mistgem.`:'Not enough materials.');sfx('deny');break;}pay(c);S.up[v]=upLv(v)+1;save();sfx('lvl');toast(`${ITEMS[v].n} forged to +${S.up[v]}!`,'anvil');
       if(modalCtx&&modalCtx.forge)forgeModal();else if(heroSel&&$('modal').classList.contains('on')&&!shopSel)heroModal(heroSel.c,false,heroSel.sel);else if($('modal').classList.contains('on'))act('invinfo',v);if(screen==='shop')renderShop();if(screen==='heroes')renderHeroes();break;}
     case 'status':statusModal(+v);break;
     case 'lockinfo':{const lv=LEVELS.find(l=>l.cages.some(c=>c.hero===v));modal(`<div class="hs"><img class="big" src="${full(v)}" style="filter:brightness(0) opacity(.6)"><div><div class="mh h">A hero awaits</div><p class="mp">${S.tavern.includes(v)?'This hero can be hired at the Merchant\'s tavern'+(lv?`, or freed in ${lv.n} (${REGIONS[lv.reg].n}).`:'.'):lv?`This hero is held captive in ${lv.n} (${REGIONS[lv.reg].n}).`:'This hero awaits in a later land.'}</p></div></div>`);break;}
@@ -3083,7 +3082,7 @@ function act(a,v){sfx('click');
     case 'unequip':{const [c,k]=v.split('|');S.roster[c].eq[k]=null;save();heroModal(c,false,null);if(screen==='heroes')renderHeroes();break;}
     case 'party':{const i=S.party.indexOf(v);if(i>=0){if(S.party.length>1)S.party.splice(i,1);}else if(S.party.length<4)S.party.push(v);save();renderHeroes();heroModal(v);break;}
     case 'shopsel':shopSel=v;renderShop();break;
-    case 'buy':{const it=ITEMS[v],c=buyCost(v);if(it.tier>CH_TIER())break;if(!afford(c)){toast('Not enough materials.');sfx('deny');break;}pay(c);S.inv.push(v);save();sfx('coin');toast(`Bought ${it.n}. Equip it in the Hall of Heroes.`,it.ic);renderShop();break;}
+    case 'buy':{const it=ITEMS[v],c=buyCost(v);if(it.tier>CH_TIER())break;if(!afford(c)){toast(S.gold<c.gold&&afford({...c,gold:0})?`Need ${c.gold-S.gold} more gold. The Treasury gives ${GEMGOLD} for a Mistgem.`:'Not enough materials.');sfx('deny');break;}pay(c);S.inv.push(v);save();sfx('coin');toast(`Bought ${it.n}. Equip it in the Hall of Heroes.`,it.ic);renderShop();break;}
     case 'sellitem':{if(invFree(v)<=0)break;S.inv.splice(S.inv.indexOf(v),1);S.gold+=sellPrice(v);if(!S.inv.includes(v))delete S.up[v];save();sfx('coin');toast(`Sold ${ITEMS[v].n} for ${sellPrice(v)} gold.`,'gold');renderShop();break;}
     case 'attrinfo':toast(`${ATTRL[v]}: ${ATTRD[v]}`);break;
     case 'sell':{const [k,n]=v.split('|');const q=Math.min(+n,S[k]);if(!q)break;S[k]-=q;S.gold+=q*SELL[k];save();sfx('coin');renderShop();break;}
@@ -3102,12 +3101,12 @@ const GEMPACKS=[{id:'g1',gems:10,price:'€0.99'},{id:'g2',gems:55,price:'€4.9
 const PATRON={price:'€4.99 / month',perks:['6 daily quests instead of 3','1 free quest reroll every day','+20% gold from every battle','Patron crest on your village hall']};
 function dqGen(i,rs){const un=REGIONS.filter((r,j)=>regUnlocked(j)),R=un[Math.floor(rs()*un.length)],t=R.tier,pick=a=>a[Math.floor(rs()*a.length)];
   const types=['hunt','hunt','clear','rescue','treasure','gather','abil','element','elite','flawless'];if(regDone(R.idx))types.push('boss','fast');
-  const k=pick(types);let q={k,reg:R.idx,n:1,g:1,gold:40+t*25,res:{[R.spec]:1+Math.ceil(t/3)}};   // every daily quest pays exactly 1 Mistgem
+  const k=pick(types);let q={k,reg:R.idx,n:1,g:1,gold:40+t*25,res:{[R.spec]:Math.ceil(CAP25(R.idx)/3)}};   // every daily quest pays exactly 1 Mistgem
   switch(k){case 'hunt':{const m=pick(R.mob);q.m=m;q.n=10+Math.floor(rs()*12);q.t=`Hunt ${q.n} ${EN[m].n}${q.n>1?'s':''} in ${R.n}`;break;}
     case 'clear':q.n=2+Math.floor(rs()*2);q.t=`Complete ${q.n} levels in ${R.n}`;break;
     case 'rescue':q.n=2+Math.floor(rs()*3);q.t=`Free ${q.n} prisoners anywhere`;break;
     case 'treasure':q.n=3+Math.floor(rs()*3);q.t=`Open ${q.n} treasure chests`;break;
-    case 'gather':q.sp=R.spec;q.n=7+Math.floor(rs()*7);q.t=`Gather ${q.n} ${SPEC[R.spec].n}`;break;
+    case 'gather':q.sp=R.spec;q.n=Math.max(1,Math.round(CAP25(R.idx)*(.8+rs()*.7)));q.t=`Gather ${q.n} ${SPEC[R.spec].n}`;break;
     case 'abil':q.n=15+Math.floor(rs()*20);q.t=`Use active abilities ${q.n} times`;break;
     case 'element':{const ty=pick(['fire','frost','storm','holy','nature','arcane','shadow']);q.ty=ty;q.n=Math.round((300+rs()*300)*(1+.45*(t-1))/10)*10;q.t=`Deal ${q.n.toLocaleString('en')} ${DT[ty].n.toLowerCase()} damage`;break;}
     case 'elite':q.n=2+Math.floor(rs()*3);q.t=`Defeat ${q.n} elites or lieutenants`;break;
@@ -3155,6 +3154,7 @@ function questsModal(){dqRefresh();const tabs=`<div class="tabs" style="margin:.
       ${st==='claimed'?'<b style="color:#9fff8a">✓</b>':p.ok?`<div class="btn gold sm tap" data-a="claim" data-v="${q.id}">Claim</div>`:''}</div></div>`;}).join('')}</div>`;}
   else body=`<div class="testmode">TEST MODE · no real payment is taken. Store billing is connected at release.</div>
     <div class="sec" style="margin:.4em 0">Mistgems</div><div class="packs">${GEMPACKS.map(p=>`<div class="pack frame tap ${p.best?'best':''}" data-a="buygems" data-v="${p.id}">${p.tag?`<span class="ptag">${p.tag}</span>`:''}<img src="${icon('gem')}"><b>${p.gems}</b><span class="btn gold sm">${p.price}</span></div>`).join('')}</div>
+    ${exch25()}
     <div class="sec" style="margin:.8em 0 .4em">Patron of Oakhaven</div><div class="patron frame"><ul>${PATRON.perks.map(x=>`<li>${x}</li>`).join('')}</ul>
     ${isPatron()?`<b style="color:#9fff8a">Active until ${new Date(S.patron).toLocaleDateString('en-GB')}</b>`:`<div class="btn gold tap" data-a="patron">${PATRON.price}</div>`}</div>
     <p class="mp" style="font-size:.8em;opacity:.8">Everything Mistgems buy can also be earned by playing: quests, bosses and the Lord's gift.</p>`;
@@ -3604,13 +3604,13 @@ function mapDecor(){let sd=777;const rnd=()=>{sd=(sd*16807)%2147483647;return sd
 
 /* ================= ECONOMY & DIFFICULTY TUNING =================
    One place for the numbers. Runs after world.js has generated LEVELS.
-   - fewer materials per level, every node gives 1, monsters drop less
+   - fewer materials per level, every node gives 1, monsters drop little gold
    - items and forge upgrades cost more
    - camps respawn on every visit; finished levels can be replayed for loot */
 const TUNE={
   specNodes:3,                    // region-material nodes per normal level
   specRewardMul:.23,              // region-material story rewards (share of the raw values in levels2.js / world.js)
-  dropNormal:.03, dropElite:.6, dropBoss:2, // region materials dropped by a monster (chance or average number)
+  goldNormal:.15, goldElite:3,     // gold of a monster (chance of 1 / amount); gear drops and region material: econ25.js
   chestMul:.75, itemPriceMul:1.6, itemResMul:1.5,
   buildShare:.8,                  // a building never costs more than 80% of the wood/stone one run of that level gives
 };
@@ -3632,7 +3632,7 @@ for(const id in ITEMS){const it=ITEMS[id];if(it.price)it.price=Math.round(it.pri
 
 /* ---- difficulty ---- monsters no longer copy the party's gear: better gear really makes the game easier.
    Harder content comes from the difficulty tiers (rules.js) instead. */
-const T1HP=[1,1.1,1.05,1.15,1.2,1.25,1.25,1.25,1.1],T1DMG=[1,1.12,1.05,1.25,1.35,1.4,1.4,1.28,1.1],T1BOSS=[.94,1.02,1,.95,1.1,1.1,.97,1.02,.9];   // tier I, by region: combos and boss items made the later lands too easy
+const T1HP=[1,1.1,1.05,1.15,1.2,1.22,1.22,1.18,1.07],T1DMG=[1,1.12,1.05,1.25,1.35,1.37,1.36,1.18,1.06],T1BOSS=[.94,1.02,1,.95,1.1,1.1,.97,1.02,.9];   // tier I, by region: combos and boss items made the later lands too easy
 function levelDiff(D){const d=diffMul(DT_());return D.idx===0&&!DT_()&&!(L&&L.replay)?{...d,dmg:.7}:DT_()?d:{...d,hp:d.hp*T1HP[D.reg],dmg:d.dmg*T1DMG[D.reg]};}   // the first level is started alone, so its enemies hit softer
 
 /* ---- replay: a finished level becomes a hunt for its boss (or all camps) ---- */
@@ -3642,15 +3642,15 @@ function replayText(){const t=replayTargets(),done=t.filter(c=>L.ls.cleared[c.id
   return boss?`Replay · Defeat ${boss.e.n} again`:`Replay · Clear the camps ${done}/${t.length}${needDef15()?' · Hold the watchtower':''}`;}
 {const o=update;update=function(dt){o.apply(this,arguments);
   if(L&&L.replay&&!L.replay.won&&L.state==='play'){const t=replayTargets();if(t.length&&t.every(c=>L.ls.cleared[c.id])&&!needDef15()){L.replay.won=true;
-    const g=Math.round(8*((REGIONS[L.D.reg]||REGIONS[0]).tier||1)*goldMul());S.gold+=g;later(.4,()=>toast(`Replay bonus +${g} gold`,'gold'));finishLevel();}}};}
+    const g=Math.round(6*((REGIONS[L.D.reg]||REGIONS[0]).tier||1)*goldMul());S.gold+=g;later(.4,()=>toast(`Replay bonus +${g} gold`,'gold'));finishLevel();}}};}
 
 /* ================= RARE FINDS =================
-   Very rarely a level hides a glinting cache in an out-of-the-way spot (3% per visit, never in boss stages) with an
-   epic item. Elites (0.3%) and bosses (2%) can drop one too. Every epic item exists once: when all are owned the find
-   is region material. Legendary items come only from region bosses at the end of a full run (runs15.js). */
-const RARE={cache:.03,elite:.003,boss:.02};
+   Very rarely a level hides a glinting cache in an out-of-the-way spot (2% per visit, never in boss stages) with an
+   epic item. Elites (0.2%) and bosses (1.4%) can drop one too. Every epic item exists once: when all are owned the find
+   is gold. Legendary items come only from region bosses at the end of a full run (runs15.js). */
+const RARE={cache:.02,elite:.002,boss:.014};
 function rareItem(){const t=DT_()?10:L&&L.D&&L.D.reg!=null?REGIONS[L.D.reg].tier:1,c=epicLeft();const n=c.filter(id=>(ITEMS[id].tier||1)<=t+1),p=n.length?n:c;
-  if(!p.length){const sp=REGIONS[L.D.reg].spec;S[sp]+=4;uiPop(sp,4);return null;}return p[Math.floor(Math.random()*p.length)];}
+  if(!p.length){S.gold+=100;uiPop('gold',100);return null;}return p[Math.floor(Math.random()*p.length)];}
 function grantRare(id,x,y,src){if(!id)return;S.inv.push(id);sfx('freed');burst(x,y-30,['#fff4a0','#ffd24a','#c06aff','#fff'],34,320,6);
   txt(x,y-90,('Rare find! ')+ITEMS[id].n,'#c08aff',24,{life:2.2});
   later(.4,()=>toast(`Rare ${src}: ${ITEMS[id].n}!`,ITEMS[id].ic));save();}
@@ -4033,8 +4033,13 @@ const FORGE={weapon:{atk:1},armor:{hp:1},trinket:{atk:.5,hp:.5},ability:{atk:.5}
 function itemSt(id,u){const it=ITEMS[id],t={...it.st};u=u==null?upLv(id):u;const f=FORGE[it.slot]||{};if(u)for(const k in f)t[k]=(t[k]||0)+f[k]*u;return t;}
 const forgeTxt=id=>Object.entries(FORGE[ITEMS[id].slot]).map(([k,v])=>`+${v}% ${STAT[k].n}`).join(', ');
 const priceMul=()=>1-Math.min(.2,partyBest('persuasion')/100);
-upCost=function(id){const it=ITEMS[id],u=upLv(id),sp=it.cost?Object.keys(it.cost)[0]:REGIONS[Math.min(8,Math.max(0,(it.tier||1)-2))].spec;
-  return {gold:Math.round((30+it.price*.04)*Math.pow(1.13,u)*priceMul()),res:{[sp]:2+Math.floor(u*.8)},gems:it.leg&&u%5===4?1:0};};
+/* the Forge (see econ25.js). mat = how many stages' worth of each material the first level takes, by rarity; +15% of it per forge level */
+const CAP25=reg=>9-reg;                                   // region material a stage gives at most
+const FORGE25={lands:[0,2,4,6,9],mat:[0,.35,.5,.7,1],matUp:.15,gold:[0,.5,1,3,5],base:150,goldUp:1.13};
+upCost=function(id){const r=rarOf(id),u=upLv(id),F=FORGE25,k=F.mat[r]*(1+F.matUp*u),res={};let next=0;const l=[];
+  for(let i=F.lands[r]-1;i>=0;i--){next=Math.max(next+1,Math.round(CAP25(i)*k));l.unshift([REGIONS[i].spec,next]);}   // an earlier land is always asked for more than a later one
+  l.forEach(([s,n])=>{res[s]=n;});
+  return {gold:Math.round(F.base*F.gold[r]*Math.pow(F.goldUp,u)*priceMul()/5)*5,res,gems:r===4?1+Math.floor(u/5):0};};
 
 /* --- monsters: six attributes by kind; they rise with level like a hero's --- */
 const MK={brute:{str:16,dex:10,con:16,int:6,wis:10,cha:8,ac:1},skirm:{str:12,dex:14,con:12,int:9,wis:10,cha:8,ac:0},archer:{str:10,dex:15,con:12,int:9,wis:12,cha:8,ac:0},beast:{str:14,dex:14,con:13,int:3,wis:12,cha:6,ac:0},
@@ -4094,8 +4099,8 @@ function joinRec(){const r=newRec(),ls=S.party.map(c=>S.roster[c]).filter(Boolea
 /* --- rewards per difficulty, skills in the purse --- */
 const goldMul=()=>diffMul(DT_()).gold*(1+pSkill('sleight')/100);
 {const o=startLevel;startLevel=function(){const r=o.apply(this,arguments);L.pbest=null;L.chests.forEach(c=>{c.g=Math.round(c.g*goldMul());});return r;};}
-{const o=completeStep;completeStep=function(i){const s=L.D.steps[i],rw=s.reward||{},g=Math.round((rw.gold||0)*(goldMul()-1)),rm=diffMul(DT_()).res-1;
-  const r=o.apply(this,arguments);if(g>0){S.gold+=g;uiPop('gold',g);}if(rw.res&&rm>0)for(const k in rw.res){const n=Math.round(rw.res[k]*rm);S[k]+=n;uiPop(k,n);}partyXp(L.D.xpStep);return r;};}
+{const o=completeStep;completeStep=function(i){const s=L.D.steps[i],rw=s.reward||{},g=Math.round((rw.gold||0)*(goldMul()-1));
+  const r=o.apply(this,arguments);if(g>0){S.gold+=g;uiPop('gold',g);}partyXp(L.D.xpStep);return r;};}
 {const o=finishLevel;finishLevel=function(){partyXp(L.D.xpDone);{const ls=L.ls,first=!ls.done||ls.by;if(first)ls.by=[...new Set([...(ls.by||[]),...L.heroes.map(h=>h.c)])];}return o.apply(this,arguments);};}
 
 /* --- hero screen: attribute points and skills --- */
@@ -4225,7 +4230,7 @@ const GUIDE={
   gr19(gl19('up','#7dff8a'),'Attribute points','2 points at levels 4, 8, 12, 16 and 19. The limit is 20.'),
   gr19(gl19('crown','#ffd45a'),'Subclass','Chosen at level 3. Gives a spell at level 6 and bonuses at 3, 9, 12, 15 and 18.'),
   gr19(img19('w3'),'Gear','Five places: weapon, armor, trinket and two abilities. <b>Take everything off</b> on the Gear tab empties one hero; the button under the inventory empties all.'),
-  gr19(img19('anvil'),'Forge','A small lasting bonus for every copy of the item.'),
+  gr19(img19('anvil'),'Forge','A small lasting bonus for every copy of the item. Common gear takes materials of the first 2 lands, Rare 4, Unique 6, Legendary all 9 and Mistgems.'),
   gr19(img19('hero'),'Heroes at home','Only heroes who travel gain experience.'),
   gr19(gl19('skull','#ffb04a'),'Tiers','Every land has five. A full run opens the next one. See Runs.')].join('')],
  run:['Runs',()=>`<p class="mp">A <b>run</b> is the five stages of a land in one go. Going to Oakhaven or to the map ends it.</p>${[
@@ -4241,7 +4246,7 @@ const GUIDE={
   <p class="mp">Order does not matter. The same type twice makes a plain combo. Fireball, Meteor and Chain Lightning hit a lone enemy 50% harder.</p>`],
  tips:['Tips',()=>[[gl19('up','#7dff8a'),'Points','<b>Auto</b> picks a sound build. <b>Reset points</b> is free in the village.'],[gl19('shield',RC_.tank),'Tank','Constitution and Dexterity first.'],[gl19('plus',RC_.healer),'Healer','The golden attribute and Medicine.'],[gl19('sword',RC_.damage),'Damage','The golden attribute first.'],
   [gl19('book','#7cc0ff'),'Before a boss','Open the <b>Bestiary</b>. A fire hero against a fire boss is a wasted place.'],[gl19('skull','#ffb04a'),'Boss below 35% health','Most of them get faster. Keep an ability ready.'],[gl19('sun','#ffe27a'),'Undead','They hate holy damage.'],
-  [gl19('leap','#8dff9a'),'Out of reach?','Drag closer. Heroes do not run ahead of you.'],[img19('anvil'),'Stuck?','Replay a finished level for gold and forge the weapon of your best hero.'],[gl19('heart','#ff7a8a'),'Hero in danger','Use an ability. Reviving costs more every time.']].map(x=>gr19(...x)).join('')]};
+  [gl19('leap','#8dff9a'),'Out of reach?','Drag closer. Heroes do not run ahead of you.'],[img19('anvil'),'Stuck?','Replay a finished level for materials and gear, sell what you do not need and forge the weapon of your best hero.'],[gl19('heart','#ff7a8a'),'Hero in danger','Use an ability. Reviving costs more every time.']].map(x=>gr19(...x)).join('')]};
 let guideTab='start';
 function guideModal(){page19(`<div class="mh hd">Adventurer's Guide</div><div class="tabs gtabs">${Object.keys(GUIDE).map(k=>`<div class="tab tap ${k===guideTab?'on':''}" data-a="guidetab" data-v="${k}">${GUIDE[k][0]}</div>`).join('')}</div><div class="bd19 gbody">${GUIDE[guideTab][1]()}</div>`,'b19');}
 
@@ -4675,7 +4680,7 @@ function v6edges(g,T){if(T.oy<=0||V6M!==1)return;const m=T.oy/T.s+4,top=-m,bot=V
 // I2: no silent taps
 function needTxt(c){const m=[];if(S.gold<(c.gold||0))m.push(((c.gold||0)-S.gold)+' gold');if((S.gems||0)<(c.gems||0))m.push(((c.gems||0)-(S.gems||0))+' gems');
   for(const k in c.res||{})if((S[k]||0)<c.res[k])m.push((c.res[k]-(S[k]||0))+' '+k);return 'Need '+m.join(', ');}
-const RES6={gold:'Gold: buys gear, spells and hires.',wood:'Wood: gathered from trees in levels; used for gear and repairs.',stone:'Stone: mined from rocks in levels; used for gear and buildings.',gems:'Gems: rare, from chests and bosses.'};
+const RES6={gold:'Gold: buys gear, spells and hires.',wood:'Wood: gathered from trees in levels; used for gear and repairs.',stone:'Stone: mined from rocks in levels; used for gear and buildings.',gems:'Mistgems: from quests and region bosses. The Treasury gives 100 gold for one.'};
 document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('.lrow.lock,.pslot.empty,.pill[id^=v-],.ab.empty');if(!t)return;
   if(t.classList.contains('lrow'))toast('Clear the previous stage first.','lock');
   else if(t.classList.contains('pslot'))toast('Free caged heroes in levels to fill your party.');
@@ -4755,7 +4760,7 @@ function dragTip(){if(L.dragT)return true;if(S.dragOK)return false;try{if(localS
 // - Pinch to zoom (1x to 3x) and drag to pan; at 1x the whole walled village is visible.
 // - Building names always shown and kept apart; a tap opens a card with what the building does and an Enter button.
 const M7DESC={hall:'Quests, daily tasks and the treasury. Claim your rewards here.',heroes:'Your party: gear, skills and subclasses.',
-  shop:'Buy weapons, armour and potions, or sell what you no longer need.',forge:'Upgrade your gear with wood, stone and gold.',
+  shop:'Buy weapons, armour and potions, or sell what you no longer need.',forge:'Upgrade your gear with gold and the materials of the lands.',
   kennel:'Companions who fight beside your heroes.',gate:'Leave the village and travel to your next quest on the world map.',
   well:'The materials you have gathered on your quests.',portal:'Sealed. Its power will wake later in the campaign.'};
 let Z7={z:1,cx:null,cy:null},M7SEL=-1;
@@ -5707,7 +5712,6 @@ function classFrame8(c,locked){const key=c+(locked?'-':'');if(FRC8[key])return F
   const sign=locked?'<path d="M7.5 11V8A4.5 4.5 0 0 1 16.5 8V11" class="l"/><path d="M5.5 11H18.5V20.5H5.5Z"/>':EMB8[c];
   return FRC8[key]=`<svg class="cf8" viewBox="0 0 100 112"><defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${g1}"/><stop offset="1" stop-color="${g2}"/></linearGradient></defs>
   <path fill-rule="evenodd" d="${o} ${inn}" fill="url(#${id})" stroke="#1a0c1e" stroke-width="2"/><path d="M8 8H92M8 92H92" stroke="${hi}" stroke-width="3.4"/><path d="M8 8V92M92 8V92" stroke="${lo}" stroke-width="3.4"/><path d="${inn}" fill="none" stroke="#1a0c1e" stroke-width="1.8"/>
-  <path d="M4.5 13L13 4.5L21.5 13L13 21.5ZM78.5 13L87 4.5L95.5 13L87 21.5Z" transform="translate(0 -3) scale(1 .98)" fill="${locked?'#544d68':col}" stroke="#1a0c1e" stroke-width="1.6" opacity="${locked?0:1}"/>
   <path d="M50 74L68 84V101L50 111L32 101V84Z" fill="url(#${id})" stroke="#1a0c1e" stroke-width="2"/><path d="M50 78.5L64 86.3V98.7L50 106.5L36 98.7V86.3Z" fill="${locked?'#2a2438':lo}" stroke="#1a0c1e" stroke-width="1.2"/>
   <g class="sg" transform="translate(40.2 82.7) scale(.82)">${sign}</g></svg>`;}
 const sq8=(c,locked)=>`<div class="sq8 ${locked?'lk':''}" style="--pc:${CLS[c].color}"><img src="${port(c)}">${classFrame8(c,locked)}</div>`;
@@ -6699,7 +6703,7 @@ body.wide #modal.s19 .box{max-width:40em}`;document.head.appendChild(st);}
 //  - A hero who falls stays down until revived in the Hall of Heroes: 50 gold, twice as much after every fall of that hero, 800 at most.
 //    Every region boss the hero survives brings the price one step down again.
 //  - A full run opens the next tier of that region (I to V). Numbers of the tiers: TIERM in rules.js.
-const RUN15={pity:25,leg:[.08,.08,.09,.1,.12],epic:[.05,.1,.12,.14,.16],mats:[3,4,5,6,8],gold:[12,60,90,120,160],more:[0,.15,.3,.45,.6],waves:[4,5,6,8,10],rank:.2,revive:50,reviveMax:800};
+const RUN15={pity:25,leg:[.08,.08,.09,.1,.12],epic:[.03,.07,.08,.1,.11],gold:[12,60,90,120,160],more:[0,.15,.3,.45,.6],waves:[4,5,6,8,10],rank:.2,revive:50,reviveMax:800};
 const TIERNEED=['Level 1 to 20','Level 20, 2 legendary and 4 epic items','5 legendary items, 6 epic items, gear forged to +5','8 legendary items, half of them of rank III, forged to +10','All legendary items of rank IV, forged to +15, and the right party for the land'];
 const ROM15=['I','II','III','IV','V'];
 /* what makes each land different from tier II on; t = 1 to 4 */
@@ -6802,7 +6806,7 @@ function epicLeft(){return Object.keys(ITEMS).filter(id=>rarOf(id)===3&&!S.inv.i
 function runDone15(r){const R_=REGIONS[r.reg],t=r.t,id=legOf(r.reg),k=R_.id+t,o={reg:r.reg,t,id};S.runs[R_.id]=(S.runs[R_.id]||0)+1;
   if(rankOf(id)<t+1){S.pity[k]=(S.pity[k]||0)+1;o.n=S.pity[k];if(Math.random()<RUN15.leg[t]||S.pity[k]>=RUN15.pity){o.drop=S.inv.includes(id)?'rank':'new';S.pity[k]=0;giveLeg15(id,t+1);}}else o.have=1;
   if(Math.random()<RUN15.epic[t]){const l=epicLeft();if(l.length){o.epic=l[Math.floor(Math.random()*l.length)];S.inv.push(o.epic);}}
-  o.mats=RUN15.mats[t];S[R_.spec]+=o.mats;o.gold=Math.round(RUN15.gold[t]*(t?1:R_.tier));S.gold+=o.gold;
+  o.mats=CAP25(r.reg)*t;S[R_.spec]+=o.mats;o.gold=Math.round(RUN15.gold[t]*(t?1:R_.tier));S.gold+=o.gold;
   if(t===tierMax(r.reg)&&t<TIERS-1){S.tierMax[R_.id]=t+1;S.tier[R_.id]=t;o.tier=t+1;}
   pl15('run_done',{reg:r.reg,t,drop:o.drop||0,n:o.n||0,epic:o.epic||0,fallen:fallenIn(S.party).length});return o;}
 {const o=finishLevel;finishLevel=function(){const x=o.apply(this,arguments),D=L.D,r=S.run;L.fin15=null;
@@ -6815,7 +6819,7 @@ function stake15(reg,t){const id=legOf(reg),have=rankOf(id)>t;return have?`You o
   const draw=()=>{const s=$('story'),t=s.querySelector('.txt');if(!t||s.querySelector('.run15')||!s.querySelector('.starsrow'))return !!s.querySelector('.run15');let h='';
    if(f){h=`<div class="run15">${lights15(5)}<b class="h">Full run complete · ${tierTag(f.t)}</b>
      ${f.drop?`<div class="lg15"><img src="${icon(ITEMS[f.id].ic)}"><div><b>${ITEMS[f.id].n}${f.drop==='rank'?` · rank ${ROM15[f.t]}`:''}</b><br><small>${f.drop==='rank'?'Your legendary item has grown stronger.':'Legendary! Equip it in the Hall of Heroes.'}</small></div></div>`:f.have?`<p>${stake15(f.reg,f.t)}</p>`:`<p>${EN[REGIONS[f.reg].boss].n} kept ${ITEMS[f.id].n} this time. Full runs: <b>${f.n}/${RUN15.pity}</b>, on the ${RUN15.pity}th it is certain.</p>`}
-     ${f.epic?`<p style="color:#d09aff">Epic find: <b>${ITEMS[f.epic].n}</b></p>`:''}<p><img src="${icon('gold')}"> +${f.gold} &nbsp; <img src="${icon(REGIONS[f.reg].spec)}"> +${f.mats}</p>
+     ${f.epic?`<p style="color:#d09aff">Epic find: <b>${ITEMS[f.epic].n}</b></p>`:''}<p><img src="${icon('gold')}"> +${f.gold}${f.mats?` &nbsp; <img src="${icon(REGIONS[f.reg].spec)}"> +${f.mats}`:''}</p>
      ${f.tier?`<p style="color:#ffb84a"><b>${tierTag(f.tier)}</b> is open in ${REGIONS[f.reg].n}. Meant for: ${TIERNEED[f.tier].toLowerCase()}.</p>`:''}</div>`;}
    else if(r&&r.reg===D.reg&&r.next<5)h=`<div class="run15">${lights15(r.next)}${noob21()?'':r.ok?`<p>Go on to the boss without going home. ${stake15(r.reg,r.t)}</p>`:'<p>You started in the middle of the land, so its boss will not drop the legendary item.</p>'}${fallenIn(S.party).length?`<p style="color:#ff9a8a">Fallen: ${fallenIn(S.party).map(c=>CLS[c].name).join(', ')}</p>`:''}</div>`;
    if(h)s.querySelector('.starsrow').insertAdjacentHTML('afterend',h);
@@ -6930,6 +6934,67 @@ function resume23(){const m=S&&S.mid,D=m&&LEVELS[m.idx];if(!m||m.v!==MID23||!D||
   if(typeof ptLog==='function')ptLog('resume',{lv:D.id,t:m.t});
   modal(`<div class="mh h">Welcome back</div><p class="mp">Your party is where you left it: <b>${D.n}</b>${D.n===REGIONS[D.reg].n?', stage '+(D.li+1):' ('+D.ch+')'}.</p><div class="mbt"><div class="btn gold tap" data-a="close">Go on</div></div>`);return true;}
 {const o=act;act=function(a){if(a==='cont'&&load()&&S.mid){if(resume23())return;delete S.mid;}return o.apply(this,arguments);};}
+
+// econ25.js: the slow economy. What a stage gives, what the monsters drop, what the Forge asks, gems for gold.
+//  - Region material: a stage gives at most 9 in the first land, 8 in the second ... 1 in the ninth (CAP25), on every tier and on every
+//    replay. The stage's share is dealt out when the party arrives: gathering spots, objectives, and the rest is carried by monsters.
+//    ls.sp counts what the current playthrough has given, so leaving and coming back does not refill it.
+//  - Forge (upCost in rules.js): Common gear needs the materials of lands 1-2, Rare 1-4, Unique 1-6, Legendary 1-9 and Mistgems. The amounts
+//    keep the same 9:8:...:1 as the stages. Gold is 0.5 : 1 : 3 : 5 by rarity.
+//  - Common gear drops often, Rare gear sometimes. What it sells for is taken out of the gold of monsters and objectives (at load, below).
+const LOOT25={common:{mon:.008,elite:.12,boss:.3,chest:.12},rare:{mon:0,elite:.03,boss:.1,chest:.02},replay:.5};
+const nodes25=reg=>[3,3,3,2,2,2,1,1,0][reg];   // gathering spots of the region material in a stage
+const pool25=(reg,r)=>SHOP_ORDER.filter(id=>rarOf(id)===r&&(ITEMS[id].tier||1)<=REGIONS[reg].tier+1);
+
+/* ---- level data ---- */
+for(const D of LEVELS){const cap=CAP25(D.reg),sp=REGIONS[D.reg].spec,n=nodes25(D.reg);
+  if(D.nodes&&D.nodes.spec)D.nodes.spec=D.nodes.spec.filter((p,i,a)=>i%Math.max(1,Math.floor(a.length/Math.max(1,n)))===0).slice(0,n);
+  const st=D.steps.filter(s=>s.reward&&s.reward.res&&s.reward.res[sp]),sum=st.reduce((a,s)=>a+s.reward.res[sp],0);let left=Math.round((cap-((D.nodes&&D.nodes.spec)||[]).length)*.5);
+  st.sort((a,b)=>b.reward.res[sp]-a.reward.res[sp]).forEach((s,i)=>{const k=i===st.length-1?left:Math.min(left,Math.ceil(left*s.reward.res[sp]/sum));left-=k;if(k>0)s.reward.res[sp]=k;else delete s.reward.res;});}
+/* the sale price of the expected drops comes out of the gold: half of the monsters' gold (TUNE.goldElite, goldNormal), the rest from the objectives */
+const LOOTG25=REGIONS.map((R,g)=>{const c=[0,0];let kill=0;const avg=r=>{const p=pool25(g,r);return p.length?p.reduce((s,id)=>s+sellPrice(id),0)/p.length:0;};
+  for(const D of R.lv){const all=D.camps.flatMap(x=>x.m).concat(D.waves?D.waves.list.flat():[]);[LOOT25.common,LOOT25.rare].forEach((l,i)=>{c[i]+=D.chests.length*l.chest;all.forEach(m=>{const e=EN[m[0]];c[i]+=e.boss?l.boss:e.elite?l.elite:l.mon;});});
+    all.forEach(m=>{const e=EN[m[0]];if(!e.boss)kill+=e.elite?5-TUNE.goldElite:.3-TUNE.goldNormal;});}
+  const worth=c[0]*avg(1)+c[1]*avg(2),cut=Math.max(0,worth-kill),steps=R.lv.flatMap(D=>D.steps).filter(s=>s.reward&&s.reward.gold),sum=steps.reduce((a,s)=>a+s.reward.gold,0);
+  steps.forEach(s=>{s.reward.gold=Math.max(1,Math.round(s.reward.gold*(1-cut/sum)));});return {common:c[0],rare:c[1],worth,kill,cut};});
+
+/* ---- region material inside a stage ---- */
+function deal25(){const D=L.D,ls=L.ls,cap=CAP25(D.reg),sp=REGIONS[D.reg].spec;if(ls.spDone){ls.sp=0;delete ls.spDone;}
+  let left=Math.max(0,cap-(ls.sp||0));
+  D.steps.forEach((s,i)=>{if(!ls.steps[i]&&!L.replay&&s.reward&&s.reward.res)left-=s.reward.res[sp]||0;});
+  let n=0;L.nodes=L.nodes.filter(q=>q.k!=='spec'||q.dead||(n<left&&++n));left-=n;
+  const ms=L.mons.filter(m=>!m.dead).map(m=>[m,R()]).sort((a,b)=>a[1]-b[1]).map(e=>e[0]),big=ms.filter(m=>m.boss||m.elite).sort((a,b)=>(b.boss?1:0)-(a.boss?1:0));
+  ms.forEach(m=>{m.sp25=0;});const give=(m,k)=>{k=Math.min(k,left);m.sp25+=k;left-=k;};
+  big.forEach(m=>{if(left>0)give(m,m.boss?2:1);});for(let r=0;left>0&&r<9&&ms.length;r++)for(const m of ms)if(left>0&&(r||!m.sp25))give(m,1);}
+{const o=beginLevel;beginLevel=function(){try{deal25();}catch(e){console.warn('deal25',e);}return o.apply(this,arguments);};}
+{const o=completeStep;completeStep=function(i){const s=L.D.steps[i],k=REGIONS[L.D.reg].spec,n=s.reward&&s.reward.res&&s.reward.res[k]||0;if(n)L.ls.sp=(L.ls.sp||0)+n;return o.apply(this,arguments);};}
+{const o=finishLevel;finishLevel=function(){const ls=L.ls,k=REGIONS[L.D.reg].spec;if(!(ls.sp>0)&&!ls.spDone){S[k]++;uiPop(k,1);toast(`+1 ${SPEC[k].n}`,k);}   // nobody goes home without a single piece
+  ls.spDone=1;return o.apply(this,arguments);};}
+
+/* ---- common and rare gear from monsters and chests ---- */
+function drop25(kind,x,y){const f=L.replay?LOOT25.replay:1;for(const [r,l] of [[2,LOOT25.rare],[1,LOOT25.common]])if(R()<l[kind]*f){const p=pool25(L.D.reg,r);if(!p.length)continue;const id=p[Math.floor(R()*p.length)];
+    S.inv.push(id);sfx('coin');txt(x,y-96,ITEMS[id].n,RAR[r].c,20,{life:1.8});later(.3,()=>toast(`Found: ${ITEMS[id].n}${r>1?' ('+RAR[r].n+')':''}`,ITEMS[id].ic));save();return id;}}
+{const o=killMon;killMon=function(m){const n=m.sp25|0;m.sp25=0;const r=o.apply(this,arguments);if(!L)return r;
+  if(n){const k=REGIONS[L.D.reg].spec;L.ls.sp=(L.ls.sp||0)+n;for(let i=0;i<n;i++)later(.2+i*.08,()=>fly(k,m.x,m.y-30,0,0,true,()=>{S[k]++;uiPop(k,1);}));}
+  if(!m.sum25)drop25(m.boss?'boss':m.elite?'elite':'mon',m.x,m.y);return r;};}
+{const o=openChest;openChest=function(c){const r=o.apply(this,arguments);if(L&&!c.rare)drop25('chest',c.x,c.y);return r;};}
+
+/* ---- Mistgems for gold in the Treasury; one way only ---- */
+const GEMGOLD=100;
+const exch25=()=>`<div class="sec" style="margin:.8em 0 .4em">Mistgems for gold</div><div class="ex25">${[1,5,10].map(n=>`<div class="btn ${S.gems>=n?'gold':'d'} sm tap" data-a="gemgold" data-v="${n}"><img src="${icon('gem')}">${n} <i>▸</i> <img src="${icon('gold')}">${n*GEMGOLD}</div>`).join('')}</div><div class="ms">You have <img src="${icon('gold')}" style="width:1.1em;vertical-align:-.2em"> <b>${S.gold}</b> gold. Gold cannot be turned into Mistgems.</div>`;
+/* spare common gear in one go: unequipped, never forged */
+const junk25=()=>{const o=[];for(const id of new Set(S.inv))if(rarOf(id)===1&&!upLv(id))for(let n=invFree(id);n>0;n--)o.push(id);return o;};
+{const o=renderShop;renderShop=function(){const r=o.apply(this,arguments);if(shopTab==='sell'){const j=junk25(),b=document.querySelector('#s-shop .scroll');if(b&&j.length>1)b.insertAdjacentHTML('afterbegin',`<div class="mbt" style="margin:.7em .8em .3em"><div class="btn gold sm tap" data-a="selljunk25"><img src="${icon('gold')}" style="width:1.2em">${j.reduce((s,id)=>s+sellPrice(id),0)} · Sell all ${j.length} spare Common items</div></div>`);}return r;};}
+{let sure=null;const o=act;act=function(a,v){
+  if(a==='gemgold'||a==='selljunk25'){const k=a+v,big=a==='selljunk25'||+v>1;
+    if(a==='gemgold'&&S.gems<+v){toast('Not enough Mistgems.','gem');sfx('deny');return;}
+    if(big&&sure!==k){sure=k;const b=document.querySelector(`[data-a=${a}]${v?`[data-v="${v}"]`:''}`),h=b&&b.innerHTML;if(b)b.textContent='Sure?';setTimeout(()=>{if(sure===k){sure=null;if(b&&b.isConnected)b.innerHTML=h;}},2500);return;}
+    sure=null;
+    if(a==='gemgold'){const n=+v;S.gems-=n;S.gold+=n*GEMGOLD;save();sfx('coin');toast(`+${n*GEMGOLD} gold for ${n} Mistgem${n>1?'s':''}`,'gold');if(typeof ptLog==='function')ptLog('money',{a,v:n,gems:S.gems});questsModal();return;}
+    let g=0;const j=junk25();for(const id of j){S.inv.splice(S.inv.indexOf(id),1);g+=sellPrice(id);}S.gold+=g;save();sfx('coin');toast(`Sold ${j.length} items for ${g} gold.`,'gold');renderShop();return;}
+  if(a==='treasury25'){hallTab='shop';questsModal();return;}
+  return o.apply(this,arguments);};}
+{const st=document.createElement('style');st.textContent=`.ex25{display:grid;grid-template-columns:repeat(3,1fr);gap:.4em;margin:.3em 0 .5em}.ex25 .btn{min-width:0;padding-left:.2em;padding-right:.2em;white-space:nowrap;justify-content:center}.ex25 img{width:1.15em;vertical-align:-.2em}.ex25 i{font-style:normal;opacity:.7}`;document.head.appendChild(st);}
 
 // map16.js: the marks on the painted world map never cover each other.
 //  - everything on the map is sized by the width of the map (1em = 1/36 of it), so the layout is the same on every screen;
