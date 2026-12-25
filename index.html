@@ -4238,7 +4238,7 @@ const GUIDE={
  run:['Runs',()=>`<p class="mp">A <b>run</b> is the five stages of a land in one go. Going to Oakhaven or to the map ends it.</p>${[
   [img19('lw1'),'Legendary items','Each land\'s boss guards one. It drops only at the end of a full run. The chance is small, but certain on the '+RUN15.pity+'th run.'],
   [gl19('star4','#d09aff'),'One of a kind','There is one copy of every epic (purple) and legendary (orange) item. Common and blue ones can be bought again.'],
-  [gl19('skull','#ff8a7a'),'Fallen heroes','Reviving costs '+RUN15.revive+' gold in Oakhaven, and twice as much after every further fall, up to '+RUN15.reviveMax+'. Every stage you win lowers the price. If no living tank or healer is left, the temple takes what you have.'],
+  [gl19('skull','#ff8a7a'),'Fallen heroes','Reviving costs '+RUN15.revive+' gold in Oakhaven, and twice as much after every further fall, up to '+RUN15.reviveMax+'. Surviving a region boss lowers the price. If no living tank or healer is left, the temple takes what you have.'],
   [gl19('up','#ffd45a'),'Tiers','Beating the boss opens the next of five tiers there. Each tier has its own five stages to beat: stronger enemies, more waves, and from tier II a rule of the land. The boss raises the rank of a legendary item you own.']].map(x=>gr19(...x)).join('')}
   <div class="sec">What you need</div><div class="gt">${[0,1,2,3,4].map(t=>`<div><b>Tier ${ROM15[t]}</b><span>${TIERNEED[t]}${t?'':'. Finished lands keep up with your level'}</span></div>`).join('')}</div>
   <div class="sec">Rules of the lands from tier II</div>${REGIONS.map(r=>{const Z=LAND15[r.id];return gr19(ty19(Z.ward),`${r.n}: ${Z.n}`,`${Z.d(1)} <span class="cs19"><span class="ch19 bad">${ty19(Z.ward)}resists</span><span class="ch19 good">${ty19(Z.weak)}weak</span></span>`);}).join('')}`],
@@ -6760,9 +6760,9 @@ body.wide #modal.s19 .box{max-width:40em}`;document.head.appendChild(st);}
 //    certain on the 25th full run on that tier. There is only one copy of every epic and legendary item;
 //    on a higher tier the same boss raises the item you own to that tier's rank (+20% of its stats per rank).
 //  - A hero who falls stays down until revived in the Hall of Heroes: 50 gold, twice as much after every fall of that hero, 800 at most.
-//    Every stage that is won brings the price one step down again for every living hero.
+//    Every region boss the hero survives brings the price one step down again.
 //  - Beating the boss opens the next tier of that region (I to V); progress of the tiers: region26.js. Numbers of the tiers: TIERM in rules.js.
-const RUN15={pity:25,leg:[.08,.08,.09,.1,.12],epic:[.03,.07,.08,.1,.11],gold:[12,60,90,120,160],more:[0,.15,.3,.45,.6],waves:[4,5,6,8,10],rank:.2,revive:50,reviveMax:400};
+const RUN15={pity:25,leg:[.08,.08,.09,.1,.12],epic:[.03,.07,.08,.1,.11],gold:[12,60,90,120,160],more:[0,.15,.3,.45,.6],waves:[4,5,6,8,10],rank:.2,revive:50,reviveMax:800};
 const TIERNEED=['Level 1 to 20','Level 20, 2 legendary and 4 epic items','5 legendary items, 6 epic items, gear forged to +5','8 legendary items, half of them of rank III, forged to +10','All legendary items of rank IV, forged to +15, and the right party for the land'];
 const ROM15=['I','II','III','IV','V'];
 /* what makes each land different from tier II on; t = 1 to 4 */
@@ -6809,7 +6809,7 @@ function revivePrice(c){const p=reviveBase(c);return S.gold<p&&mercy15(c)?S.gold
    later(.5,()=>toast(`${CLS[h.c].name} has fallen. Only the temple in Oakhaven can help.`,'skull'));}return r;};}
 const fallenIn=l=>l.filter(isFallen);
 function fallenHTML(){const f=fallenIn(Object.keys(S.roster));if(!f.length)return '';
-  return `<div class="sec" style="color:#ff9a8a">Fallen · ${f.length}</div><div class="qlist fl15">${f.map(c=>{const p=revivePrice(c),b=reviveBase(c);return `<div class="row frame">${sq8(c)}<div class="tx"><b class="h">${CLS[c].name}</b><br><small>${p<b?'The temple takes pity on you.':`Fell ${S.fell[c]} time${S.fell[c]>1?'s':''}. The next fall costs ${Math.min(RUN15.reviveMax,b*2)} gold.`}</small></div><div class="btn gold sm tap ${S.gold>=p?'':'d'}" data-a="revive" data-v="${c}">${S.gold>=p?(p?`Revive · <img src="${icon('gold')}" style="width:1.1em;vertical-align:-.2em"> ${p}`:'Revive for free'):`Need ${p} gold`}</div></div>`;}).join('')}</div>${f.some(c=>S.gold<revivePrice(c))?`<p class="mp" style="padding:0 .9em"><small>Short of gold? The Treasury in the Lord's Hall gives ${GEMGOLD} gold for a Mistgem, the Merchant buys spare gear, and every stage you win lowers these prices. If no living tank or healer is left, the temple takes what you have.</small></p>`:''}`;}
+  return `<div class="sec" style="color:#ff9a8a">Fallen · ${f.length}</div><div class="qlist fl15">${f.map(c=>{const p=revivePrice(c),b=reviveBase(c);return `<div class="row frame">${sq8(c)}<div class="tx"><b class="h">${CLS[c].name}</b><br><small>${p<b?'The temple takes pity on you.':`Fell ${S.fell[c]} time${S.fell[c]>1?'s':''}. The next fall costs ${Math.min(RUN15.reviveMax,b*2)} gold.`}</small></div><div class="btn gold sm tap ${S.gold>=p?'':'d'}" data-a="revive" data-v="${c}">${S.gold>=p?(p?`Revive · <img src="${icon('gold')}" style="width:1.1em;vertical-align:-.2em"> ${p}`:'Revive for free'):`Need ${p} gold`}</div></div>`;}).join('')}</div>${f.some(c=>S.gold<revivePrice(c))?`<p class="mp" style="padding:0 .9em"><small>Short of gold? The Treasury in the Lord's Hall gives ${GEMGOLD} gold for a Mistgem, and the Merchant buys spare gear. If no living tank or healer is left, the temple takes what you have.</small></p>`:''}`;}
 {const o=renderHeroes;renderHeroes=function(){const r=o.apply(this,arguments);const box=document.querySelector('#s-heroes .scroll.hall8');if(box&&fallenIn(Object.keys(S.roster)).length)box.insertAdjacentHTML('afterbegin',fallenHTML());
   document.querySelectorAll('#s-heroes [data-a=hero]').forEach(e=>{if(isFallen(e.dataset.v))e.classList.add('fallen15');});return r;};}
 {const o=heroModal;heroModal=function(c,pick){const r=o.apply(this,arguments);if(!pick&&S&&isFallen(c)){const m=$('modal').querySelector('.hs');if(m)m.insertAdjacentHTML('afterend',screen==='level'?`<div class="ms" style="color:#ff9a8a">Fallen. Can be revived in Oakhaven for ${reviveBase(c)} gold.</div>`:`<div class="mbt"><div class="btn gold sm tap ${S.gold>=revivePrice(c)?'':'d'}" data-a="revive" data-v="${c}">Revive for ${revivePrice(c)} gold</div></div>`);}return r;};}
@@ -6868,7 +6868,7 @@ function runDone15(r){const R_=REGIONS[r.reg],t=r.t,id=legOf(r.reg),k=R_.id+t,o=
   o.mats=CAP25(r.reg)*t;S[R_.spec]+=o.mats;o.gold=Math.round(RUN15.gold[t]*(t?1:R_.tier));S.gold+=o.gold;
   pl15('run_done',{reg:r.reg,t,drop:o.drop||0,n:o.n||0,epic:o.epic||0,fallen:fallenIn(S.party).length});return o;}
 {const o=finishLevel;finishLevel=function(){const x=o.apply(this,arguments),D=L.D,r=S.run;L.fin15=null;
-  for(const c in S.fell)if(S.fell[c]>0&&!isFallen(c))S.fell[c]--;   // every stage won brings the temple's price one step down for all who are alive: being stuck at a boss must not cost more with every try
+  if(D.li===4)liveParty().forEach(c=>{if(S.fell[c]>0)S.fell[c]--;});   // surviving a region boss brings the temple's price one step down
   if(r&&r.reg===D.reg&&r.next===D.li){if(D.li<4)r.next++;else{if(r.ok)L.fin15=runDone15(r);S.run=null;}save();}return x;};}
 /* stage lights and what is at stake */
 const lights15=n=>`<div class="lt15">${ROM15.map((x,i)=>`<i class="${i<n?'on':''} ${i===4?'bs':''}">${x}</i>`).join('')}</div>`;
