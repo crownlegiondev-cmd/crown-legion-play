@@ -4057,7 +4057,7 @@ function monStats(k,lv,bossLv){const e=EN[k],kd=MK[mKind(k)],at={};const up=Math
   const hp=(e.hp*MON_T.hp*(1+MON_T.hpLv*(lv-1))+(lv-1)*Math.max(0,amod(at.con))*MON_T.con*size)*(e.boss?(bossLv?MON_T.bossLv:MON_T.boss)*clamp(.4+lv*.045,.5,1.1):e.elite?MON_T.elite:1);
   return {at,hp:Math.round(hp),dmg:e.dmg*MON_T.dmg*(1+MON_T.dmgLv*(lv-1))*(e.boss?.37+.0078*lv:e.elite?MON_T.eliteDmg:1),ac:11+kd.ac+Math.min(3,amod(at.dex))+Math.floor(lv*.22),hit:prof(lv)+key-(e.boss?0:1),dc:8+prof(lv)+(e.boss?4:2)};}
 
-/* --- difficulty: five tiers, opened region by region with full runs (runs15.js). T15 is set while a screen shows another tier --- */
+/* --- difficulty: five tiers, opened region by region by beating the boss (region26.js). T15 is set while a screen shows another tier --- */
 const DIFFN=['Adventure','Heroic','Epic','Mythic','Nightmare'],TIERS=5;
 const diffName=t=>DIFFN[t];
 let T15=null;
@@ -7627,7 +7627,7 @@ let A2=0;
 {const o=show;show=function(s){const r=o.apply(this,arguments);if(s==='village'&&S&&!S.a2n&&act2on())setTimeout(()=>{
     if(screen!=='village'||!S||S.a2n||$('modal').classList.contains('on')||($('book6')&&$('book6').classList.contains('on')))return;S.a2n=1;save();
     const n=ST6.filter(p=>p.a2&&a2got(p)).length;
-    modal(`<div class="mh hd">Act II</div><p class="mp" style="font-style:italic">The mist is lifting, and there should be peace. But the enemies you beat are standing again, and someone is behind it.</p><p class="mp">Your story book has 15 new pages. Each one opens when you complete its stage on <b>Tier II</b> or higher. A full run of a land, all five stages without going home, opens its Tier II.${n?` <b>${n}</b> ${n>1?'pages are':'page is'} already open.`:''}</p><div class="mbt"><div class="btn gold tap" data-a="book22">Open the book</div><div class="btn b tap" data-a="close">Later</div></div>`);},700);return r;};}
+    modal(`<div class="mh hd">Act II</div><p class="mp" style="font-style:italic">The mist is lifting, and there should be peace. But the enemies you beat are standing again, and someone is behind it.</p><p class="mp">Your story book has 15 new pages. Each one opens when you complete its stage on <b>Tier II</b> or higher. Beating the boss of a land opens its Tier II.${n?` <b>${n}</b> ${n>1?'pages are':'page is'} already open.`:''}</p><div class="mbt"><div class="btn gold tap" data-a="book22">Open the book</div><div class="btn b tap" data-a="close">Later</div></div>`);},700);return r;};}
 
 // farm24.js: the farmland above and below Oakhaven on an upright phone (after the "Oakhaven Farmland & Village Life" brief).
 // Replaces the picture of village9/10/16 there; sky, clock, light, snow, roads (V8RD), pond and cave stay as they were.
@@ -7891,7 +7891,7 @@ const PT={KEY:'cl_playtest_v1',MAX:6000,ev:[],sid:null,tid:null,t0:0,lvT0:0,step
   if(!PT.tid)PT.tid=Math.random().toString(36).slice(2,8);
   PT.sid=Math.random().toString(36).slice(2,8);PT.t0=Date.now();
 })();
-const PT_URL='https://script.google.com/macros/s/AKfycbz2Hp-H6KBugT66yL9_tcO__OeF2kLVPQ1rDI-_qHDmTlX-JBzs6SlJld0-kkyk1l57/exec',PT_BUILD='e418751';
+const PT_URL='https://script.google.com/macros/s/AKfycbz2Hp-H6KBugT66yL9_tcO__OeF2kLVPQ1rDI-_qHDmTlX-JBzs6SlJld0-kkyk1l57/exec',PT_BUILD='5ba9a31';
 let ptSending=false;
 let ptSaveT=null;
 function ptSave(){try{if(PT.ev.length>PT.MAX)PT.ev.splice(0,PT.ev.length-PT.MAX);localStorage.setItem(PT.KEY,JSON.stringify({tid:PT.tid,ev:PT.ev}));}catch(e){}}
