@@ -1,5 +1,10 @@
 [
  {
+  "id": "0a46888-1226074255",
+  "time": "2026-12-26T07:42:55+00:00",
+  "note": "Minden hősnek saját támadás-animációja van. A falu fája 12 óránként áldást ad: a következő pályán egyszer megment egy hőst."
+ },
+ {
   "id": "209930e-1226014026",
   "time": "2026-12-26T01:40:26+00:00",
   "note": "A mesekönyvben és a régióknál már a játék elejétől látszik, mi nyílik meg később: a zárt részeken lakat van, és kiírja, mi kell hozzájuk."
@@ -43,10 +48,5 @@
   "id": "37a9e1e-1224214104",
   "time": "2026-12-24T21:41:04+00:00",
   "note": "Javítva: a Merchant tárgylistái (Gear, Legendary, Relics, Spells) telefonon újra görgethetők."
- },
- {
-  "id": "edef620-1224205605",
-  "time": "2026-12-24T20:56:05+00:00",
-  "note": "Oakhaven álló telefonon levegősebb lett: a várfal mögül kikerült a fenyősor, a helyén két új föld (búza és levendula) és két fa van."
  }
 ]
