@@ -7107,7 +7107,8 @@ regionModal=function(reg,li){const R=REGIONS[reg],un=regUnlocked(reg),mx=un?tier
     const Z=LAND15[R.id],id=legOf(reg),own=rankOf(id)>t,f=fallenIn(S.party),lvl=D=>[...new Set([monLv(D.lvMin),monLv(D.lvTop)])].join('–');
     const ks=boss?[R.boss,...new Set(X.camps.flatMap(c=>c.m.map(m=>m[0])).filter(k=>k!==R.boss))].slice(0,5):[...new Set(X.camps.flatMap(c=>c.m.map(m=>m[0])))].slice(0,5);
     h=`<div class="wm5card r26" style="--rc:${R.c}"><div class="hd26"><div class="md16">${hex16(un?R.c:'#3d3750')}<b>${ROM16[reg]}</b></div><div class="tt26"><b>${R.n}</b><span>${star16(1)}${tierStars26(reg,t)}/15<i></i><img src="${icon(sp)}">${SPEC[sp].n}, up to ${CAP25(reg)} a stage</span></div></div>
-    ${simple?'':`<div class="ti26">${ROM15.map((x,i)=>{const op=i<=mx,dn=op&&stage26(R.lv[4],i).dn;return `<div class="tap ${i===t?'on':''} ${op?'':'lock'} ${dn?'dn':''}" data-a="tier" data-v="${reg}|${i}"><b>${x}</b><span>${DIFFN[i]}</span>${op?dn?'<u>✓</u>':'':`<img src="${icon('lock')}">`}</div>`;}).join('')}</div>`}
+    ${`<div class="ti26">${ROM15.map((x,i)=>{const op=un&&i<=mx,dn=op&&stage26(R.lv[4],i).dn;return `<div class="tap ${i===t?'on':''} ${op?'':'lock'} ${dn?'dn':''}" data-a="tier" data-v="${reg}|${i}"><b>${x}</b><span>${DIFFN[i]}</span>${op?dn?'<u>✓</u>':'':`<img src="${icon('lock')}">`}</div>`;}).join('')}</div>`}
+    ${un&&t===mx&&mx<TIERS-1?`<p class="nx26"><img src="${icon('lock')}"><span>Beat the boss to open <b>Tier ${ROM15[mx+1]}</b>: stronger monsters${mx<2?' and new story pages':''}.</span></p>`:''}
     ${t?`<div class="ru26"><div class="cs19"><span class="ch19">${gl19('heart','#ff7a8a')}<b>×${diffMul(t).hp.toFixed(1)}</b></span><span class="ch19">${gl19('sword','#ff9a5a')}<b>×${diffMul(t).dmg.toFixed(1)}</b></span><span class="ch19 bad">${ty19(Z.ward)}<b>resists</b></span><span class="ch19 good">${ty19(Z.weak)}<b>weak</b></span></div><p><b>${Z.n}.</b> ${Z.d(t)}</p><p class="nd26">Meant for: ${TIERNEED[t]}</p></div>`:''}
     <div class="ls26">${R.lv.map((D,j)=>{const op=open26(D,t),s=stage26(D,t),u=op?wm5img('m_'+wm5mon(D,R)):'';
       return `<div class="rw26 tap ${op?'':'lock'} ${s.dn?'dn':''} ${j===sel26?'on':''}" data-a="stage26" data-v="${reg}|${j}"><span class="no26">${j===4?gl19('skull','#ff8a7a'):j+1}</span>${u?`<img class="mo26" src="${u}">`:`<span class="mo26"></span>`}<div class="tx26"><b>${D.n}</b><small>${j===4?EN[R.boss].n:'Monster level '+lvl(D)}${op?mark27(D,t):''}</small></div>${op?`<div class="st26">${s.st.map(star16).join('')}</div>`:`<img class="lo26" src="${icon('lock')}">`}</div>`;}).join('')}</div>
@@ -7123,7 +7124,7 @@ wm5card=function(i){sfx('click');regionModal(LEVELS[i].reg,LEVELS[i].li);};
 {const o=page19;page19=function(){$('modal').classList.remove('b26');return o.apply(this,arguments);};}
 {const o=act;act=function(a,v){
   if(a==='stage26'){sfx('click');const [g,j]=v.split('|').map(Number);regionModal(g,j);return;}
-  if(a==='tier'){const [g,t]=v.split('|').map(Number);if(t<0||t>=TIERS)return;if(t>tierMax(g)){sfx('deny');toast(`Beat the boss on Tier ${ROM15[t-1]} first.`,'lock');return;}S.tier[REGIONS[g].id]=t;save();sfx('click');regionModal(g);return;}
+  if(a==='tier'){const [g,t]=v.split('|').map(Number);if(t<0||t>=TIERS)return;if(!regUnlocked(g)||t>tierMax(g)){sfx('deny');toast(!regUnlocked(g)?`Defeat ${EN[REGIONS[g-1].boss].n.split(',')[0]} in ${REGIONS[g-1].n} first.`:`Beat the boss on Tier ${ROM15[t-1]} to open Tier ${ROM15[t]}.`,'lock');return;}S.tier[REGIONS[g].id]=t;save();sfx('click');regionModal(g);return;}
   if(a==='play'||a==='start'){const D=LEVELS[+v];if(D&&!runGoes(+v)&&!open26(D,tierSel(D.reg))){sfx('deny');if(screen!=='level')regionModal(D.reg,D.li);return;}}
   return o.apply(this,arguments);};}
 {const st=document.createElement('style');st.textContent=`
@@ -7136,6 +7137,7 @@ wm5card=function(i){sfx('click');regionModal(LEVELS[i].reg,LEVELS[i].li);};
 .ti26 b{font:700 1.25em/1.1 Cinzel,serif;color:#e8d9ff}.ti26 span{font:700 .68em/1.2 Cinzel,serif;color:#cbbfe4}
 .ti26 .on{background:linear-gradient(#ffd163,#c07f1c);border-color:#fff0b8}.ti26 .on b,.ti26 .on span{color:#2a1604}
 .ti26 .lock{opacity:.62;border-color:#5d5670}.ti26 img{position:absolute;right:.15em;top:.1em;width:1.1em}.ti26 u{position:absolute;right:.2em;top:.12em;text-decoration:none;font:700 .8em/1.25 sans-serif;color:#8dff9a}.ti26 .on u{color:#14581c}
+.nx26{display:flex;align-items:center;justify-content:center;gap:.4em;margin:0;font-size:.84em;line-height:1.2;color:#cfc3e6}.nx26 img{width:1.2em;flex:none}.nx26 b{color:#ffe3a0}
 .ru26{padding:.45em .55em;border-radius:.45em;background:rgba(0,0,0,.28);border:.07em solid rgba(216,164,65,.35)}.ru26 .cs19{justify-content:space-between}.ru26 p{margin:.3em 0 0;font-size:.86em;line-height:1.3;color:#efe6ff}.ru26 p b{color:#ff9a8a}.ru26 .nd26{color:#c9bde0;font-size:.8em}
 .r26>.ls26{flex:1 1 auto;min-height:7.4em;overflow-y:auto;display:flex;flex-direction:column;gap:.35em}
 .rw26{flex:1 0 3.3em;max-height:6.8em;display:flex;align-items:center;gap:.5em;padding:.2em .6em .2em .4em;border-radius:.5em;background:linear-gradient(90deg,rgba(92,60,160,.5),rgba(26,16,52,.6));border:.1em solid #6b5636}
@@ -7688,7 +7690,7 @@ function bake22(){const D=L.D,M=mass22(D);if(!M.length||!ground||!g13on())return
   L.decor.push(...add.filter(d=>!d.out));return res;};}
 
 // story22.js: Act II of the story book (15 pages, art/story/a2_*.webp).
-// The act stays hidden until the campaign is finished (Birth of the Mist). After that a page opens when its stage has
+// The act is a locked tab until the campaign is finished (Birth of the Mist); what it is about stays secret. After that a page opens when its stage has
 // been completed on Tier II or higher. S.a2 = {pageKey:1}: earned pages; they are remembered before the campaign's end too.
 // The enemy has no name on purpose: no text may give him one or say where he comes from.
 {const P=(k,reg,li,t,c)=>ST6.push({k,reg,s:[li,'t'],t,c,a2:1});
@@ -7716,13 +7718,15 @@ const a2lock=p=>`Complete ${st6lv(p).n} on Tier II or higher to unlock this page
 {const o=showChapterEnd;showChapterEnd=function(){const D=L&&L.D,a=arguments,self=this;if(!D||!S||!(L.tier>0)||!act2on())return o.apply(self,a);
   const j=ST6.findIndex(p=>p.a2&&p.reg===D.reg&&p.s[0]===D.li&&ST6IMG[p.k]);if(j<0||(S.st6||{})[ST6[j].k])return o.apply(self,a);
   st6mark([j]);bookOpen(0,[j],()=>o.apply(self,a));};}
-// the book: Act II is not even hinted at before the campaign is over; afterwards two tabs, and a third for Act III (story27.js)
+// the book: three tabs from the start. A locked act shows one sealed page (pre:1, story27.js) with what opens it, never its pages or titles
 let A2=0;   // open tab: 0 = Act I, 1 = Act II, 2 = Act III
+const actOn22=n=>n===0||(n===1?act2on():act3on());
 const actOf=p=>p.more!=null?p.more:p.a3!=null?2:p.a2?1:0;
-{const o=bookOpen;bookOpen=function(i,list,done){if(!list){A2=!act2on()?0:A2===2&&!act3on()?1:A2;list=ST6.map((p,j)=>j).filter(j=>actOf(ST6[j])===A2&&(ST6[j].more==null||more27(ST6[j])));}return o.call(this,i,list,done);};}
-{const o=bookDraw;bookDraw=function(){o.apply(this,arguments);if(BK6.done||!act2on())return;const n=ST6.filter(p=>p.a2&&a2got(p)).length;
-  $('book6').querySelector('.cap').insertAdjacentHTML('beforebegin',`<div class="acts22"><div class="btn sm tap ${A2?'b':'gold'}" data-a="act22" data-v="0">Act I</div><div class="btn sm tap ${A2===1?'gold':'b'}" data-a="act22" data-v="1">Act II · ${n}/15</div>${act3on()?`<div class="btn sm tap ${A2===2?'gold':'b'}" data-a="act22" data-v="2">Act III · ${ST6.filter(p=>p.a3!=null&&a3got(p)).length}/14</div>`:''}</div>`);};}
-{const st=document.createElement('style');st.textContent='#book6 .acts22{display:flex;gap:.6em;margin-top:.7em}#book6 .acts22+.cap{margin-top:.6em}#book6 .lk small{opacity:.8}#book6.lib:has(.acts22) .pg{width:min(92vw,calc((100vh - 16.5em) * .6667));width:min(92vw,calc((100dvh - 16.5em) * .6667))}';document.head.appendChild(st);}
+{const o=bookOpen;bookOpen=function(i,list,done){if(!list){const on=actOn22(A2);list=ST6.map((p,j)=>j).filter(j=>{const p=ST6[j];return actOf(p)===A2&&(p.pre?!on:on&&(p.more==null||more27(p)));});}return o.call(this,i,list,done);};}
+{const o=bookDraw;bookDraw=function(){o.apply(this,arguments);if(BK6.done)return;const cnt=f=>{const l=ST6.filter(f);return l.filter(st6open).length+'/'+l.length;};
+  const tab=(i,nm,sub,f)=>{const on=actOn22(i);return `<div class="btn sm tap ${A2===i?'gold':'b'} ${on?'':'lk22'}" data-a="act22" data-v="${i}"><span>${on?'':`<img src="${icon('lock')}">`}${nm}</span><small>${sub}${on?' · '+cnt(f):''}</small></div>`;};
+  $('book6').querySelector('.cap').insertAdjacentHTML('beforebegin',`<div class="acts22">${tab(0,'Act I','Tier I',p=>!p.a2&&p.a3==null&&p.more==null)}${tab(1,'Act II','Tier II',p=>p.a2)}${tab(2,'Act III','Tier III',p=>p.a3!=null)}</div>`);};}
+{const st=document.createElement('style');st.textContent='#book6 .acts22{display:flex;gap:.5em;margin-top:.6em}#book6 .acts22 .btn{display:flex;flex-direction:column;align-items:center;line-height:1.15;min-width:6.2em;box-sizing:border-box}#book6 .acts22 span{display:flex;align-items:center;gap:.25em}#book6 .acts22 img{width:1.1em;height:1.1em}#book6 .acts22 small{font-size:.74em;opacity:.85;white-space:nowrap}#book6 .acts22 .lk22:not(.gold){filter:saturate(.45) brightness(.8)}#book6 .acts22+.cap{margin-top:.6em}#book6 .lk small{opacity:.9;font-size:.95em;line-height:1.4}#book6 .pg .lk{font-size:1.15em}#book6.lib:has(.acts22) .pg{width:min(92vw,calc((100vh - 17.5em) * .6667));width:min(92vw,calc((100dvh - 17.5em) * .6667))}';document.head.appendChild(st);}
 {const o=act;act=function(a,v){if(a==='book')A2=0;
   if(a==='act22'){A2=+v||0;bookOpen(0);return;}
   if(a==='book22'){closeModal();A2=1;bookOpen(0);return;}
@@ -8006,7 +8010,7 @@ function under25(g){if(ok25('plaza'))g.drawImage(O25I.plaza,540,380);if(ok25('ar
   g.restore();return r;};}
 
 // story27.js: Act III of the story book (14 pages, art/story/a3_*.webp): Cáer's homeland, the two apprentices, the cure.
-// Hidden until all 15 pages of Act II are earned. The story is one line, not tied to lands, so its pages open strictly in order:
+// A locked tab until all 15 pages of Act II are earned. The story is one line, not tied to lands, so its pages open strictly in order:
 // the first at once, then one more for every STEP27 different stages completed on Tier III or higher, in any land (the last at 39 of 45).
 // Nothing new is saved for it: the count comes from region26 (S.tl, S.tierMax); S.a3n = the one-time notice was shown.
 // The enemy still has no name, and the two apprentices have none yet either.
@@ -8046,6 +8050,10 @@ const a3lock=p=>{const n=p.a3*STEP27-n27();return `Complete ${n} more stage${n>1
 P(0,'The story does not end here.<br><small>Free the last land to open the next act.</small>');
 P(1,'The story does not end here.<br><small>Find all 15 pages of this act to open the next one.</small>');
 P(2,'The story will go on.<br><small>The next act is still being written.</small>');}
+// a locked act's only page: how many pages wait there and what opens them (no title, no picture of its own)
+{const P=(n,c)=>{ST6.push({k:'pre'+n,reg:-1,more:n,pre:1,get c(){return c();}});ST6IMG['pre'+n]=ST6IMG.cover;};
+P(1,()=>{const n=ST6.filter(p=>p.a2&&a2got(p)).length;return `<b>15 more pages wait here.</b><br><small>They are found on <b>Tier II</b>. Beating the boss of a land opens its Tier II.<br><br>This act opens when the last land is free.${n?`<br>You have already found ${n}.`:''}</small>`;});
+P(2,()=>`<b>14 more pages wait here.</b><br><small>They are found on <b>Tier III</b>. Beating the boss of a land on Tier II opens its Tier III.<br><br>This act opens when you have all 15 pages of Act II.</small>`);}
 const more27=p=>p.more===0?!act2on():p.more===1?!act3on():ST6.every(q=>q.a3==null||a3got(q));
 // 2. the victory card: how far the next page is
 const hint27=D=>{if(!S)return '';let t='';

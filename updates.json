@@ -1,5 +1,10 @@
 [
  {
+  "id": "209930e-1226014026",
+  "time": "2026-12-26T01:40:26+00:00",
+  "note": "A mesekönyvben és a régióknál már a játék elejétől látszik, mi nyílik meg később: a zárt részeken lakat van, és kiírja, mi kell hozzájuk."
+ },
+ {
   "id": "f360394-1225190104",
   "time": "2026-12-25T19:01:04+00:00",
   "note": "A hősök élesztése újra a régi áron megy: minden eleséssel drágul, legfeljebb 800 aranyig."
@@ -43,10 +48,5 @@
   "id": "edef620-1224205605",
   "time": "2026-12-24T20:56:05+00:00",
   "note": "Oakhaven álló telefonon levegősebb lett: a várfal mögül kikerült a fenyősor, a helyén két új föld (búza és levendula) és két fa van."
- },
- {
-  "id": "e817a91-1224203631",
-  "time": "2026-12-24T20:36:31+00:00",
-  "note": "Ez az első automatikus értesítés, a játék most nem változott. A legutóbbi újdonság: álló telefonon megújult Oakhaven környéke, új földekkel, malommal, tanyával és dolgozó falusiakkal."
  }
 ]
