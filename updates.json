@@ -1,5 +1,10 @@
 [
  {
+  "id": "5c68149-1227180639",
+  "time": "2026-12-27T18:06:39+00:00",
+  "note": "Minden képesség új, festett effektet kapott, és a társállatok új járással, a bagoly új repüléssel mozog."
+ },
+ {
   "id": "9f8f50f-1226082616",
   "time": "2026-12-26T08:26:16+00:00",
   "note": "Festett ikonok, hidak és kapuk, új boss- és társállat-animációk, a falusiak új útvonalakon járnak, a tölgy fénye halványabb."
@@ -43,10 +48,5 @@
   "id": "e418751-1225094809",
   "time": "2026-12-25T09:48:09+00:00",
   "note": "Letisztult világtérkép és új régiópanel: a pályák és csillagok nehézségi fokozatonként külön látszanak, a boss legyőzése nyitja a következő fokozatot. Ritkábban esnek Common és Rare tárgyak."
- },
- {
-  "id": "7990093-1225093604",
-  "time": "2026-12-25T09:36:04+00:00",
-  "note": "Lassabb fejlődés: drágább fejlesztések régiónként több alapanyaggal, gyakoribb Common és ritkább Unique tárgyak, Mistgem váltható aranyra a Treasuryben."
  }
 ]
