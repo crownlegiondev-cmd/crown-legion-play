@@ -1,5 +1,10 @@
 [
  {
+  "id": "d74c4e3-1227182345",
+  "time": "2026-12-27T18:23:45+00:00",
+  "note": "Új Beállítások ablak külön zene- és effekthangerővel, és a játék kevesebb memóriát használ, így hosszabb játéknál is stabilabb."
+ },
+ {
   "id": "5c68149-1227180639",
   "time": "2026-12-27T18:06:39+00:00",
   "note": "Minden képesség új, festett effektet kapott, és a társállatok új járással, a bagoly új repüléssel mozog."
@@ -43,10 +48,5 @@
   "id": "5ba9a31-1225095014",
   "time": "2026-12-25T09:50:14+00:00",
   "note": "A következő nehézségi fokozatot a boss legyőzése nyitja, nem kell hozzá egy menetben végigmenni. Az egy menet csak a legendás tárgyhoz kell."
- },
- {
-  "id": "e418751-1225094809",
-  "time": "2026-12-25T09:48:09+00:00",
-  "note": "Letisztult világtérkép és új régiópanel: a pályák és csillagok nehézségi fokozatonként külön látszanak, a boss legyőzése nyitja a következő fokozatot. Ritkábban esnek Common és Rare tárgyak."
  }
 ]
