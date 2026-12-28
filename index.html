@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
-<head><meta name="cl-build" content="541ac4de5a18"><meta name="robots" content="noindex,nofollow">
+<head><meta name="cl-build" content="c93584fbf97d"><meta name="robots" content="noindex,nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Crown Legion</title>
@@ -8320,8 +8320,9 @@ setInterval(look29,3000);document.addEventListener('visibilitychange',()=>{if(!d
 //  - Crushing blow: a party that stands on one spot (within 80 px) for camp seconds of a boss fight is struck there.
 //  - Leap: a boss that was drawn into a corner or far from its lair jumps back towards it, at most 360 px, so that it stays in the fight.
 //  - spawn30: waves appear on the tower's own bank, where no bridge has to be found.
-const BOSS30={ab:[1,1.03,1.05,1.07,1.08],rate:[1,1,1.02,1.04,1.05],camp:[9,8,7.5,7,6.5],crush:[1,1.2,1.25,1.3,1.35],r:115,delay:1.5,far:430,edge:150,pin:2.5,leapCd:12};
-{const o=spawnMon;spawnMon=function(){const m=o.apply(this,arguments);if(L&&m.boss){m.ab30=BOSS30.ab[DT_()];m.dmg*=m.ab30;}return m;};}
+const BOSS30={ab:[1,1.03,1.05,1.07,1.08],rate:[1,1,1.02,1.04,1.05],camp:[9,8,7.5,7,6.5],crush:[1,1.2,1.25,1.3,1.35],r:115,delay:1.5,far:430,edge:150,pin:2.5,leapCd:12,
+  dmg:{4:{2:1.1,3:1.1}}};   // extra damage of a land's main boss: tier index -> land index (Tier V: Jarl Hrimgar, Ssareth)
+{const o=spawnMon;spawnMon=function(){const m=o.apply(this,arguments);if(L&&m.boss){m.ab30=BOSS30.ab[DT_()];m.dmg*=m.ab30*(L.D.bossLv?(BOSS30.dmg[DT_()]||{})[L.D.reg]||1:1);}return m;};}
 {const o=hurtHero;hurtHero=function(h,d,op){if(op&&op.by&&op.by.ab30)d/=op.by.ab30;return o.call(this,h,d,op);};}
 function boss30(m,tgt,dt){const B=BOSS30,t=DT_(),ty=m.e.ht||'phys';if(m.hide||m.burrow>0)return;
   if(!m.spd30)m.spd30=m.spd;m.spd=m.spd30*(dist(m,tgt)>240?1.6:1);   // it closes in on a party that has run
