@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
-<head><meta name="robots" content="noindex,nofollow">
+<head><meta name="cl-build" content="629281a5ff05"><meta name="robots" content="noindex,nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Crown Legion</title>
@@ -8438,6 +8438,22 @@ function party15(){const n=S.party.length;ctx19='';
 .ge30{grid-column:1/-1;flex-basis:100%;width:100%;display:flex;align-items:center;gap:.3em;margin-top:.35em}.ge30 .ic{flex:0 1 2.4em;min-width:0;width:auto;height:auto;aspect-ratio:1;font-size:1em}.ge30>i{flex:1 1 .2em}.ge30 .ai30{flex:0 1 2em;min-width:0;width:auto;aspect-ratio:1;object-fit:contain;border-radius:.3em}
 /* battle status: up to six abilities get a row of their own under the numbers */
 .bc19:not(.pc30){flex-wrap:wrap;align-content:center}.bc19 .ar19{flex:1 0 100%;flex-direction:row;flex-wrap:nowrap;max-height:none;justify-content:flex-start;gap:.25em}.bc19 .ar19>div{flex:0 1 16.2%;width:auto;min-width:0}.bc19 .ar19 img{width:2.4em;height:2.4em}`;document.head.appendChild(st);}
+
+// upd31.js: every link opens the newest build (online build only; tools/deploy_web.py writes <meta name="cl-build"> and version.json).
+//  - The page asks which build is online when it opens, when it comes back to the front, and every 10 minutes. If a newer one is out,
+//    it saves and loads itself afresh: at once on the title screen and in Oakhaven, never on a stage or under an open window.
+//  - ?v=N in old links means nothing; it is taken off the address, so that everyone shares and bookmarks the same one.
+//  - Old addresses (/dnd/, mistyped ones) lead to the game: resources/web/404.html, tools/deploy_web.py.
+const U31={mine:(document.querySelector('meta[name=cl-build]')||{}).content||'',next:'',at:0,key:'cl_upd'};
+async function ask31(){if(!U31.mine||document.hidden||Date.now()-U31.at<20e3)return;U31.at=Date.now();
+  try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const id=String((await r.json()).id||'');U31.next=id&&id!==U31.mine?id:'';go31();}catch(e){}}
+function go31(){if(!U31.next||document.hidden||L||$('modal').classList.contains('on')||!['title','village','map'].includes(screen))return;
+  try{const [id,t]=(sessionStorage.getItem(U31.key)||'').split('|');if(id===U31.next&&Date.now()-t<3e5)return;   // the new page is not everywhere yet: try again later, never in a loop
+    sessionStorage.setItem(U31.key,U31.next+'|'+Date.now());if(S&&screen!=='title'){bye23();sessionStorage.setItem(G29.key+'_go','1');}}catch(e){return;}
+  location.reload();}
+if(U31.mine){try{const u=new URL(location.href);if(u.searchParams.has('v')){u.searchParams.delete('v');history.replaceState(history.state,'',u);}}catch(e){}
+  addEventListener('load',ask31);document.addEventListener('visibilitychange',()=>setTimeout(ask31,300));addEventListener('pageshow',e=>{if(e.persisted)ask31();});
+  setInterval(()=>{if(Date.now()-U31.at>6e5)ask31();else go31();},15e3);}
 
 /* ================= MAIN ================= */
 let firstTouchDone=false;
