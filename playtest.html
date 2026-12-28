@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
-<head><meta name="cl-build" content="e3ead768ae62"><meta name="robots" content="noindex,nofollow">
+<head><meta name="cl-build" content="541ac4de5a18"><meta name="robots" content="noindex,nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Crown Legion</title>
@@ -2557,7 +2557,7 @@ const petVal=k=>{const p=PETS[k];const pb=S.party.reduce((s,c)=>s+(perkSum(c,S.r
 const QUESTS=[];REGIONS.forEach((R,i)=>{const ids=R.lv.map(d=>d.id);
   QUESTS.push({id:R.id+'_q0',reg:i,n:`${R.n}: The Way In`,d:`Complete ${R.names[0]}, ${R.names[1]} and ${R.names[2]} with at least 6 stars between them.`,g:1,lv:ids.slice(0,3),stars:6});
   QUESTS.push({id:R.id+'_q1',reg:i,n:`${R.n}: Bring Down ${EN[R.boss].n.split(',')[0]}`,d:`Complete ${R.names[3]} and defeat ${EN[R.boss].n} in ${R.names[4]}.`,g:1,lv:ids.slice(3,5),stars:0});
-  QUESTS.push({id:R.id+'_q2',reg:i,n:`${R.n}: Master of the Land`,d:`Earn all 15 stars in ${R.n}: every prisoner, every chest, and the boss without losing a hero, fast.`,g:1,lv:ids,stars:15});});
+  QUESTS.push({id:R.id+'_q2',reg:i,n:`${R.n}: Master of the Land`,d:`Earn all 15 stars in ${R.n}: every prisoner, every chest, and the boss without losing a hero, fast.`,g:5,lv:ids,stars:15});});
 function questProg(q,t){t=t|0;const D=q.lv.map(id=>LEVELS.find(l=>l.id===id)),X=D.map(d=>stage26(d,t));const done=X.filter(x=>x.dn).length;const st=X.reduce((s,x)=>s+x.st.reduce((a,b)=>a+b,0),0);
   return {done,need:D.length,st,ok:done===D.length&&st>=q.stars};}
 
@@ -8357,7 +8357,7 @@ const KEEP30='cl_gems_kept',KEEPP30='cl_patron_kept',qk30=(q,t)=>t?q.id+'@'+t:q.
 /* a running Patron subscription is paid for as well, so it goes along with its end date */
 const patron30=x=>x&&+x.patron>Date.now()?+x.patron:0;
 const bought30=x=>Math.max(0,Math.min(x&&x.gb|0,x&&x.gems|0));
-const ALL30={id:'all20',n:'The Crown Legion',d:'Bring all twelve heroes to level 20.',g:1,gold:3000};
+const ALL30={id:'all20',n:'The Crown Legion',d:'Bring all twelve heroes to level 20.',g:10,gold:3000};
 const all30=()=>CLS_ORDER.filter(c=>S.roster[c]&&S.roster[c].lvl>=MAXLV).length;
 const campOpen30=(q,t)=>regUnlocked(q.reg)&&t<=tierMax(q.reg);
 function campReady30(){let n=S.q.all20!=='claimed'&&all30()>=CLS_ORDER.length?1:0;for(let t=0;t<TIERS;t++)for(const q of QUESTS)if(campOpen30(q,t)&&S.q[qk30(q,t)]!=='claimed'&&questProg(q,t).ok)n++;return n;}
@@ -8372,7 +8372,7 @@ function camp30(){const row=(key,n,d,sub,ok,g,extra)=>{const st=S.q[key];return 
 {const o=act;act=function(a,v){
   if(a==='hallt30'){sfx('click');hallT30=+v;questsModal();return;}
   if(a==='halltab'&&v==='camp'&&!ready30(hallT30)){const i=[0,1,2,3,4].find(x=>ready30(x));if(i!=null)hallT30=i;}
-  if(a==='claim'&&v==='all20'){if(S.q.all20==='claimed'||all30()<CLS_ORDER.length)return;S.q.all20='claimed';S.gems+=ALL30.g;S.gold+=ALL30.gold;S.qn++;if(S.qn%10===0){S.gems++;S.qbonus++;}save();sfx('victory');toast(`Quest complete: +${ALL30.g} Mistgem, +${ALL30.gold} gold`,'gem');questsModal();if(screen==='village')renderVillage();return;}
+  if(a==='claim'&&v==='all20'){if(S.q.all20==='claimed'||all30()<CLS_ORDER.length)return;S.q.all20='claimed';S.gems+=ALL30.g;S.gold+=ALL30.gold;S.qn++;if(S.qn%10===0){S.gems++;S.qbonus++;}save();sfx('victory');toast(`Quest complete: +${ALL30.g} Mistgems, +${ALL30.gold} gold`,'gem');questsModal();if(screen==='village')renderVillage();return;}
   return o.apply(this,arguments);};}
 
 /* ---------- saves ---------- */
@@ -8551,7 +8551,7 @@ const PT={KEY:'cl_playtest_v1',MAX:6000,ev:[],sid:null,tid:null,t0:0,lvT0:0,step
   if(!PT.tid)PT.tid=Math.random().toString(36).slice(2,8);
   PT.sid=Math.random().toString(36).slice(2,8);PT.t0=Date.now();
 })();
-const PT_URL='https://script.google.com/macros/s/AKfycbz2Hp-H6KBugT66yL9_tcO__OeF2kLVPQ1rDI-_qHDmTlX-JBzs6SlJld0-kkyk1l57/exec',PT_BUILD='0803bde';
+const PT_URL='https://script.google.com/macros/s/AKfycbz2Hp-H6KBugT66yL9_tcO__OeF2kLVPQ1rDI-_qHDmTlX-JBzs6SlJld0-kkyk1l57/exec',PT_BUILD='231c1a2';
 let ptSending=false;
 let ptSaveT=null;
 function ptSave(){try{if(PT.ev.length>PT.MAX)PT.ev.splice(0,PT.ev.length-PT.MAX);localStorage.setItem(PT.KEY,JSON.stringify({tid:PT.tid,ev:PT.ev}));}catch(e){}}

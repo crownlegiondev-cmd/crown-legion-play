@@ -1,5 +1,10 @@
 [
  {
+  "id": "231c1a2-1228145207",
+  "time": "2026-12-28T14:52:07+00:00",
+  "note": "Több Mistgem a nehéz küldetésekért: a 15/15 csillagos kampányküldetések 5, mind a 12 hős 20. szintre fejlesztése 10 Mistgemet ad."
+ },
+ {
   "id": "0803bde-1228142239",
   "time": "2026-12-28T14:22:39+00:00",
   "note": "Olcsóbb társállatok: egy állat a 20. rangig összesen 200 helyett 140 Mistgembe kerül."
@@ -43,10 +48,5 @@
   "id": "7217db7-1228112419",
   "time": "2026-12-28T11:24:19+00:00",
   "note": "Keményebb, kitérést igénylő bossok és erősebb II–V. fokozat, tovább fejleszthető legendás tárgyak, küldetések minden fokozaton. Új piac a faluban nyersanyagokkal, hősönként hat képesség, View gomb a térképen és új csapatablak a pályák között."
- },
- {
-  "id": "d74c4e3-1227182345",
-  "time": "2026-12-27T18:23:45+00:00",
-  "note": "Új Beállítások ablak külön zene- és effekthangerővel, és a játék kevesebb memóriát használ, így hosszabb játéknál is stabilabb."
  }
 ]
