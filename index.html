@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
-<head><meta name="cl-build" content="2efba4539b01"><meta name="robots" content="noindex,nofollow">
+<head><meta name="cl-build" content="708aa1fd840f"><meta name="robots" content="noindex,nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Crown Legion</title>
@@ -2551,7 +2551,7 @@ PROP.pet_wolf=tint(MON.wolf,{hue:30,s:.25,l:1.05});PROP.pet_bear=SV(100,110,BODY
 IC.pet_wolf=`<g transform="scale(.32) translate(0 10)">${MON.wolf.replace(/<svg[^>]*>|<\/svg>/g,'')}</g>`;
 const petLv=()=>{if(!S||!S.party.length)return 1;const a=S.party.reduce((s,c)=>s+S.roster[c].lvl,0)/S.party.length;return Math.max(1,Math.round(a));};
 function petStats(k,lv,pb){const p=PETS[k],m=1+(pb||0)+partyBest('animal')/100;return {hp:Math.round((p.hp/7+10)*(1+.18*(lv-1))*m),dmg:p.dmg/3.4*(1+.06*(lv-1))*m};}
-const petVal=k=>{const p=PETS[k];const pb=S.party.reduce((s,c)=>s+(perkSum(c,S.roster[c]).petp||0),0);return +( (p.a+p.b*petLv())*(1+pb/100) ).toFixed(p.stat==='regen'?2:1);};
+const petVal=k=>{const p=PETS[k];const pb=S.party.reduce((s,c)=>s+(perkSum(c,S.roster[c]).petp||0),0);return +( (p.a+p.b*petLv())*(1+pb/100)*(1+PET32.up*(petRank(k)-1)) ).toFixed(p.stat==='regen'?3:2);};
 
 /* --- quests --- */
 const QUESTS=[];REGIONS.forEach((R,i)=>{const ids=R.lv.map(d=>d.id);
@@ -4244,9 +4244,9 @@ const GUIDE={
   gr19(img19('hero'),'Heroes at home','Only heroes who travel gain experience.'),
   gr19(gl19('skull','#ffb04a'),'Tiers','Every land has five. Beating its boss opens the next one. See Runs.')].join('')],
  run:['Runs',()=>`<p class="mp">A <b>run</b> is the five stages of a land in one go. Going to Oakhaven or to the map ends it.</p>${[
-  [img19('lw1'),'Legendary items','Each land\'s boss guards one. It drops only at the end of a full run. The chance is small, but certain on the '+RUN15.pity+'th run.'],
+  [img19('lw1'),'Legendary items','Each land\'s boss guards one. It drops only at the end of a full run. The chance is small, but certain on the '+RUN15.pity+'th run. More under Legendary items.'],
   [gl19('star4','#d09aff'),'One of a kind','There is one copy of every epic (purple) and legendary (orange) item. Common and blue ones can be bought again.'],
-  [gl19('skull','#ff8a7a'),'Fallen heroes','Reviving costs '+RUN15.revive+' gold in Oakhaven, and twice as much after every further fall, up to '+RUN15.reviveMax+'. Surviving a region boss lowers the price. If no living tank or healer is left, the temple takes what you have. The Sacred Oak in Oakhaven can bless you every 12 hours: it saves one hero in the next stage.'],
+  [gl19('skull','#ff8a7a'),'Fallen heroes','Reviving costs '+RUN15.revive+' gold in Oakhaven, and twice as much after every further fall, up to '+RUN15.reviveMax+'. Surviving a region boss lowers the price. If no living tank or healer is left, the temple takes what you have. The Sacred Oak in Oakhaven can bless you every 12 hours: it saves one hero who would fall, and until then legendary items come a little easier.'],
   [gl19('up','#ffd45a'),'Tiers','Beating the boss opens the next of five tiers there. Each tier has its own five stages to beat: stronger enemies, more waves, and from tier II a rule of the land. Every tier has its own campaign quests in the Lord\'s Hall.'],
   [img19('lt2'),'Ranks','The boss of a higher tier raises a legendary item you own to the rank of that tier. From rank V on it grows only on Tier V, one rank at a time, up to X. On a tier too low for it you get gold instead. Full runs count together on all tiers.']].map(x=>gr19(...x)).join('')}
     <div class="sec">Rules of the lands from tier II</div>${REGIONS.map(r=>{const Z=LAND15[r.id];return gr19(ty19(Z.ward),`${r.n}: ${Z.n}`,`${Z.d(1)} <span class="cs19"><span class="ch19 bad">${ty19(Z.ward)}resists</span><span class="ch19 good">${ty19(Z.weak)}weak</span></span>`);}).join('')}`],
@@ -6248,13 +6248,13 @@ Object.assign(AB,{
   const sg=document.querySelector('#s-shop .sg14');if(sg)sg.scrollTop=keep;
   document.querySelectorAll('#s-shop [data-a=buy].d').forEach(b=>{const c=buyCost(b.dataset.v);if(c)b.textContent=needTxt(c);});};}
 
-// ---- Kennel: 2x2 wooden pens, the original pet art and every number unchanged
+// ---- Kennel: 2x2 wooden pens, the original pet art; ranks: leg32.js
 kennelModal=function(choose){const free=!S.pets.length;
-  modal(`<div class="k14"><div class="mh hd">The Kennel</div><p class="mp">${free?'Old Wren the beast-keeper bows. "You saved the vale. Choose a companion. It will fight at your side and grow as your heroes grow."':'Companions fight beside the party and give it a passive bonus. Only one can travel with you.'}</p>
+  modal(`<div class="k14"><div class="mh hd">The Kennel</div><p class="mp">${free?'Old Wren the beast-keeper bows. "You saved the vale. Choose a companion. It will fight at your side and grow as your heroes grow."':'Companions fight beside the party and give it a passive bonus. Only one can travel with you. A higher rank makes the bonus stronger, and at rank '+PET32.max+' the companion at your side adds 1% to the chance of legendary items.'}</p>
   <div class="k14grid">${Object.keys(PETS).map(k=>{const p=PETS[k],own=S.pets.includes(k),lv=petLv(),ps=petStats(k,lv,S.party.reduce((s,c)=>s+(perkSum(c,S.roster[c]).petp||0),0)/100);
     return `<div class="pen14 ${S.pet===k?'on':''}"><div class="pn">${p.n}</div><div class="yard"><img src="${petImg(k)}"></div>
      <div class="ss"><span><img src="${icon('s_hp')}"> ${ps.hp}</span><span><img src="${icon('s_atk')}"> ${Math.round(ps.dmg)}</span><span class="lv">Lv ${lv}</span></div>
-     <small>${p.d}</small><div class="pas"><img src="${icon('paw')}"><b>${p.pas}</b><br>${p.dd} +${petVal(k)}</div>
+     <small>${p.d}</small><div class="pas"><img src="${icon('paw')}"><b>${p.pas}</b><br>${p.dd} +${petVal(k)}</div>${own?petRow32(k):''}
      <div class="bt">${own?(S.pet===k?'<span class="act">Active</span>':`<div class="btn sm tap" data-a="petset" data-v="${k}">Take along</div>`):free?`<div class="btn gold sm tap" data-a="adopt" data-v="${k}|0">Choose</div>`:`<div class="btn gold sm tap ${S.gems>=4?'':'d'}" data-a="adopt" data-v="${k}|4"><img src="${icon('gem')}" style="width:1.1em">4</div>`}</div></div>`;}).join('')}</div></div>`);};
 
 // items27.js: one rule for the stats of every item, and 16 new items.
@@ -6736,7 +6736,7 @@ body.wide #modal.s19 .box{max-width:40em}`;document.head.appendChild(st);}
 //  - A hero who falls stays down until revived in the Hall of Heroes: 50 gold, twice as much after every fall of that hero, 800 at most.
 //    Every region boss the hero survives brings the price one step down again.
 //  - Beating the boss opens the next tier of that region (I to V); progress of the tiers: region26.js. Numbers of the tiers: TIERM in rules.js.
-const RUN15={pity:25,legPat:.01,leg:[.08,.08,.09,.1,.12],epic:[.03,.07,.08,.1,.11],gold:[12,60,90,120,160],more:[0,.15,.3,.45,.6],waves:[4,5,6,8,10],rank:.2,rankHi:.1,rankMax:10,gold30:300,revive:50,reviveMax:800};
+const RUN15={pity:25,leg:[.08,.08,.09,.1,.12],epic:[.03,.07,.08,.1,.11],gold:[12,60,90,120,160],more:[0,.15,.3,.45,.6],waves:[4,5,6,8,10],rank:.2,rankHi:.1,rankMax:10,gold30:300,revive:50,reviveMax:800};
 const ROM15=['I','II','III','IV','V'];
 /* what makes each land different from tier II on; t = 1 to 4 */
 const LAND15={
@@ -6842,8 +6842,7 @@ const needDef15=()=>!!(L&&L.replay&&L.def15===0);
 function giveLeg15(id,rank){const had=S.inv.includes(id);if(!had)S.inv.push(id);S.rank[id]=Math.max(rankOf(id),rank);const p=alive()[0]||L.leader;sfx('victory');burst(p.x,p.y-30,['#fff4a0','#ffd24a','#ff9a3a','#fff'],60,380,8);
   txt(p.x,p.y-110,had?`RANK ${ROM16[rankOf(id)-1]}! ${ITEMS[id].n}`:`LEGENDARY! ${ITEMS[id].n}`,'#ffb04a',26,{life:2.4});}
 function epicLeft(){return Object.keys(ITEMS).filter(id=>rarOf(id)===3&&!S.inv.includes(id)&&ITEMS[id].slot);}
-/* chance of the legendary at the end of a full run; a Patron gets one percentage point more */
-const legP15=t=>RUN15.leg[t]+(isPatron()?RUN15.legPat:0);
+let legP15=t=>RUN15.leg[t];   // chance of the legendary at the end of a full run; the bonuses are added in leg32.js
 function runDone15(r){const R_=REGIONS[r.reg],t=r.t,id=legOf(r.reg),k=R_.id,o={reg:r.reg,t,id};S.runs[R_.id]=(S.runs[R_.id]||0)+1;
   const own=S.inv.includes(id),r0=rankOf(id),nd=legNeed(id),grow=!own||nd>=0&&t>=nd,roll=Math.random()<legP15(t);S.pity[k]=(S.pity[k]||0)+1;o.n=Math.min(RUN15.pity,S.pity[k]);
   if(grow&&(roll||S.pity[k]>=RUN15.pity)){o.drop=own?'rank':'new';S.pity[k]=0;giveLeg15(id,own?Math.max(t+1,r0+1):t+1);}
@@ -7165,7 +7164,7 @@ const hash17=s=>{let h=2166136261;for(let i=0;i<s.length;i++)h=Math.imul(h^s.cha
 const parse17=s=>{try{const x=JSON.parse(s);return x&&x.roster?x:null;}catch(e){return null;}};
 const local17=()=>{let s=null;try{s=localStorage.getItem(SAVE_KEY);}catch(e){}const x=s&&parse17(s);return x?{raw:s,x}:null;};
 /* only what the player has achieved counts as a change, not the new daily quests or the time of day */
-const fp17=x=>hash17(JSON.stringify([x.gold,x.wood,x.stone,x.gems,Object.keys(SPEC).map(k=>x[k]||0),x.roster,x.inv,x.up,x.lv,x.party,x.q,x.pets,x.pet,x.runs,x.tierMax,x.rank,x.pity,x.fallen,x.patron,...(x.a2?[x.a2]:[]),...(x.tl?[x.tl]:[]),...(x.oak?[x.oak]:[]),...(x.gb?[x.gb]:[])]));
+const fp17=x=>hash17(JSON.stringify([x.gold,x.wood,x.stone,x.gems,Object.keys(SPEC).map(k=>x[k]||0),x.roster,x.inv,x.up,x.lv,x.party,x.q,x.pets,x.pet,x.runs,x.tierMax,x.rank,x.pity,x.fallen,x.patron,...(x.a2?[x.a2]:[]),...(x.tl?[x.tl]:[]),...(x.oak?[x.oak]:[]),...(x.gb?[x.gb]:[]),...(x.petUp?[x.petUp]:[])]));
 const sum17=x=>({lvl:Math.max(1,...Object.values(x.roster).map(r=>r.lvl||1)),stages:Object.values(x.lv||{}).filter(l=>l&&l.done).length,heroes:Object.keys(x.roster).length,gold:x.gold|0,gems:x.gems|0});
 const when17=t=>{const d=t&&t.toMillis?t.toMillis():+t;if(!d)return 'unknown time';const m=Math.round((Date.now()-d)/6e4);return m<2?'just now':m<90?m+' minutes ago':m<2160?Math.round(m/60)+' hours ago':new Date(d).toLocaleDateString('en-GB',{day:'numeric',month:'long'});};
 
@@ -8113,36 +8112,36 @@ setMusic=function(m){if(m==='village')m=q20vmus();if(m&&!MUS2[m])return;if(OFF28
 {const o=startLevel;startLevel=function(){const r=o.apply(this,arguments);if(OFF28&&!M28.live&&AU.ctx&&AU.on&&L&&L.mons){const b=L.mons.find(m=>m.boss);if(b)setTimeout(()=>{const k=MUS2['boss_'+b.k]?'boss_'+b.k:MUS_FALLBACK_BOSS;if(AU.ctx)record28(k,0).catch(()=>{});},4000);}return r;};}
 
 // oakbless28.js: the blessing of the sacred oak in the square (drawn by oak25.js).
-// Touching the oak blesses the party, at most once every 12 hours (S.oak.t, clock of the device). The blessing waits (S.oak.on) for the
-// next stage that is started and goes with the party into it (L.oak): the first hero who would fall there is saved, once, with OAK28.hp of
-// the health and a moment of safety. Leaving, winning or losing the stage ends it; closing the app does not (S.mid.ok, resume23.js).
+// Touching the oak blesses the party (S.oak.on). The blessing stays through every stage until it is used: the first hero who would fall is
+// saved, once, with OAK28.hp of the health and a moment of safety. As long as it is unused it adds 1% to the chance of legendary items
+// (legP15, leg32.js). When it is used, both are gone and the oak rests for 12 hours from then on (S.oak.t, clock of the device).
 // The small "i" beside the tree always answers, ready or not. No word here about where the oak comes from: that is told in Act III.
 const OAK28={wait:12*3600e3,hp:.3,inv:1.5,burst:[]};
 const oakLeft=()=>{const t=S&&S.oak&&S.oak.t;if(!t)return 0;const p=Date.now()-t;return p<0||p>=OAK28.wait?0:OAK28.wait-p;};   // a clock set back does not lock the tree
 const oakHeld=()=>!!(S&&S.oak&&S.oak.on),oakReady=()=>!!S&&!oakHeld()&&!oakLeft();
 const oakTime=()=>{const m=Math.ceil(oakLeft()/60e3),h=Math.floor(m/60);return h?`${h} h ${m%60} min`:`${m} min`;};
-function oakBless(){if(!oakReady())return false;S.oak={t:Date.now(),on:1};save();sfx('holy');
+function oakBless(){if(!oakReady())return false;S.oak={t:0,on:1};save();sfx('holy');
   for(let i=0;i<22;i++)OAK28.burst.push({x:OAK25.x+(Math.random()-.5)*120,y:OAK25.y-40-Math.random()*85,vx:(Math.random()-.5)*26,vy:-14-Math.random()*26,t:0,l:1.3+Math.random()*1.1,c:i%3});
-  toast('The oak blesses your party. The blessing goes with you into the next stage you start.','star');return true;}
+  toast('The oak blesses your party. It stays with you until it saves a hero.','star');return true;}
 function oakModal(){const held=oakHeld(),left=oakLeft();
-  modal(`<div class="mh h">The Sacred Oak</div><p class="mp">Touch the oak and it blesses your party for <b>one stage</b>: the next one you start.</p>
+  modal(`<div class="mh h">The Sacred Oak</div><p class="mp">Touch the oak and it blesses your party. The blessing stays with you, stage after stage, <b>until it is used</b>.</p>
    <p class="mp">The first hero who would fall there <b>is saved, once</b>, and fights on with ${Math.round(OAK28.hp*100)}% health.</p>
-   <p class="mp"><small>The blessing ends when you leave or finish the stage, used or not. The oak can give it every 12 hours.</small></p>
-   <div class="oks28 ${held||!left?'on':''}">${held?'Your party is blessed. Start a stage!':left?`The oak is resting. Ready in <b>${oakTime()}</b>`:'The oak is ready.'}${held&&left?`<small>Next blessing in ${oakTime()}</small>`:''}</div>
+   <p class="mp">Until then the chance of <b>legendary items</b> is <b>1% higher</b>. When the blessing is used, this ends too.</p>
+   <p class="mp"><small>After saving a hero the oak rests for 12 hours. Then it can bless you again.</small></p>
+   <div class="oks28 ${held||!left?'on':''}">${held?'Your party is blessed.':left?`The oak is resting. Ready in <b>${oakTime()}</b>`:'The oak is ready.'}</div>
    <div class="mbt">${oakReady()?'<div class="btn gold tap" data-a="oakb">Take the blessing</div>':''}<div class="btn ${oakReady()?'b':'gold'} tap" data-a="close">Close</div></div>`);}
 {const o=act;act=function(a){
   if(a==='oaki'){sfx('click');oakModal();return;}
   if(a==='oakb'){closeModal();oakBless();return;}
-  if(a==='oak'){if(!oakBless()){sfx('click');toast(oakHeld()?'Your party is already blessed. Start a stage!':`The oak is resting. Ready in ${oakTime()}.`,'star');}return;}
+  if(a==='oak'){if(!oakBless()){sfx('click');toast(oakHeld()?'Your party is already blessed.':`The oak is resting. Ready in ${oakTime()}.`,'star');}return;}
   return o.apply(this,arguments);};}
 // ---- in the stage ----
-{const o=beginLevel;beginLevel=function(){if(L&&oakHeld()){S.oak.on=0;L.oak=1;later(1.2,()=>toast("The oak's blessing is with you: it saves one hero who would fall.",'star'));}
+{const o=beginLevel;beginLevel=function(){if(L&&oakHeld()){L.oak=1;later(1.2,()=>toast("The oak's blessing is with you: it saves one hero who would fall.",'star'));}
   const r=o.apply(this,arguments);if(L&&L.oak)save();return r;};}
 // called by hurtHero (game.js) when nothing else kept the hero up
-function oakSave(h){if(!L||!L.oak)return false;L.oak=0;h.hp=Math.max(1,h.maxHp*OAK28.hp);h.b.inv=Math.max(h.b.inv||0,OAK28.inv);
+function oakSave(h){if(!L||!L.oak)return false;L.oak=0;S.oak={t:Date.now(),on:0};h.hp=Math.max(1,h.maxHp*OAK28.hp);h.b.inv=Math.max(h.b.inv||0,OAK28.inv);
   callout(h,"Oak's Blessing!",'#a8ff8a','Saves one hero who would fall. Given by the Sacred Oak in Oakhaven.');ring(h.x,h.y-20,10,85,'#a8ff8a',.5,9);burst(h.x,h.y-30,['#a8ff8a','#ffe066','#6fae4a'],20,190,5,-70);sfx('holy');hudDirty=true;save();return true;}
-{const o=snap23;snap23=function(){const m=o.apply(this,arguments);if(m&&L.oak)m.ok=1;return m;};}
-{const o=restore23;restore23=function(m){const r=o.apply(this,arguments);if(m.ok)L.oak=1;return r;};}
+{const o=restore23;restore23=function(m){const r=o.apply(this,arguments);if(m.ok&&!oakHeld())S.oak={t:0,on:1};if(oakHeld())L.oak=1;return r;};}   // m.ok: saves from before 2026-12-28
 const leaf28=(g,x,y,a,al,c,s)=>{const P=SPR['fx_ab_oak_leaf#0'];g.save();g.globalAlpha=al;g.translate(x,y);g.rotate(a);g.scale(s,s);if(P&&P.c){g.drawImage(P.c,-8,-7.4,16,14.8);g.restore();return;}g.fillStyle=c;g.strokeStyle='rgba(30,40,20,.75)';g.lineWidth=1;g.beginPath();g.moveTo(-6,0);g.lineTo(0,-3.4);g.lineTo(6,0);g.lineTo(0,3.4);g.closePath();g.fill();g.stroke();g.restore();};
 // as long as it is unused two small leaves circle the leader
 {const o=render;render=function(){const r=o.apply(this,arguments);if(!L||!L.oak||L.state!=='play'||!L.leader)return r;const h=L.heroes.find(q=>!q.dead);if(!h)return r;
@@ -8472,6 +8471,73 @@ if(U31.mine){
    if(q){I31.ask=null;q.prompt();return;}
    modal(`<div class="mh h">Add to home screen</div><p class="mp">${I31.ios?'In Safari tap the <b>Share</b> button, then <b>Add to Home Screen</b>, then <b>Add</b>.':'Open the menu of the browser (<b>⋮</b>), then tap <b>Add to Home screen</b> or <b>Install app</b>.'}</p><p class="mp">The icon always opens the newest version.</p><div class="mbt"><div class="btn gold tap" data-a="close">OK</div></div>`);};}
 }
+
+// leg32.js: what raises the chance of a legendary item, the ranks of the companions, and the "Legendary items" page of the guide.
+//  - legP15 (runs15.js) = RUN15.leg[tier] + LEG32.each for every bonus that is active: Patron, a companion of the highest rank that
+//    travels with the party, and the blessing of the oak as long as it is unused (oakbless28.js).
+//  - Companions: S.petUp[key] = rank 1-20 (no entry = 1). Rank 1 comes with adoption (4 Mistgems, the first companion is free). Every next
+//    rank costs more than the one before: 1, 2 ... 9, then 11, 12 ... 20, together exactly 200 from rank 1 to 20. A rank adds PET32.up of the companion's own bonus to it (petVal, prog.js).
+const LEG32={each:.01},PET32={max:20,up:.05};
+const petRank=k=>S&&S.pets&&S.pets.includes(k)?Math.min(PET32.max,(S.petUp&&S.petUp[k])||1):1;
+const petCost=r=>r<=10?r-1:r;   // the price of reaching rank r
+const legBon=()=>[
+ {n:'Patron of Oakhaven',d:'as long as the subscription runs',ic:gl19('crown','#ffd45a'),on:isPatron()},
+ {n:'Companion of rank '+PET32.max,d:'the one that travels with you',ic:gl19('paw','#d8a86a'),on:!!(S&&S.pet&&petRank(S.pet)>=PET32.max)},
+ {n:'Blessing of the Sacred Oak',d:'until it saves a hero',ic:gl19('leap','#a8ff8a'),on:oakHeld()}];
+legP15=t=>RUN15.leg[t]+LEG32.each*legBon().filter(b=>b.on).length;
+const pc32=x=>Math.round(x*100)+'%';
+
+/* ---------- kennel: the rank of a companion ---------- */
+let sure32='';
+const petRow32=k=>{const r=petRank(k),top=r>=PET32.max,c=petCost(r+1),v=x=>+((petVal(k)/(1+PET32.up*(r-1)))*(1+PET32.up*(x-1))).toFixed(2);
+ return `<div class="rk32"><div class="ro32"><b>Rank ${r}/${PET32.max}</b><i><u style="width:${r/PET32.max*100}%"></u></i></div>${top?`<span class="mx32">+1% legendary drop chance</span>`:
+  `<div class="btn b sm tap ${S.gems>=c?'':'d'}" data-a="petup32" data-v="${k}">${sure32===k?'Tap again':'Rank '+(r+1)}<img src="${icon('gem')}">${c}</div><small>+${v(r)} → +${v(r+1)}</small>`}</div>`;};
+{const o=act;act=function(a,v){
+  if(a!=='petup32'){if(sure32)sure32='';return o.apply(this,arguments);}
+  if(!S.pets.includes(v))return;const r=petRank(v),c=petCost(r+1);if(r>=PET32.max)return;
+  if(S.gems<c){sfx('deny');toast(`Need ${c-S.gems} more Mistgem${c-S.gems>1?'s':''}`,'gem');return;}
+  const up=()=>[...$('modal').querySelectorAll('.box,.in,.k14,.k14grid')],ys=up().map(e=>e.scrollTop);
+  if(sure32!==v){sure32=v;sfx('click');}
+  else{sure32='';S.gems-=c;(S.petUp=S.petUp||{})[v]=r+1;if(typeof ptLog==='function')ptLog('pet_rank',{k:v,r:r+1});save();sfx('freed');toast(r+1>=PET32.max?`${PETS[v].n} has reached the highest rank: +1% legendary drop chance while it travels with you`:`${PETS[v].n} is now rank ${r+1}`,'paw');}
+  kennelModal();up().forEach((e,i)=>{e.scrollTop=ys[i]||0;});};}
+
+/* the abilities with their real numbers (AB, game.js); damage counts in blows of the hero who wears the item */
+const LEGAB32={entangle:'Roots every enemy around the party for 2.5 s (bosses 0.8 s) and deals 1.2 blows of nature damage.',shadowstrike:'Blinks behind an enemy and strikes for 3 blows of shadow damage.',
+ shieldwall:'The whole party takes 40% less damage for 4 s.',rainarrows:'Ten arrows fall on the thickest crowd, each 0.7 blows of physical damage.',fireball:'An explosion in the thickest crowd: 2.4 blows of fire damage to everyone in it.',
+ vanish:'The wearer cannot be hurt for 2 s, attacks 25% faster for 5 s, and the next blow can set off a combo.',frostnova:'Freezes every enemy around the party for 2.5 s (bosses 1.2 s) and deals 1 blow of frost damage.',
+ meteor:'Six meteors fall on the enemies nearby, each 0.9 blows of fire damage to everyone it hits.',souldrain:'Tears 1.5 blows of shadow damage from every enemy nearby and heals the wearer by 60% of it.'};
+/* ---------- guide: everything about legendary items ---------- */
+const row32=(t,now)=>`<tr${now?' class="on"':''}><th>${ROM15[t]}</th>${[0,1,2,3].map(n=>`<td>${pc32(RUN15.leg[t]+LEG32.each*n)}</td>`).join('')}</tr>`;
+function legGuide32(){if(!S)load();const B=legBon(),n=B.filter(b=>b.on).length,has=id=>!!S&&rankOf(id)>0;
+ const card=(id,i)=>{const it=ITEMS[id],R=REGIONS[i],r=has(id)?rankOf(id):0,nd=r?legNeed(id):0,ab=it.wab;
+  return `<div class="li32 ${r?'':'no'}"><div class="ip"><img src="${icon(it.ic)}"></div><div><b class="h">${it.n}</b><small>${SLOTN[it.slot]} · ${EN[R.boss].n}, ${ROM16[i]}. ${R.n}</small>
+   <div class="sts">${statLine(itemSt(id))}</div><p><img src="${icon('ab_'+ab)}"> <b>${ABN[ab]}</b> · every ${it.cd} s<br>${LEGAB32[ab]||ABD[ab]||it.d}</p>
+   <em>${r?`Yours: rank ${ROM16[r-1]}${nd<0?', the highest':`, grows on Tier ${ROM15[nd]}${nd<TIERS-1?' or higher':''}`} · `:''}Full runs ${S?pityOf(i):0}/${RUN15.pity}</em></div></div>`;};
+ return `<p class="mp">Nine items, one for each land, guarded by its boss. They are the strongest gear: <b>four bonuses</b> and an <b>ability of their own</b>. There is only one of each. They cannot be bought or sold.</p>
+ <div class="sec">How to get one</div>${[
+  [gl19('leap','#8dff9a'),'A full run','Start at stage 1 of the land and beat all five stages without going back to Oakhaven or to the map. Any tier will do.'],
+  [gl19('skull','#ffb04a'),'The boss','The item can only come from the boss at the end of that run. Beating the boss alone opens the next tier, but brings no legendary item.'],
+  [gl19('hood','#c79bff'),'Between the stages','You may change gear and buy from the peddler. Closing the game does not end the run. Fallen heroes stay down until you are home.'],
+  [gl19('star4','#ffb04a'),`Certain on the ${RUN15.pity}th run`,`Every full run without a find counts, on all tiers of the land together. The ${RUN15.pity}th brings the item for sure. A find starts the count again.`]].map(x=>gr19(...x)).join('')}
+ <div class="sec">Drop chance at the end of a full run</div>
+ <table class="tb32"><tr><th>Tier</th><td>Base</td><td>1 bonus</td><td>2 bonuses</td><td>3 bonuses</td></tr>${[0,1,2,3,4].map(t=>row32(t)).join('')}</table>
+ <div class="sec">Bonuses, +1% each</div>${B.map(b=>`<div class="gr19 bo32 ${b.on?'on':''}">${b.ic}<div><b>${b.n}</b><p>${b.d.replace(/^./,x=>x.toUpperCase())}.</p></div><span>${b.on?'Active':'Not active'}</span></div>`).join('')}
+ <p class="mp">Your bonus now: <b>+${n}%</b>. That is ${pc32(legP15(0))} on Tier I and ${pc32(legP15(4))} on Tier V.</p>
+ <div class="sec">Ranks</div>${[
+  [gl19('up','#ffd45a'),'Rank I to V','The item comes at the rank of the tier. If you own it already, a find on a higher tier raises it to the rank of that tier.'],
+  [gl19('crown','#ffd45a'),`Rank VI to ${ROM16[RUN15.rankMax-1]}`,'Only on Tier V, one rank with every find.'],
+  [gl19('sword','#ff9a5a'),'What a rank gives',`The bonuses of the item grow by ${pc32(RUN15.rank)} of their first value for every rank up to V, and by ${pc32(RUN15.rankHi)} for every rank after that. The ability stays the same.`],
+  [img19('gold'),'Too low a tier',`If the item cannot grow on that tier, a find is ${RUN15.gold30} gold times the tier instead, and the count of full runs goes on.`],
+  [img19('anvil'),'Forge','Legendary items can be upgraded in the Forge as well. It takes gold, Mistgems and the materials of all nine lands. Forge levels and ranks add up.']].map(x=>gr19(...x)).join('')}
+ <div class="sec">The nine items</div>${LEG_ORDER.map(card).join('')}`;}
+{const keep=Object.entries(GUIDE);for(const [k] of keep)delete GUIDE[k];for(const [k,v] of keep){GUIDE[k]=v;if(k==='run')GUIDE.leg=['Legendary items',legGuide32];}}
+{const st=document.createElement('style');st.textContent=`
+.gtabs{grid-template-columns:repeat(4,minmax(0,1fr))}.gtabs .tab[data-v=leg]{grid-column:span 2}
+.tb32{width:100%;border-collapse:separate;border-spacing:.2em;text-align:center;table-layout:fixed;margin:.2em 0 .5em}.tb32 td,.tb32 th{padding:.38em .1em;border-radius:.35em;background:rgba(92,60,160,.34)}.tb32 th{color:#ffd45a;font-family:Cinzel,serif}.tb32 tr:first-child td{font-size:.84em;color:#cbbfe6;background:none}.tb32 tr:first-child th{background:none;font-size:.9em}.tb32 td:nth-child(2){font-weight:700}
+.bo32{opacity:.72}.bo32.on{opacity:1;border-color:#7dff8a}.bo32>span{flex:none;font:700 .84em Cinzel,serif;color:#cbbfe6}.bo32.on>span{color:#7dff8a}
+.li32{display:flex;gap:.7em;text-align:left;padding:.6em;margin:0 0 .45em;border-radius:.5em;background:linear-gradient(90deg,rgba(150,80,30,.42),rgba(20,12,42,.5));border:.08em solid rgba(255,176,74,.6)}.li32 .ip{flex:none;width:4.2em}.li32 .ip img{width:100%}.li32.no .ip img{filter:saturate(.55) brightness(.75)}.li32>div:last-child{flex:1;min-width:0}.li32 b.h{color:#ffb04a;font-size:1.08em}.li32 small{display:block;color:#cbbfe6}.li32 .sts{margin:.25em 0;font-size:.92em}.li32 p{margin:.2em 0;font-size:.95em;line-height:1.32}.li32 p img{width:1.4em;vertical-align:-.4em}.li32 p b{color:#f2c66a}.li32 em{font-style:normal;font-size:.86em;color:#a8e6ff}
+.rk32{margin-top:.4em}.ro32{display:flex;align-items:center;gap:.4em}.ro32 b{font:700 .9em Cinzel,serif;color:#ffd77e;white-space:nowrap}.ro32 i{flex:1;height:.5em;border-radius:.3em;background:#0e0620;border:.06em solid rgba(216,164,65,.6);overflow:hidden}.ro32 u{display:block;height:100%;background:linear-gradient(#ffd45a,#b8741e)}
+.rk32 .btn{width:100%;justify-content:center;box-sizing:border-box;margin-top:.3em}.rk32 .btn img{width:1.1em;margin:0 .15em 0 .4em;vertical-align:-.2em}.pen14 .rk32 small{display:block;min-height:0;text-align:center;margin-top:.15em}.mx32{display:block;text-align:center;color:#ffb04a;font-size:.86em;font-weight:700;margin-top:.35em}`;document.head.appendChild(st);}
 
 /* ================= MAIN ================= */
 let firstTouchDone=false;

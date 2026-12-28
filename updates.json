@@ -1,5 +1,10 @@
 [
  {
+  "id": "dd02a40-1228141614",
+  "time": "2026-12-28T14:16:14+00:00",
+  "note": "Új Legendary items fül a Guide-ban minden esellyel és szabállyal; a társállatok 20. rangig fejleszthetők Mistgemért; a szent tölgy áldása addig tart, amíg meg nem ment egy hőst."
+ },
+ {
   "id": "e1ebd77-1228135250",
   "time": "2026-12-28T13:52:50+00:00",
   "note": "A Patron előfizetés mostantól 1 százalékponttal nagyobb esélyt ad a legendás tárgyra a régiók bossainál."
@@ -43,10 +48,5 @@
   "id": "5c68149-1227180639",
   "time": "2026-12-27T18:06:39+00:00",
   "note": "Minden képesség új, festett effektet kapott, és a társállatok új járással, a bagoly új repüléssel mozog."
- },
- {
-  "id": "9f8f50f-1226082616",
-  "time": "2026-12-26T08:26:16+00:00",
-  "note": "Festett ikonok, hidak és kapuk, új boss- és társállat-animációk, a falusiak új útvonalakon járnak, a tölgy fénye halványabb."
  }
 ]
