@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
-<head><meta name="cl-build" content="c93584fbf97d"><meta name="robots" content="noindex,nofollow">
+<head><meta name="cl-build" content="680ea806ca46"><meta name="robots" content="noindex,nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Crown Legion</title>
@@ -1510,8 +1510,8 @@ const AB={
   phoenix(h){alive().forEach(x=>{healHero(x,x.maxHp*.15);x.ward=L.t+10;burst(x.x,x.y-30,['#ff7a2a','#ffe066','#fff'],14,180,5,-100);});sfx('holy');ring(h.x,h.y,10,160,'#ff9a3a',.6,10);},
   fireball(h){const t=densest(h,500)||nearestMon(h,450);if(!t)return false;castFireball(h,t,2.4);},
   haste(h){h.b.haste=6*pfm();h.b.hasteM=.6;callout(h,'Haste!','#d38aff');sfx('magic');},
-  meteor(h){const ts=L.mons.filter(m=>!m.dead&&dist(h,m)<520);if(!ts.length)return false;for(let i=0;i<6;i++){const t=ts[i%ts.length];later(i*.18,()=>{const x=t.x+(R()-.5)*40,y=t.y+(R()-.5)*30;L.fx.push({k:'meteor',x,y,t:0,life:.38});L.tele.push({x,y,r:80,t:0,life:.38,col:'255,140,40'});
-      later(.38,()=>{aoe(x,y,80,h.dmg*.9,{t:'fire',src:h});ring(x,y,10,90,'#ff7a2a',.35,10);burst(x,y,['#ff8a2a','#ffd24a','#555'],18,280,6);shake(6);sfx('boom');});});}},
+  meteor(h){const ts=L.mons.filter(m=>!m.dead&&dist(h,m)<520);if(!ts.length)return false;for(let i=0;i<6;i++){const t=ts[i%ts.length];later(i*.18,()=>{const x=t.x+(R()-.5)*40,y=t.y+(R()-.5)*30;L.fx.push({k:'meteor',x,y,t:0,life:.27});L.tele.push({x,y,r:80,t:0,life:.27,col:'255,140,40'});
+      later(.27,()=>{aoe(x,y,80,h.dmg*.9,{t:'fire',src:h});ring(x,y,10,90,'#ff7a2a',.35,10);burst(x,y,['#ff8a2a','#ffd24a','#555'],18,280,6);shake(6);sfx('boom');});});}},
   regen(h){h.b.regen=4;h.b.regenR=h.maxHp*.4/4;callout(h,'Regenerate','#7dff5a');sfx('heal');},
   dragonshield(h){alive().forEach(x=>x.b.inv=2);ring(L.leader.x,L.leader.y,20,140,'#ffcf3a',.6,12);sfx('shield');sfx('holy');},
   taunt(h){const ms=monsNear(h.x,h.y,280);ms.forEach(m=>{m.taunt=h;m.tauntT=4;});h.b.dr=4;h.b.drV=.4;ring(h.x,h.y,10,150,'#ff6a4a',.45,10);sfx('roar');},

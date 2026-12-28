@@ -1,5 +1,10 @@
 [
  {
+  "id": "a1dbf05-1228200932",
+  "time": "2026-12-28T20:09:32+00:00",
+  "note": "A Meteor Storm varázslat meteorjai gyorsabban csapódnak be."
+ },
+ {
   "id": "954a831-1228153300",
   "time": "2026-12-28T15:33:00+00:00",
   "note": "Az V. nehézségi fokozaton a III. és a IV. régió fő bossa 10 százalékkal nagyobbat sebez."
@@ -43,10 +48,5 @@
   "id": "2100ce0-1228125530",
   "time": "2026-12-28T12:55:30+00:00",
   "note": "A Hall of Heroes élesztés gombjai mostantól minden összegnél egyforma méretűek és jól olvashatók."
- },
- {
-  "id": "999bd1c-1228124652",
-  "time": "2026-12-28T12:46:52+00:00",
-  "note": "Kicsit könnyebb lett a II–V. nehézségi fokozat és a bossok képességei. Új kaland indításakor a futó Patron előfizetés is megmarad."
  }
 ]
