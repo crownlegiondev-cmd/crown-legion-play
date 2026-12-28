@@ -1,5 +1,10 @@
 [
  {
+  "id": "e1ebd77-1228135250",
+  "time": "2026-12-28T13:52:50+00:00",
+  "note": "A Patron előfizetés mostantól 1 százalékponttal nagyobb esélyt ad a legendás tárgyra a régiók bossainál."
+ },
+ {
   "id": "0b40bce-1228133426",
   "time": "2026-12-28T13:34:26+00:00",
   "note": "Az Old Rootwarden ritkábban gyógyítja magát: 8 másodperc gyógyulás után 7 másodperc szünet jön."
@@ -43,10 +48,5 @@
   "id": "9f8f50f-1226082616",
   "time": "2026-12-26T08:26:16+00:00",
   "note": "Festett ikonok, hidak és kapuk, új boss- és társállat-animációk, a falusiak új útvonalakon járnak, a tölgy fénye halványabb."
- },
- {
-  "id": "0a46888-1226074255",
-  "time": "2026-12-26T07:42:55+00:00",
-  "note": "Minden hősnek saját támadás-animációja van. A falu fája 12 óránként áldást ad: a következő pályán egyszer megment egy hőst."
  }
 ]

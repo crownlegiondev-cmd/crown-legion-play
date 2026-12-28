@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
-<head><meta name="cl-build" content="3cbb763fddcb"><meta name="robots" content="noindex,nofollow">
+<head><meta name="cl-build" content="2efba4539b01"><meta name="robots" content="noindex,nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Crown Legion</title>
@@ -3109,7 +3109,7 @@ const TODAY=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth
 const isPatron=()=>!!(S&&S.patron&&S.patron>Date.now());
 const DQN=()=>isPatron()?6:3;
 const GEMPACKS=[{id:'g1',gems:10,price:'€0.99'},{id:'g2',gems:55,price:'€4.99',tag:'+10%'},{id:'g3',gems:120,price:'€9.99',tag:'+20%'},{id:'g4',gems:260,price:'€19.99',tag:'+30%',best:1}];
-const PATRON={price:'€4.99 / month',perks:['6 daily quests instead of 3','1 free quest reroll every day','+20% gold from every battle','Patron crest on your village hall']};
+const PATRON={price:'€4.99 / month',perks:['6 daily quests instead of 3','1 free quest reroll every day','+20% gold from every battle','+1% legendary drop chance from region bosses (full runs)','Patron crest on your village hall']};
 function dqGen(i,rs){const un=REGIONS.filter((r,j)=>regUnlocked(j)),R=un[Math.floor(rs()*un.length)],t=R.tier,pick=a=>a[Math.floor(rs()*a.length)];
   const types=['hunt','hunt','clear','rescue','treasure','gather','abil','element','elite','flawless'];if(regDone(R.idx))types.push('boss','fast');
   const k=pick(types);let q={k,reg:R.idx,n:1,g:1,gold:40+t*25,res:{[R.spec]:Math.ceil(CAP25(R.idx)/3)}};   // every daily quest pays exactly 1 Mistgem
@@ -3158,7 +3158,7 @@ function questsModal(){dqRefresh();const tabs=`<div class="tabs" style="margin:.
       <div class="qbar"><div style="width:${q.p/q.n*100}%"></div><span>${q.k==='element'?Math.round(q.p).toLocaleString('en')+' / '+q.n.toLocaleString('en'):q.p+' / '+q.n}</span></div>
       <small><img src="${icon('gem')}">${q.g} · <img src="${icon('gold')}">${q.gold} · ${Object.keys(q.res).map(k=>`<img src="${icon(k)}">${q.res[k]}`).join(' ')}</small></div>
       <div class="qr">${q.c?'<b style="color:#9fff8a;font-size:1.4em">✓</b>':q.p>=q.n?`<div class="btn gold tap" data-a="dqclaim" data-v="${q.id}">Claim</div>`:`<div class="btn sm b tap" data-a="dqreroll" data-v="${q.id}" title="New quest">↻ ${isPatron()&&!S.daily.rr?'free':'<img src="'+icon('gem')+'" style="width:1em">1'}</div>`}</div></div>`).join('')}</div>
-    ${isPatron()?'':`<div class="patronad frame tap" data-a="halltab" data-v="shop"><b class="h">Become a Patron of Oakhaven</b><span>Twice as many daily quests, a free reroll every day and +20% gold.</span></div>`}`;}
+    ${isPatron()?'':`<div class="patronad frame tap" data-a="halltab" data-v="shop"><b class="h">Become a Patron of Oakhaven</b><span>Twice as many daily quests, a free reroll every day, +20% gold and +1% legendary drop chance.</span></div>`}`;}
   else if(hallTab==='camp')body=camp30();   // quests of every tier: legend30.js
   else body=`<div class="testmode">TEST MODE · no real payment is taken. Store billing is connected at release.</div>
     <div class="sec" style="margin:.4em 0">Mistgems</div><div class="packs">${GEMPACKS.map(p=>`<div class="pack frame tap ${p.best?'best':''}" data-a="buygems" data-v="${p.id}">${p.tag?`<span class="ptag">${p.tag}</span>`:''}<img src="${icon('gem')}"><b>${p.gems}</b><span class="btn gold sm">${p.price}</span></div>`).join('')}</div>
@@ -6736,7 +6736,7 @@ body.wide #modal.s19 .box{max-width:40em}`;document.head.appendChild(st);}
 //  - A hero who falls stays down until revived in the Hall of Heroes: 50 gold, twice as much after every fall of that hero, 800 at most.
 //    Every region boss the hero survives brings the price one step down again.
 //  - Beating the boss opens the next tier of that region (I to V); progress of the tiers: region26.js. Numbers of the tiers: TIERM in rules.js.
-const RUN15={pity:25,leg:[.08,.08,.09,.1,.12],epic:[.03,.07,.08,.1,.11],gold:[12,60,90,120,160],more:[0,.15,.3,.45,.6],waves:[4,5,6,8,10],rank:.2,rankHi:.1,rankMax:10,gold30:300,revive:50,reviveMax:800};
+const RUN15={pity:25,legPat:.01,leg:[.08,.08,.09,.1,.12],epic:[.03,.07,.08,.1,.11],gold:[12,60,90,120,160],more:[0,.15,.3,.45,.6],waves:[4,5,6,8,10],rank:.2,rankHi:.1,rankMax:10,gold30:300,revive:50,reviveMax:800};
 const ROM15=['I','II','III','IV','V'];
 /* what makes each land different from tier II on; t = 1 to 4 */
 const LAND15={
@@ -6842,8 +6842,10 @@ const needDef15=()=>!!(L&&L.replay&&L.def15===0);
 function giveLeg15(id,rank){const had=S.inv.includes(id);if(!had)S.inv.push(id);S.rank[id]=Math.max(rankOf(id),rank);const p=alive()[0]||L.leader;sfx('victory');burst(p.x,p.y-30,['#fff4a0','#ffd24a','#ff9a3a','#fff'],60,380,8);
   txt(p.x,p.y-110,had?`RANK ${ROM16[rankOf(id)-1]}! ${ITEMS[id].n}`:`LEGENDARY! ${ITEMS[id].n}`,'#ffb04a',26,{life:2.4});}
 function epicLeft(){return Object.keys(ITEMS).filter(id=>rarOf(id)===3&&!S.inv.includes(id)&&ITEMS[id].slot);}
+/* chance of the legendary at the end of a full run; a Patron gets one percentage point more */
+const legP15=t=>RUN15.leg[t]+(isPatron()?RUN15.legPat:0);
 function runDone15(r){const R_=REGIONS[r.reg],t=r.t,id=legOf(r.reg),k=R_.id,o={reg:r.reg,t,id};S.runs[R_.id]=(S.runs[R_.id]||0)+1;
-  const own=S.inv.includes(id),r0=rankOf(id),nd=legNeed(id),grow=!own||nd>=0&&t>=nd,roll=Math.random()<RUN15.leg[t];S.pity[k]=(S.pity[k]||0)+1;o.n=Math.min(RUN15.pity,S.pity[k]);
+  const own=S.inv.includes(id),r0=rankOf(id),nd=legNeed(id),grow=!own||nd>=0&&t>=nd,roll=Math.random()<legP15(t);S.pity[k]=(S.pity[k]||0)+1;o.n=Math.min(RUN15.pity,S.pity[k]);
   if(grow&&(roll||S.pity[k]>=RUN15.pity)){o.drop=own?'rank':'new';S.pity[k]=0;giveLeg15(id,own?Math.max(t+1,r0+1):t+1);}
   else if(own&&!grow){o.have=1;if(roll){o.drop='gold';o.lg=RUN15.gold30*(t+1);S.gold+=o.lg;later(1.4,()=>toast(nd<0?`${ITEMS[id].n} cannot grow any more: +${o.lg} gold`:`+${o.lg} gold instead of ${ITEMS[id].n}. It grows only on Tier ${ROM15[nd]}${nd<TIERS-1?' or higher':''} in ${R_.n}.`,'gold'));}}
   if(Math.random()<RUN15.epic[t]){const l=epicLeft();if(l.length){o.epic=l[Math.floor(Math.random()*l.length)];S.inv.push(o.epic);}}
@@ -8483,7 +8485,7 @@ const PT={KEY:'cl_playtest_v1',MAX:6000,ev:[],sid:null,tid:null,t0:0,lvT0:0,step
   if(!PT.tid)PT.tid=Math.random().toString(36).slice(2,8);
   PT.sid=Math.random().toString(36).slice(2,8);PT.t0=Date.now();
 })();
-const PT_URL='https://script.google.com/macros/s/AKfycbz2Hp-H6KBugT66yL9_tcO__OeF2kLVPQ1rDI-_qHDmTlX-JBzs6SlJld0-kkyk1l57/exec',PT_BUILD='0b40bce';
+const PT_URL='https://script.google.com/macros/s/AKfycbz2Hp-H6KBugT66yL9_tcO__OeF2kLVPQ1rDI-_qHDmTlX-JBzs6SlJld0-kkyk1l57/exec',PT_BUILD='e1ebd77';
 let ptSending=false;
 let ptSaveT=null;
 function ptSave(){try{if(PT.ev.length>PT.MAX)PT.ev.splice(0,PT.ev.length-PT.MAX);localStorage.setItem(PT.KEY,JSON.stringify({tid:PT.tid,ev:PT.ev}));}catch(e){}}
