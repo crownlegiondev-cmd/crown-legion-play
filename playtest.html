@@ -3052,9 +3052,9 @@ function act(a,v){sfx('click');
     case 'menu':if(S)save();show('title');break;
     case 'quit':if(S)save();window.close();break;
     case 'mute':if(!AU.ctx){audioStart();setAudio(true);}else setAudio(!AU.on);refreshMutes();break;
-    case 'new':{const x=local17();if(!x){show('pick');break;}modal(`<div class="mh h">Start a new adventure?</div><p class="mp">Your heroes, items, gold, materials, quests and every stage you have won will be erased. Only the Mistgems you have <b>bought</b> go with you.</p><div class="mbt"><div class="btn tap" data-a="new2">Yes, start over</div><div class="btn b tap" data-a="close">Cancel</div></div>`);break;}
-    case 'new2':{const x=local17();modal(`<div class="mh h no30">Really start again?</div><p class="no30 big30">Your current adventure will be gone for good.</p><div class="gb30"><img src="${icon('gem')}"><span>Mistgems that stay yours:</span><b>${x?bought30(x.x):0}</b></div><div class="mbt"><div class="btn red tap" data-a="newok">Yes</div><div class="btn b tap" data-a="close">No</div></div>`);sfx('deny');break;}
-    case 'newok':{const x=local17();try{localStorage.setItem(KEEP30,String(x?bought30(x.x):0));}catch(e){}closeModal();S=null;try{localStorage.removeItem(SAVE_KEY);}catch(e){}show('pick');break;}
+    case 'new':{const x=local17();if(!x){show('pick');break;}modal(`<div class="mh h">Start a new adventure?</div><p class="mp">Your heroes, items, gold, materials, quests and every stage you have won will be erased. Only what you have paid for goes with you: <b>bought</b> Mistgems and a running Patron subscription.</p><div class="mbt"><div class="btn tap" data-a="new2">Yes, start over</div><div class="btn b tap" data-a="close">Cancel</div></div>`);break;}
+    case 'new2':{const x=local17();modal(`<div class="mh h no30">Really start again?</div><p class="no30 big30">Your current adventure will be gone for good.</p><div class="gb30"><img src="${icon('gem')}"><span>Mistgems that stay yours:</span><b>${x?bought30(x.x):0}</b></div>${x&&patron30(x.x)?`<div class="gb30">${gl19('crown','#ffd45a')}<span>Patron stays active until</span><b style="font-size:1.1em">${new Date(patron30(x.x)).toLocaleDateString('en-GB')}</b></div>`:''}<div class="mbt"><div class="btn red tap" data-a="newok">Yes</div><div class="btn b tap" data-a="close">No</div></div>`);sfx('deny');break;}
+    case 'newok':{const x=local17();try{localStorage.setItem(KEEP30,String(x?bought30(x.x):0));localStorage.setItem(KEEPP30,String(x?patron30(x.x):0));}catch(e){}closeModal();S=null;try{localStorage.removeItem(SAVE_KEY);}catch(e){}show('pick');break;}
     case 'cont':if(load())show('village');break;
     case 'pickinfo':heroModal(v,true);break;
     case 'choose':closeModal();newSave(v);S.wel21=1;save();act('play','0');break;
@@ -4068,7 +4068,7 @@ const DIFFN=['Adventure','Heroic','Epic','Mythic','Nightmare'],TIERS=5;
 const diffName=t=>DIFFN[t];
 let T15=null;
 const DT_=()=>T15!=null?T15:(L&&screen==='level'&&L.tier)||0;
-const TIERM=[{hp:1,dmg:1,hit:0,gold:1,res:1},{hp:1.45,dmg:1.35,hit:0,gold:1.5,res:1.4},{hp:1.7,dmg:1.43,hit:0,gold:2,res:1.8},{hp:2.1,dmg:1.56,hit:1,gold:2.5,res:2.2},{hp:2.6,dmg:1.7,hit:1,gold:3,res:2.6}];   // measured with tools/balance_bot.py --tier
+const TIERM=[{hp:1,dmg:1,hit:0,gold:1,res:1},{hp:1.33,dmg:1.23,hit:0,gold:1.5,res:1.4},{hp:1.55,dmg:1.31,hit:0,gold:2,res:1.8},{hp:1.88,dmg:1.42,hit:1,gold:2.5,res:2.2},{hp:2.3,dmg:1.55,hit:1,gold:3,res:2.6}];   // measured with tools/balance_bot.py --tier
 const diffMul=t=>TIERM[t];
 const monLv=lv=>DT_()?19+Math.round(lv*.15):L&&screen==='level'&&L.replay?Math.max(lv,Math.min(20,Math.max(...L.heroes.map(h=>h.rec.lvl),1)-2)):lv;   // tier II and up: every land is a match for level 20 heroes; a replayed land keeps up with the party
 {const o=fixSave;fixSave=function(){o.apply(this,arguments);  if(S.rules!==5){for(const c in S.roster)S.roster[c].xp=0;S.rules=5;}};}
@@ -8313,7 +8313,7 @@ setInterval(look29,3000);document.addEventListener('visibilitychange',()=>{if(!d
 //  - Crushing blow: a party that stands on one spot (within 80 px) for camp seconds of a boss fight is struck there.
 //  - Leap: a boss that was drawn into a corner or far from its lair jumps back towards it, at most 360 px, so that it stays in the fight.
 //  - spawn30: waves appear on the tower's own bank, where no bridge has to be found.
-const BOSS30={ab:[1,1.1,1.1,1.12,1.12],rate:[1,1.05,1.05,1.08,1.1],camp:[8,7,6.5,6,5.5],crush:[1.1,1.4,1.4,1.5,1.5],r:115,delay:1.5,far:430,edge:150,pin:2.5,leapCd:12};
+const BOSS30={ab:[1,1.03,1.05,1.07,1.08],rate:[1,1,1.02,1.04,1.05],camp:[9,8,7.5,7,6.5],crush:[1,1.2,1.25,1.3,1.35],r:115,delay:1.5,far:430,edge:150,pin:2.5,leapCd:12};
 {const o=spawnMon;spawnMon=function(){const m=o.apply(this,arguments);if(L&&m.boss){m.ab30=BOSS30.ab[DT_()];m.dmg*=m.ab30;}return m;};}
 {const o=hurtHero;hurtHero=function(h,d,op){if(op&&op.by&&op.by.ab30)d/=op.by.ab30;return o.call(this,h,d,op);};}
 function boss30(m,tgt,dt){const B=BOSS30,t=DT_(),ty=m.e.ht||'phys';if(m.hide||m.burrow>0)return;
@@ -8346,7 +8346,9 @@ function find30(W_,zid){const z=L.zones.find(q=>q.id===zid);if(!z)return W_.spaw
 //  - Ranks and full runs of the legendary items: runs15.js (legNeed, runDone15, RUN15.rankMax).
 //  - A campaign quest is done and paid once on each tier, by what was beaten on that tier only. Key in S.q: id (tier I) or id@1 .. id@4.
 //  - S.gb: how many of the player's Mistgems were bought. Earned ones are spent first, so S.gb only falls when S.gems falls below it (save()).
-const KEEP30='cl_gems_kept',qk30=(q,t)=>t?q.id+'@'+t:q.id;
+const KEEP30='cl_gems_kept',KEEPP30='cl_patron_kept',qk30=(q,t)=>t?q.id+'@'+t:q.id;
+/* a running Patron subscription is paid for as well, so it goes along with its end date */
+const patron30=x=>x&&+x.patron>Date.now()?+x.patron:0;
 const bought30=x=>Math.max(0,Math.min(x&&x.gb|0,x&&x.gems|0));
 const ALL30={id:'all20',n:'The Crown Legion',d:'Bring all twelve heroes to level 20.',g:1,gold:3000};
 const all30=()=>CLS_ORDER.filter(c=>S.roster[c]&&S.roster[c].lvl>=MAXLV).length;
@@ -8371,7 +8373,7 @@ function camp30(){const row=(key,n,d,sub,ok,g,extra)=>{const st=S.q[key];return 
   /* the Rimeheart Fang became an armor: whoever held it as a weapon wears it if the place is free, else it goes back to the bag */
   for(const c in S.roster){const e=S.roster[c].eq;if(e.weapon==='lw4'){e.weapon=null;if(!e.armor)e.armor='lw4';}}};}
 /* a new adventure takes the bought Mistgems along (act new, new2, newok in ui2.js) */
-{const o=newSave;newSave=function(){const r=o.apply(this,arguments);let n=0;try{n=Math.max(0,parseInt(localStorage.getItem(KEEP30))||0);localStorage.removeItem(KEEP30);}catch(e){}S.gems=(S.gems||0)+n;S.gb=n;save();return r;};}
+{const o=newSave;newSave=function(){const r=o.apply(this,arguments);let n=0,pt=0;try{n=Math.max(0,parseInt(localStorage.getItem(KEEP30))||0);pt=+localStorage.getItem(KEEPP30)||0;localStorage.removeItem(KEEP30);localStorage.removeItem(KEEPP30);}catch(e){}S.gems=(S.gems||0)+n;S.gb=n;if(pt>Date.now())S.patron=pt;save();return r;};}
 {const st=document.createElement('style');st.textContent=`.qt30{margin:.2em 0 .5em}.qt30 .bdg{position:absolute;right:.1em;top:-.35em}
 .no30{color:#ff4a3a!important;font-weight:900}.big30{font:900 1.35em/1.25 Cinzel,serif;text-align:center;margin:.3em 0 .7em}
 .gb30{display:flex;align-items:center;justify-content:center;gap:.5em;padding:.6em;margin:0 0 .8em;border-radius:.45em;background:rgba(0,0,0,.3);border:.08em solid rgba(216,164,65,.5);font-size:1.05em}.gb30 img{width:1.7em}.gb30 b{font:900 1.5em Cinzel,serif;color:#ffe3a0}`;document.head.appendChild(st);}
@@ -8446,7 +8448,7 @@ const PT={KEY:'cl_playtest_v1',MAX:6000,ev:[],sid:null,tid:null,t0:0,lvT0:0,step
   if(!PT.tid)PT.tid=Math.random().toString(36).slice(2,8);
   PT.sid=Math.random().toString(36).slice(2,8);PT.t0=Date.now();
 })();
-const PT_URL='https://script.google.com/macros/s/AKfycbz2Hp-H6KBugT66yL9_tcO__OeF2kLVPQ1rDI-_qHDmTlX-JBzs6SlJld0-kkyk1l57/exec',PT_BUILD='7217db7';
+const PT_URL='https://script.google.com/macros/s/AKfycbz2Hp-H6KBugT66yL9_tcO__OeF2kLVPQ1rDI-_qHDmTlX-JBzs6SlJld0-kkyk1l57/exec',PT_BUILD='999bd1c';
 let ptSending=false;
 let ptSaveT=null;
 function ptSave(){try{if(PT.ev.length>PT.MAX)PT.ev.splice(0,PT.ev.length-PT.MAX);localStorage.setItem(PT.KEY,JSON.stringify({tid:PT.tid,ev:PT.ev}));}catch(e){}}
