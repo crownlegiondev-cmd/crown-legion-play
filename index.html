@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
-<head><meta name="cl-build" content="708aa1fd840f"><meta name="robots" content="noindex,nofollow">
+<head><meta name="cl-build" content="e3ead768ae62"><meta name="robots" content="noindex,nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Crown Legion</title>
@@ -8476,10 +8476,10 @@ if(U31.mine){
 //  - legP15 (runs15.js) = RUN15.leg[tier] + LEG32.each for every bonus that is active: Patron, a companion of the highest rank that
 //    travels with the party, and the blessing of the oak as long as it is unused (oakbless28.js).
 //  - Companions: S.petUp[key] = rank 1-20 (no entry = 1). Rank 1 comes with adoption (4 Mistgems, the first companion is free). Every next
-//    rank costs more than the one before: 1, 2 ... 9, then 11, 12 ... 20, together exactly 200 from rank 1 to 20. A rank adds PET32.up of the companion's own bonus to it (petVal, prog.js).
-const LEG32={each:.01},PET32={max:20,up:.05};
+//    rank has its price in PET32.cost (1 to 14, never cheaper than the one before), together 140 from rank 1 to 20. A rank adds PET32.up of the companion's own bonus to it (petVal, prog.js).
+const LEG32={each:.01},PET32={max:20,up:.05,cost:[1,2,2,3,4,4,5,6,6,7,8,9,9,10,11,12,13,14,14]};
 const petRank=k=>S&&S.pets&&S.pets.includes(k)?Math.min(PET32.max,(S.petUp&&S.petUp[k])||1):1;
-const petCost=r=>r<=10?r-1:r;   // the price of reaching rank r
+const petCost=r=>PET32.cost[r-2];   // the price of reaching rank r
 const legBon=()=>[
  {n:'Patron of Oakhaven',d:'as long as the subscription runs',ic:gl19('crown','#ffd45a'),on:isPatron()},
  {n:'Companion of rank '+PET32.max,d:'the one that travels with you',ic:gl19('paw','#d8a86a'),on:!!(S&&S.pet&&petRank(S.pet)>=PET32.max)},

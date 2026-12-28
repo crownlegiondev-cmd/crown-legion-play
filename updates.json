@@ -1,5 +1,10 @@
 [
  {
+  "id": "0803bde-1228142239",
+  "time": "2026-12-28T14:22:39+00:00",
+  "note": "Olcsóbb társállatok: egy állat a 20. rangig összesen 200 helyett 140 Mistgembe kerül."
+ },
+ {
   "id": "dd02a40-1228141614",
   "time": "2026-12-28T14:16:14+00:00",
   "note": "Új Legendary items fül a Guide-ban minden esellyel és szabállyal; a társállatok 20. rangig fejleszthetők Mistgemért; a szent tölgy áldása addig tart, amíg meg nem ment egy hőst."
@@ -43,10 +48,5 @@
   "id": "d74c4e3-1227182345",
   "time": "2026-12-27T18:23:45+00:00",
   "note": "Új Beállítások ablak külön zene- és effekthangerővel, és a játék kevesebb memóriát használ, így hosszabb játéknál is stabilabb."
- },
- {
-  "id": "5c68149-1227180639",
-  "time": "2026-12-27T18:06:39+00:00",
-  "note": "Minden képesség új, festett effektet kapott, és a társállatok új járással, a bagoly új repüléssel mozog."
  }
 ]
