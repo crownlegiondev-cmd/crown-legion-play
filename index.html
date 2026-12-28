@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
-<head><meta name="cl-build" content="629281a5ff05"><meta name="robots" content="noindex,nofollow">
+<head><meta name="cl-build" content="a5d7b6744080"><meta name="robots" content="noindex,nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Crown Legion</title>
@@ -8454,6 +8454,19 @@ function go31(){if(!U31.next||document.hidden||L||$('modal').classList.contains(
 if(U31.mine){try{const u=new URL(location.href);if(u.searchParams.has('v')){u.searchParams.delete('v');history.replaceState(history.state,'',u);}}catch(e){}
   addEventListener('load',ask31);document.addEventListener('visibilitychange',()=>setTimeout(ask31,300));addEventListener('pageshow',e=>{if(e.persisted)ask31();});
   setInterval(()=>{if(Date.now()-U31.at>6e5)ask31();else go31();},15e3);}
+
+/* "Add to home screen" on the title screen of the online build, on phones only and not once the game runs from its icon.
+   Android offers the icon at a tap (beforeinstallprompt); where the browser has no such offer the window says how it is done. */
+const I31={ask:null,ios:/iPhone|iPad|iPod/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1};
+const app31=()=>navigator.standalone===true||['standalone','fullscreen','minimal-ui'].some(d=>matchMedia(`(display-mode: ${d})`).matches)&&!document.fullscreenElement;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();I31.ask=e;});
+addEventListener('appinstalled',()=>{I31.ask=null;I31.done=1;toast('The game is on your home screen now.','star');if(screen==='title')show('title');});
+if(U31.mine){
+ {const o=renderTitle;renderTitle=function(){const r=o.apply(this,arguments),b=$('s-title').querySelector('.bt');if(b&&!I31.done&&!app31()&&matchMedia('(pointer:coarse)').matches)b.insertAdjacentHTML('beforeend','<div class="btn b sm tap" data-a="icon31">Add to home screen</div>');return r;};}
+ {const o=act;act=function(a){if(a!=='icon31')return o.apply(this,arguments);sfx('click');const q=I31.ask;
+   if(q){I31.ask=null;q.prompt();return;}
+   modal(`<div class="mh h">Add to home screen</div><p class="mp">${I31.ios?'In Safari tap the <b>Share</b> button, then <b>Add to Home Screen</b>, then <b>Add</b>.':'Open the menu of the browser (<b>⋮</b>), then tap <b>Add to Home screen</b> or <b>Install app</b>.'}</p><p class="mp">The icon always opens the newest version.</p><div class="mbt"><div class="btn gold tap" data-a="close">OK</div></div>`);};}
+}
 
 /* ================= MAIN ================= */
 let firstTouchDone=false;

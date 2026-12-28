@@ -1,0 +1,29 @@
+{
+ "name": "Crown Legion Test",
+ "short_name": "CL Test",
+ "start_url": "./playtest.html",
+ "scope": "./",
+ "display": "fullscreen",
+ "orientation": "any",
+ "background_color": "#07060c",
+ "theme_color": "#1c1430",
+ "icons": [
+  {
+   "src": "icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  },
+  {
+   "src": "icon-maskable-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ],
+ "id": "/crown-legion-play/playtest.html"
+}

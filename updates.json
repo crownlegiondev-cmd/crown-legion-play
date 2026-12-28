@@ -1,5 +1,10 @@
 [
  {
+  "id": "3dff7ef-1228131557",
+  "time": "2026-12-28T13:15:57+00:00",
+  "note": "Új gomb a főmenüben: egy koppintással kitehető a játék ikonja a telefon kezdőképernyőjére, és az mindig a legfrissebb verziót nyitja."
+ },
+ {
   "id": "77b2e67-1228130812",
   "time": "2026-12-28T13:08:12+00:00",
   "note": "Mostantól bármelyik régi link a legfrissebb verziót nyitja meg, és a játék magától frissül, ha új verzió jelenik meg."
@@ -43,10 +48,5 @@
   "id": "209930e-1226014026",
   "time": "2026-12-26T01:40:26+00:00",
   "note": "A mesekönyvben és a régióknál már a játék elejétől látszik, mi nyílik meg később: a zárt részeken lakat van, és kiírja, mi kell hozzájuk."
- },
- {
-  "id": "f360394-1225190104",
-  "time": "2026-12-25T19:01:04+00:00",
-  "note": "A hősök élesztése újra a régi áron megy: minden eleséssel drágul, legfeljebb 800 aranyig."
  }
 ]

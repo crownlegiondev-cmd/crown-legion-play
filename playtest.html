@@ -1,13 +1,13 @@
 <!DOCTYPE html>
 <html lang="en">
-<head><meta name="cl-build" content="629281a5ff05"><meta name="robots" content="noindex,nofollow">
+<head><meta name="cl-build" content="a5d7b6744080"><meta name="robots" content="noindex,nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Crown Legion</title>
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
-<link rel="manifest" href="manifest.webmanifest">
-<meta name="apple-mobile-web-app-title" content="Crown Legion">
+<link rel="manifest" href="playtest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="CL Test">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -8455,6 +8455,19 @@ if(U31.mine){try{const u=new URL(location.href);if(u.searchParams.has('v')){u.se
   addEventListener('load',ask31);document.addEventListener('visibilitychange',()=>setTimeout(ask31,300));addEventListener('pageshow',e=>{if(e.persisted)ask31();});
   setInterval(()=>{if(Date.now()-U31.at>6e5)ask31();else go31();},15e3);}
 
+/* "Add to home screen" on the title screen of the online build, on phones only and not once the game runs from its icon.
+   Android offers the icon at a tap (beforeinstallprompt); where the browser has no such offer the window says how it is done. */
+const I31={ask:null,ios:/iPhone|iPad|iPod/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1};
+const app31=()=>navigator.standalone===true||['standalone','fullscreen','minimal-ui'].some(d=>matchMedia(`(display-mode: ${d})`).matches)&&!document.fullscreenElement;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();I31.ask=e;});
+addEventListener('appinstalled',()=>{I31.ask=null;I31.done=1;toast('The game is on your home screen now.','star');if(screen==='title')show('title');});
+if(U31.mine){
+ {const o=renderTitle;renderTitle=function(){const r=o.apply(this,arguments),b=$('s-title').querySelector('.bt');if(b&&!I31.done&&!app31()&&matchMedia('(pointer:coarse)').matches)b.insertAdjacentHTML('beforeend','<div class="btn b sm tap" data-a="icon31">Add to home screen</div>');return r;};}
+ {const o=act;act=function(a){if(a!=='icon31')return o.apply(this,arguments);sfx('click');const q=I31.ask;
+   if(q){I31.ask=null;q.prompt();return;}
+   modal(`<div class="mh h">Add to home screen</div><p class="mp">${I31.ios?'In Safari tap the <b>Share</b> button, then <b>Add to Home Screen</b>, then <b>Add</b>.':'Open the menu of the browser (<b>⋮</b>), then tap <b>Add to Home screen</b> or <b>Install app</b>.'}</p><p class="mp">The icon always opens the newest version.</p><div class="mbt"><div class="btn gold tap" data-a="close">OK</div></div>`);};}
+}
+
 /* ================= PLAYTEST LOGGER =================
    Records what a tester does on this device only (localStorage). Nothing leaves it by itself.
    Only when the tester taps "Send to the devs" is the log posted to the mailer (tools/playtest-mailer), which e-mails it to the developers.
@@ -8467,7 +8480,7 @@ const PT={KEY:'cl_playtest_v1',MAX:6000,ev:[],sid:null,tid:null,t0:0,lvT0:0,step
   if(!PT.tid)PT.tid=Math.random().toString(36).slice(2,8);
   PT.sid=Math.random().toString(36).slice(2,8);PT.t0=Date.now();
 })();
-const PT_URL='https://script.google.com/macros/s/AKfycbz2Hp-H6KBugT66yL9_tcO__OeF2kLVPQ1rDI-_qHDmTlX-JBzs6SlJld0-kkyk1l57/exec',PT_BUILD='77b2e67';
+const PT_URL='https://script.google.com/macros/s/AKfycbz2Hp-H6KBugT66yL9_tcO__OeF2kLVPQ1rDI-_qHDmTlX-JBzs6SlJld0-kkyk1l57/exec',PT_BUILD='3dff7ef';
 let ptSending=false;
 let ptSaveT=null;
 function ptSave(){try{if(PT.ev.length>PT.MAX)PT.ev.splice(0,PT.ev.length-PT.MAX);localStorage.setItem(PT.KEY,JSON.stringify({tid:PT.tid,ev:PT.ev}));}catch(e){}}
