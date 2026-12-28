@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
-<head><meta name="cl-build" content="680ea806ca46"><meta name="robots" content="noindex,nofollow">
+<head><meta name="cl-build" content="dd47d69de989"><meta name="robots" content="noindex,nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Crown Legion</title>
@@ -6162,7 +6162,7 @@ Object.assign(AB,{
    for(let i=0;i<5;i++)later(.35+i*.8,()=>aoe(x,y,110,h.dmg*.6,{t:'nature',src:h}));},
  gravity(h){const t=densest(h,520)||nearestMon(h,450);if(!t)return false;const x=t.x,y=t.y,ms=monsNear(x,y,230);
    fx14({s:'fx_gravity',x,y,life:.8,vortex:1});sfx('magic');
-   for(let i=1;i<=5;i++)later(i*.1,()=>ms.forEach(m=>{if(m.dead)return;const k=m.boss?.06:.22;m.x+=(x-m.x)*k;m.y+=(y-m.y)*k;}));
+   for(let i=1;i<=5;i++)later(i*.1,()=>ms.forEach(m=>{if(m.dead||m.boss)return;const k=.22;m.x+=(x-m.x)*k;m.y+=(y-m.y)*k;}));
    later(.62,()=>{aoe(x,y,110,h.dmg*1.8,{t:'arcane',src:h});fx14({s:'fx_gravity_burst',x,y:y-10,life:.4,pop:1});shake(6);sfx('boom');});}});
 
 {const o=render;render=function(){const r=o.apply(this,arguments);if(!L||!L.fx)return r;const fx=L.fx.filter(f=>f.k==='s14');if(!fx.length)return r;
@@ -7333,10 +7333,11 @@ function flee18(m,spd){
   if(m.fl18){m.face=m.fl18[0]<m.x?-1:1;step18(m,m.fl18[0],m.fl18[1],spd);}}
 /* called by updateMons for every awake monster; true = there is no way to the target and it keeps out of the fight */
 function moveMon18(m,tgt,realD,spd,reach,dt){
-  if(m.e.float){const want=m.e.ranged?m.range:reach;if(realD>want)step18(m,tgt.x,tgt.y,spd);else if(m.e.ranged&&realD<m.range*.45)step18(m,2*m.x-tgt.x,2*m.y-tgt.y,spd*.6);return false;}
+  const shy=m.e.ranged&&!m.boss&&!m.elite&&realD<m.range*.45;   // only ordinary archers back away; a boss or elite that did looked as if it were pushed
+  if(m.e.float){const want=m.e.ranged?m.range:reach;if(realD>want)step18(m,tgt.x,tgt.y,spd);else if(shy)step18(m,2*m.x-tgt.x,2*m.y-tgt.y,spd*.6);return false;}
   const open=open18(m,tgt);m.cut18=!open;
   if(m.e.ranged){
-    if(realD<=m.range){if(realD<m.range*.45&&open)step18(m,2*m.x-tgt.x,2*m.y-tgt.y,spd*.6);return false;}
+    if(realD<=m.range){if(shy&&open)step18(m,2*m.x-tgt.x,2*m.y-tgt.y,spd*.6);return false;}
     if(open){walk18(m,tgt,spd,dt);return false;}
     if(realD<m.range+90){step18(m,tgt.x,tgt.y,spd);return false;}}           // one more step to the bank and it can shoot
   else{if(realD<=reach)return false;if(open){walk18(m,tgt,spd,dt);return false;}}
