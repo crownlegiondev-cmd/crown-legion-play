@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
-<head><meta name="cl-build" content="a5d7b6744080"><meta name="robots" content="noindex,nofollow">
+<head><meta name="cl-build" content="3cbb763fddcb"><meta name="robots" content="noindex,nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Crown Legion</title>
@@ -1754,7 +1754,10 @@ function genAI(m,tgt,dt){const e=m.e,mech=e.mech||[],ty=e.ht||'phys',col=DTRGB[t
   if(mech.includes('pools')&&tick('pools',7.5)&&(c6go(m,0),1))alive().slice(0,2).forEach(h=>{const x=h.x,y=h.y;L.hz.push({x,y,r:72,t:0,warm:.9,life:7.5,dps:m.dmg*.7,ty,col});});
   if(mech.includes('web')&&tick('web',8)&&(c6go(m,2),1))alive().forEach(h=>L.eproj.push({x:m.x,y:m.y-50,tgt:h,lx:h.x,ly:h.y,spd:400,kind:'web',dmg:m.dmg*.4,web:1,t:'nature'}));
   mech.filter(x=>x.startsWith('summon')).forEach(x=>{const [,k,n]=x.split(':');if(tick('s_'+k,12)){if(L.mons.filter(a=>a.add&&!a.dead).length<7){for(let i=0;i<+n;i++){const a=spawnMon(k,Math.max(1,m.lv-2),m.x+(R()-.5)*160,m.y+60+R()*60,m.camp,true);a.add=1;burst(a.x,a.y-10,[DT[ty].c,'#fff'],10,140,5);}sfx('roar');}}});
-  if(mech.includes('regenAdds')){const n=L.mons.filter(a=>a.add&&!a.dead).length;if(n){m.hp=Math.min(m.maxHp,m.hp+m.maxHp*.002*n*dt);if(R()<.1)L.parts.push({x:m.x+(R()-.5)*60,y:m.y-R()*120,vx:0,vy:-40,life:.6,t:0,col:'#7dff5a',size:4,grav:0});if(tick('rgmsg',8))txt(m.x,m.y-e.h-10,'+ HEALING FROM ROOTS','#7dff5a',15,{life:1});}}
+  /* healing from the roots: 8 s while helpers live, then 7 s of rest (it never paused before 2026-12-28) */
+  if(mech.includes('regenAdds')){const n=L.mons.filter(a=>a.add&&!a.dead).length;if(T.rgcd>0)T.rgcd-=dt;
+    if(n&&!(T.rg>0)&&!(T.rgcd>0)){T.rg=8;txt(m.x,m.y-e.h-10,'+ HEALING FROM ROOTS','#7dff5a',15,{life:1});}
+    if(T.rg>0){T.rg-=dt;if(T.rg<=0)T.rgcd=7;if(n){m.hp=Math.min(m.maxHp,m.hp+m.maxHp*.002*n*dt);if(R()<.1)L.parts.push({x:m.x+(R()-.5)*60,y:m.y-R()*120,vx:0,vy:-40,life:.6,t:0,col:'#7dff5a',size:4,grav:0});}}}
   const sh=mech.find(x=>x.startsWith('shield'));if(sh&&!(m.shield>0)&&tick('shield',17)){const k=sh.split(':')[1];m.shT=k==='alt'?(m.shAlt=!m.shAlt)?'phys':'magic':k;m.shield=m.maxHp*.02;m.shMax=m.shield;m.shEnd=L.t+10;
     shout(m.shT==='phys'?'WARD OF STONE: only magic hurts!':'WARD OF SILK: only steel hurts!');toast(m.shT==='phys'?'Physical attacks are blocked. Use spells!':'Spells are blocked. Use weapons!','skull');}
   if(m.shield>0&&L.t>m.shEnd){m.shield=0;txt(m.x,m.y-e.h-20,'WARD FADES','#fff',20,{life:1});}
@@ -4267,7 +4270,7 @@ const mTypes=k=>[...new Set([mDmg(k),...(EN[k].ht?[EN[k].ht]:[]),...(k==='dragon
 const KNOWN=k=>!!(S&&S.kills&&S.kills[k]);
 /* what a creature does: [symbol, colour, name, what to do about it] */
 const MECHT={slam:['burst','#ff6a5a','Ground slam','Marks an area and strikes it. Step out.'],cone:['flame','#ff9a5a','Breath','A wide cone in front of it. Move to its side.'],rain:['burst','#ffb04a','Falling strikes','Marks spots under your heroes. Keep moving.'],nova:['burst','#d09aff','Burst','Explodes around itself. Move away.'],
- pools:['drop','#8dff6a','Pools','Leaves harmful pools on the ground. Do not stand in them.'],web:['frost','#c4c0d0','Webs','Slow your heroes.'],enrage:['bolt','#ff7a5a','Rage','Faster below 35% health. Keep an ability ready.'],regenAdds:['plus','#7dff8a','Heals','Heals while its helpers live. Kill them first.'],
+ pools:['drop','#8dff6a','Pools','Leaves harmful pools on the ground. Do not stand in them.'],web:['frost','#c4c0d0','Webs','Slow your heroes.'],enrage:['bolt','#ff7a5a','Rage','Faster below 35% health. Keep an ability ready.'],regenAdds:['plus','#7dff8a','Heals','Heals for 8 seconds while its helpers live, then rests for 7. Kill them first.'],
  revive:['skull','#ffe27a','Rises again','Only holy damage at the moment it falls prevents it.'],teleport:['leap','#c79bff','Blink','Jumps around the arena.'],burrow:['leap','#d8a86a','Burrow','Goes underground and bursts out below a hero.'],'shield:phys':['shield','#ffd45a','Ward','Only magic breaks it.'],'shield:magic':['shield','#c79bff','Ward','Only physical damage breaks it.'],'shield:alt':['shield','#ff9aff','Changing ward','First only magic breaks it, then only physical damage.'],
  regen:['plus','#7dff8a','Heals','Slowly heals itself.'],rage40:['bolt','#ff7a5a','Rage','Faster below 40% health.'],leap:['leap','#ff9a5a','Leap','Jumps at your farthest hero.'],bolts:['star4','#d09aff','Bolts','Fires at everyone at once.']};
 const AIT={troll:['slam','regen','rage40'],ogre:['slam'],leap:['leap'],queen:['+spiderling','web'],dragon:['cone','rain','+draugr at 35% health'],lich:['+skeletons','nova','bolts'],lord:['slam','rain','nova','+imps at 35% health']};
@@ -8480,7 +8483,7 @@ const PT={KEY:'cl_playtest_v1',MAX:6000,ev:[],sid:null,tid:null,t0:0,lvT0:0,step
   if(!PT.tid)PT.tid=Math.random().toString(36).slice(2,8);
   PT.sid=Math.random().toString(36).slice(2,8);PT.t0=Date.now();
 })();
-const PT_URL='https://script.google.com/macros/s/AKfycbz2Hp-H6KBugT66yL9_tcO__OeF2kLVPQ1rDI-_qHDmTlX-JBzs6SlJld0-kkyk1l57/exec',PT_BUILD='3dff7ef';
+const PT_URL='https://script.google.com/macros/s/AKfycbz2Hp-H6KBugT66yL9_tcO__OeF2kLVPQ1rDI-_qHDmTlX-JBzs6SlJld0-kkyk1l57/exec',PT_BUILD='0b40bce';
 let ptSending=false;
 let ptSaveT=null;
 function ptSave(){try{if(PT.ev.length>PT.MAX)PT.ev.splice(0,PT.ev.length-PT.MAX);localStorage.setItem(PT.KEY,JSON.stringify({tid:PT.tid,ev:PT.ev}));}catch(e){}}
