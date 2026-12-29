@@ -1,5 +1,10 @@
 [
  {
+  "id": "792c4f5-1229211008",
+  "time": "2026-12-29T21:10:08+00:00",
+  "note": "A legnehezebb fokozaton már minden régió bossa kapott erősítést, és a 6. régió bossa gyakrabban hív segítőket."
+ },
+ {
   "id": "44917b6-1229202301",
   "time": "2026-12-29T20:23:01+00:00",
   "note": "A 6. régió bossa a legnehezebb fokozaton egyszerre 5 segítőt hív, és erősebb lett."
@@ -43,10 +48,5 @@
   "id": "954a831-1228153300",
   "time": "2026-12-28T15:33:00+00:00",
   "note": "Az V. nehézségi fokozaton a III. és a IV. régió fő bossa 10 százalékkal nagyobbat sebez."
- },
- {
-  "id": "231c1a2-1228145207",
-  "time": "2026-12-28T14:52:07+00:00",
-  "note": "Több Mistgem a nehéz küldetésekért: a 15/15 csillagos kampányküldetések 5, mind a 12 hős 20. szintre fejlesztése 10 Mistgemet ad."
  }
 ]
