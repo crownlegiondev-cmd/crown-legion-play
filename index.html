@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
-<head><meta name="cl-build" content="04d22c55dcdd"><meta name="robots" content="noindex,nofollow">
+<head><meta name="cl-build" content="6525037be4ec"><meta name="robots" content="noindex,nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Crown Legion</title>
@@ -1601,6 +1601,8 @@ function update(dt){
     if(tg&&h.t<=0&&L.state==='play'){const cdm=B.haste>0?B.hasteM:1;
       if(h.role==='healer'){const lo=lowestAlly(.9);if(!lo||(lo.hp>lo.maxHp*.5&&(h.healN||0)>=2))h.healN=0;else{h.healN=(h.healN||0)+1;h.t=h.cd*cdm;h.atk=1;healHero(lo,h.healP);L.fx.push({k:'beam',x1:h.x+h.face*16,y1:h.y-60,x2:lo.x,y2:lo.y-30,t:0,life:.25,col:'#7dffa0',w:6});sfx('heal');continue;}}
       if(dist(h,tg)-tg.rad<=h.range+6){h.t=h.cd*cdm*(.9+R()*.2);heroAttack(h,tg);}}
+    /* between fights a healer keeps mending whoever is hurt, himself included, until everybody is at full health */
+    if(!inC&&h.role==='healer'&&h.t<=0&&L.state==='play'){const lo=lowestAlly(1);if(lo&&lo.maxHp-lo.hp>=1){h.t=h.cd;h.atk=1;healHero(lo,h.healP);if(lo!==h)L.fx.push({k:'beam',x1:h.x+h.face*16,y1:h.y-60,x2:lo.x,y2:lo.y-30,t:0,life:.25,col:'#7dffa0',w:6});sfx('heal');}}
     if(!inC&&h.t<=0){h.hT-=dt;if(h.hT<=0){let nb=null,nd=74;for(const n of L.nodes){if(n.dead||(n.tool&&!S.tools[n.tool]))continue;const dd=Math.hypot(n.x-h.x,n.y-h.y);if(dd<nd){nd=dd;nb=n;}}
       if(nb){h.hT=.42;harvest(h,nb);}else if(L.rubble&&!L.ls.rubble&&S.tools.pick){const r=L.rubble,cx=clamp(h.x,r.x,r.x+r.w),cy=clamp(h.y,r.y,r.y+r.h);if(Math.hypot(h.x-cx,h.y-cy)<60){h.hT=.4;hitRubble(h);}}}}}
   for(let i=0;i<HS.length;i++)for(let j=i+1;j<HS.length;j++){const a=HS[i],b=HS[j],dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)||1;if(d<24){const p=(24-d)/2;a.x-=dx/d*p;a.y-=dy/d*p;b.x+=dx/d*p;b.y+=dy/d*p;}}
@@ -4138,7 +4140,7 @@ function diffHTML(){return '';}
    From the second level on a party may only leave with at least one tank and one healer.
    The very first level can be started alone: healers are freed there, and whoever is still missing joins at its end. */
 const RN={tank:'Tank',healer:'Healer',damage:'Damage'},RC_={tank:'#5fb0ff',healer:'#7dff8a',damage:'#ff8a5a'};
-const ROLED={tank:'Stands in front and draws the enemies: +2 Armor Class, +20% health, 15% less damage.',healer:'Heals the most wounded ally. When nobody is below half health, every third action is an attack (15% less damage).',damage:'Brings the enemy down. Stay behind the tank and out of the marked areas.'};
+const ROLED={tank:'Stands in front and draws the enemies: +2 Armor Class, +20% health, 15% less damage.',healer:'Heals the most wounded ally. When nobody is below half health, every third action is an attack (15% less damage). Also heals between fights.',damage:'Brings the enemy down. Stay behind the tank and out of the marked areas.'};
 const BASEROLE={fighter:'tank',paladin:'tank',barbarian:'damage',monk:'damage',rogue:'damage',ranger:'damage',wizard:'damage',sorcerer:'damage',warlock:'damage',cleric:'healer',druid:'healer',bard:'healer'};
 const SUBROLE={guardian:'tank',aegis:'tank',totem:'tank',palm:'tank',moon:'tank',life:'healer',land:'healer',warchant:'healer',chrono:'healer'};   // every other subclass is a damage build
 const SUBHINT={champion:'Single target',guardian:'Armor and health',evoker:'Area damage',chrono:'Turns wounds back',lore:'Lightning and bosses',warchant:'Healing songs and party bonuses',vengeance:'Bosses and wounded foes',aegis:'Protects the whole party',
@@ -4219,7 +4221,7 @@ const GUIDE={
  sym:['Symbols',()=>`<div class="sec">Numbers of a hero</div>${ST19.map(([k,n,d])=>gr19(st19(k),n,d)).join('')}
   <div class="sec">Bonuses</div>${[['ls','Life steal','Heals the hero by a share of the damage dealt.'],['splash','Splash','Part of the damage also hits enemies nearby.'],['crits','Crit damage','Critical hits hurt even more.'],['dodge','Dodge','Chance to avoid a hit completely.'],['cdr','Faster abilities','Shorter wait between two uses.'],['boss','Vs bosses','More damage to bosses and elites.'],['exec','Vs wounded','More damage to enemies below 35% health.'],['regen','Health per second','Heals a little all the time in battle.'],['petp','Companion','Your companion is stronger.']].map(([k,n,d])=>gr19(mo19(k),n,d)).join('')}
   <div class="sec">Damage types</div><p class="mp">A shield percentage on a hero means that much less damage of the type.</p><div class="g4">${RESK.map(k=>`<div class="rs19">${ty19(k)}<span>${DT[k].n}</span></div>`).join('')}</div>`],
- roles:['Roles',()=>`${['tank','healer','damage'].map(r=>gr19(gl19(ROL19[r][0],RC_[r]),`<span style="color:${RC_[r]}">${RN[r]}</span>`,{tank:'Stands in front and draws the enemies. +2 armor, +20% health, 15% less damage dealt.',healer:'Heals whoever is hurt the most. Attacks when nobody is in danger.',damage:'Brings enemies down. Keep them behind the tank.'}[r])).join('')}
+ roles:['Roles',()=>`${['tank','healer','damage'].map(r=>gr19(gl19(ROL19[r][0],RC_[r]),`<span style="color:${RC_[r]}">${RN[r]}</span>`,{tank:'Stands in front and draws the enemies. +2 armor, +20% health, 15% less damage dealt.',healer:'Heals whoever is hurt the most. Attacks when nobody is in danger. Keeps healing after the battle until everybody is at full health.',damage:'Brings enemies down. Keep them behind the tank.'}[r])).join('')}
   <p class="mp">At level 3 you choose a subclass, and it decides the role. You can change it for free in the village.</p>
   <div class="gt">${CLS_ORDER.map(c=>`<div><b>${CLS[c].cl}</b><span>${SUB[c].map(s=>`${s.n} ${roleTag(subRole(s.id),1)}`).join('<br>')}</span></div>`).join('')}</div>`],
  fight:['Combat',()=>[
