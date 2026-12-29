@@ -1,5 +1,10 @@
 [
  {
+  "id": "bc8a1a3-1229221616",
+  "time": "2026-12-29T22:16:16+00:00",
+  "note": "A legnehezebb fokozaton minden boss egyszerre öt segítőt hív, és nagyobbat sebez. Javítva egy ritka hiba, ami harc közben megakaszthatta a játékot."
+ },
+ {
   "id": "55cc758-1229214158",
   "time": "2026-12-29T21:41:58+00:00",
   "note": "Minden gombbal indítható gyógyító képesség 2 másodperccel ritkábban használható."
@@ -43,10 +48,5 @@
   "id": "8627909-1228205553",
   "time": "2026-12-28T20:55:53+00:00",
   "note": "Nekhet és Matron Ilvara nem hátrál többé a közelébe álló hősök elől, és a bossokat semmilyen képesség nem mozdítja el. A Meteor Storm meteorjai gyorsabban esnek."
- },
- {
-  "id": "a1dbf05-1228200932",
-  "time": "2026-12-28T20:09:32+00:00",
-  "note": "A Meteor Storm varázslat meteorjai gyorsabban csapódnak be."
  }
 ]
