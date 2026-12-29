@@ -1,5 +1,10 @@
 [
  {
+  "id": "674b612-1229200506",
+  "time": "2026-12-29T20:05:06+00:00",
+  "note": "Újrajátszáskor a hidakat, tornyokat és az oltárt újra fel kell építeni. A tölgy áldásának levelei az egész csapat körül keringenek, és Ssareth erősebb a legnehezebb fokozaton."
+ },
+ {
   "id": "09ad472-1229112210",
   "time": "2026-12-29T11:22:10+00:00",
   "note": "A gyógyító hősök mostantól harcon kívül is gyógyítják a sérült társakat és magukat, amíg mindenki életereje teljes nem lesz."
@@ -43,10 +48,5 @@
   "id": "0803bde-1228142239",
   "time": "2026-12-28T14:22:39+00:00",
   "note": "Olcsóbb társállatok: egy állat a 20. rangig összesen 200 helyett 140 Mistgembe kerül."
- },
- {
-  "id": "dd02a40-1228141614",
-  "time": "2026-12-28T14:16:14+00:00",
-  "note": "Új Legendary items fül a Guide-ban minden esellyel és szabállyal; a társállatok 20. rangig fejleszthetők Mistgemért; a szent tölgy áldása addig tart, amíg meg nem ment egy hőst."
  }
 ]
