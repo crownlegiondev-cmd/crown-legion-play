@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
-<head><meta name="cl-build" content="615c5cadeb70"><meta name="robots" content="noindex,nofollow">
+<head><meta name="cl-build" content="fb2b9bdf044b"><meta name="robots" content="noindex,nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Crown Legion</title>
@@ -1749,11 +1749,11 @@ function genAI(m,tgt,dt){const e=m.e,mech=e.mech||[],ty=e.ht||'phys',col=DTRGB[t
   if(mech.includes('enrage')&&!m.enr&&m.hp<m.maxHp*.35){m.enr=1;m.cd*=.75;shout('ENRAGED!');}
   if(mech.includes('slam')&&tick('slam',5.5))slamAt(m,tgt.x,tgt.y,110,2.2,1,col,ty);
   if(mech.includes('cone')&&tick('cone',7.5))coneAt(m,tgt,2.4,ty);
-  if(mech.includes('rain')&&tick('rain',10))rainAt(m,1.3,col,ty);
+  if(mech.includes('rain')&&tick('rain',10+((m.more30||{}).rain||0)))rainAt(m,1.3,col,ty);
   if(mech.includes('nova')&&tick('nova',13))novaAt(m,210,2.2,ty);
   if(mech.includes('pools')&&tick('pools',7.5)&&(c6go(m,0),1))alive().slice(0,2).forEach(h=>{const x=h.x,y=h.y;L.hz.push({x,y,r:72,t:0,warm:.9,life:7.5,dps:m.dmg*.7,ty,col});});
   if(mech.includes('web')&&tick('web',8)&&(c6go(m,2),1))alive().forEach(h=>L.eproj.push({x:m.x,y:m.y-50,tgt:h,lx:h.x,ly:h.y,spd:400,kind:'web',dmg:m.dmg*.4,web:1,t:'nature'}));
-  mech.filter(x=>x.startsWith('summon')).forEach(x=>{const [,k,n]=x.split(':');if(tick('s_'+k,12)){if(L.mons.filter(a=>a.add&&!a.dead).length<7){for(let i=0;i<+n;i++){const a=spawnMon(k,Math.max(1,m.lv-2),m.x+(R()-.5)*160,m.y+60+R()*60,m.camp,true);a.add=1;burst(a.x,a.y-10,[DT[ty].c,'#fff'],10,140,5);}sfx('roar');}}});
+  mech.filter(x=>x.startsWith('summon')).forEach(x=>{const [,k,n]=x.split(':');if(tick('s_'+k,12)){if(L.mons.filter(a=>a.add&&!a.dead).length<7){for(let i=0;i<+n+((m.more30||{}).add||0);i++){const a=spawnMon(k,Math.max(1,m.lv-2),m.x+(R()-.5)*160,m.y+60+R()*60,m.camp,true);a.add=1;burst(a.x,a.y-10,[DT[ty].c,'#fff'],10,140,5);}sfx('roar');}}});
   /* healing from the roots: 8 s while helpers live, then 7 s of rest (it never paused before 2026-12-28) */
   if(mech.includes('regenAdds')){const n=L.mons.filter(a=>a.add&&!a.dead).length;if(T.rgcd>0)T.rgcd-=dt;
     if(n&&!(T.rg>0)&&!(T.rgcd>0)){T.rg=8;txt(m.x,m.y-e.h-10,'+ HEALING FROM ROOTS','#7dff5a',15,{life:1});}
@@ -8322,8 +8322,9 @@ setInterval(look29,3000);document.addEventListener('visibilitychange',()=>{if(!d
 //  - Leap: a boss that was drawn into a corner or far from its lair jumps back towards it, at most 360 px, so that it stays in the fight.
 //  - spawn30: waves appear on the tower's own bank, where no bridge has to be found.
 const BOSS30={ab:[1,1.03,1.05,1.07,1.08],rate:[1,1,1.02,1.04,1.05],camp:[9,8,7.5,7,6.5],crush:[1,1.2,1.25,1.3,1.35],r:115,delay:1.5,far:430,edge:150,pin:2.5,leapCd:12,
-  dmg:{4:{2:1.1,3:1.1,4:1.2}}};   // extra damage of a land's main boss: tier index -> land index (Tier V: Jarl Hrimgar, Ssareth, Nekhet)
-{const o=spawnMon;spawnMon=function(){const m=o.apply(this,arguments);if(L&&m.boss){m.ab30=BOSS30.ab[DT_()];m.dmg*=m.ab30*(L.D.bossLv?(BOSS30.dmg[DT_()]||{})[L.D.reg]||1:1);}return m;};}
+  dmg:{4:{2:1.1,3:1.1,4:1.2}},   // extra damage of a land's main boss: tier index -> land index (Tier V: Jarl Hrimgar, Ssareth, Nekhet)
+  more:{4:{4:{rain:-2,add:3}}}};   // same keys: seconds on the cooldown of the rain, extra helpers per summoning (Tier V: Nekhet)
+{const o=spawnMon;spawnMon=function(){const m=o.apply(this,arguments);if(L&&m.boss){m.ab30=BOSS30.ab[DT_()];if(L.D.bossLv)m.more30=(BOSS30.more[DT_()]||{})[L.D.reg];m.dmg*=m.ab30*(L.D.bossLv?(BOSS30.dmg[DT_()]||{})[L.D.reg]||1:1);}return m;};}
 {const o=hurtHero;hurtHero=function(h,d,op){if(op&&op.by&&op.by.ab30)d/=op.by.ab30;return o.call(this,h,d,op);};}
 function boss30(m,tgt,dt){const B=BOSS30,t=DT_(),ty=m.e.ht||'phys';if(m.hide||m.burrow>0)return;
   if(!m.spd30)m.spd30=m.spd;m.spd=m.spd30*(dist(m,tgt)>240?1.6:1);   // it closes in on a party that has run
@@ -8553,7 +8554,7 @@ const PT={KEY:'cl_playtest_v1',MAX:6000,ev:[],sid:null,tid:null,t0:0,lvT0:0,step
   if(!PT.tid)PT.tid=Math.random().toString(36).slice(2,8);
   PT.sid=Math.random().toString(36).slice(2,8);PT.t0=Date.now();
 })();
-const PT_URL='https://script.google.com/macros/s/AKfycbz2Hp-H6KBugT66yL9_tcO__OeF2kLVPQ1rDI-_qHDmTlX-JBzs6SlJld0-kkyk1l57/exec',PT_BUILD='efd189f';
+const PT_URL='https://script.google.com/macros/s/AKfycbz2Hp-H6KBugT66yL9_tcO__OeF2kLVPQ1rDI-_qHDmTlX-JBzs6SlJld0-kkyk1l57/exec',PT_BUILD='bd6ee8b';
 let ptSending=false;
 let ptSaveT=null;
 function ptSave(){try{if(PT.ev.length>PT.MAX)PT.ev.splice(0,PT.ev.length-PT.MAX);localStorage.setItem(PT.KEY,JSON.stringify({tid:PT.tid,ev:PT.ev}));}catch(e){}}

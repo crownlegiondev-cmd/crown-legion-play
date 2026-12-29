@@ -1,5 +1,10 @@
 [
  {
+  "id": "bd6ee8b-1229044722",
+  "time": "2026-12-29T04:47:22+00:00",
+  "note": "Nekhet az V. nehézségi fokozaton 2 másodperccel gyakrabban hív árnyékesőt, és egyszerre 5 múmiát idéz az eddigi 2 helyett."
+ },
+ {
   "id": "efd189f-1229044308",
   "time": "2026-12-29T04:43:08+00:00",
   "note": "Az V. nehézségi fokozaton az V. régió fő bossa, Nekhet 20 százalékkal nagyobbat sebez."
@@ -43,10 +48,5 @@
   "id": "0b40bce-1228133426",
   "time": "2026-12-28T13:34:26+00:00",
   "note": "Az Old Rootwarden ritkábban gyógyítja magát: 8 másodperc gyógyulás után 7 másodperc szünet jön."
- },
- {
-  "id": "3dff7ef-1228131557",
-  "time": "2026-12-28T13:15:57+00:00",
-  "note": "Új gomb a főmenüben: egy koppintással kitehető a játék ikonja a telefon kezdőképernyőjére, és az mindig a legfrissebb verziót nyitja."
  }
 ]
