@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
-<head><meta name="cl-build" content="11f764ad41ee"><meta name="robots" content="noindex,nofollow">
+<head><meta name="cl-build" content="75963ee977ab"><meta name="robots" content="noindex,nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Crown Legion</title>
@@ -395,17 +395,17 @@ t6:{n:'Heart of the Abyss',slot:'trinket',ic:'t6',st:{atk:25,hp:25},price:400,ti
 ring_lightning:{n:'Stormcaller Ring',slot:'ability',ic:'ring_lightning',ab:'chain',cd:9,st:{crit:3},price:120,tier:1,d:'Chain Lightning: arcs through 5 enemies.'},
 amulet_shield:{n:'Aegis Amulet',slot:'ability',ic:'amulet_shield',ab:'shieldwall',cd:16,st:{hp:10},price:90,tier:1,d:'Shield Wall: the party takes 40% less damage for 4 s.'},
 horn:{n:'War Horn',slot:'ability',ic:'horn',ab:'warcry',cd:20,st:{atk:5},price:100,tier:1,d:'Battle Cry: the party attacks 25% faster for 6 s.'},
-relic_heal:{n:'Sacred Chalice',slot:'ability',ic:'relic_heal',ab:'holylight',cd:18,st:{},price:110,tier:1,d:'Holy Light: heals the whole party for 25%.'},
+relic_heal:{n:'Sacred Chalice',slot:'ability',ic:'relic_heal',ab:'holylight',cd:20,st:{},price:110,tier:1,d:'Holy Light: heals the whole party for 25%.'},
 cloak_shadow:{n:'Shadow Cloak',slot:'ability',ic:'cloak_shadow',ab:'shadowstrike',cd:10,st:{crit:5},price:95,tier:2,d:'Shadowstep: teleports behind a target and strikes for 3x damage.'},
 hammer_quake:{n:'Earthshaker',slot:'ability',ic:'hammer_quake',ab:'quake',cd:15,st:{atk:5},price:140,tier:2,d:'Earthquake: damages and stuns everything nearby for 2 s.'},
 crystal_ice:{n:'Frost Crystal',slot:'ability',ic:'crystal_ice',ab:'frostnova',cd:14,st:{},price:150,tier:2,d:'Frost Nova: freezes everything around the party for 2.5 s.'},
-feather_phoenix:{n:'Phoenix Feather',slot:'ability',ic:'feather_phoenix',ab:'phoenix',cd:40,st:{hp:10},price:200,tier:3,d:'Death Ward: heals the party; whoever would fall in the next 10 seconds stays up instead.'},
+feather_phoenix:{n:'Phoenix Feather',slot:'ability',ic:'feather_phoenix',ab:'phoenix',cd:42,st:{hp:10},price:200,tier:3,d:'Death Ward: heals the party; whoever would fall in the next 10 seconds stays up instead.'},
 sp_haste:{n:'Scroll of Haste',slot:'ability',ic:'sp_haste',ab:'haste',cd:16,st:{},price:90,tier:1,caster:1,d:'Haste: the hero attacks 65% faster for 6 s.'},
 sp_fireball:{n:'Tome of Fire',slot:'ability',ic:'sp_fireball',ab:'fireball',cd:8,st:{},price:120,tier:2,caster:1,d:'Fireball: a huge fiery explosion.'},
 sp_meteor:{n:'Codex of Meteors',slot:'ability',ic:'sp_meteor',ab:'meteor',cd:22,st:{},price:260,tier:3,caster:1,d:'Meteor Storm: six meteors crash down.'},
-troll_ring:{n:'Trollblood Ring',slot:'ability',ic:'troll_ring',ab:'regen',cd:18,st:{hp:15},unique:1,d:'Regenerate: the hero heals 40% over 4 s. Taken from the Bog Troll.'},
+troll_ring:{n:'Trollblood Ring',slot:'ability',ic:'troll_ring',ab:'regen',cd:20,st:{hp:15},unique:1,d:'Regenerate: the hero heals 40% over 4 s. Taken from the Bog Troll.'},
 dragon_shield:{n:'Dragonscale Ward',slot:'ability',ic:'dragon_shield',ab:'dragonshield',cd:28,st:{arm:5},unique:1,d:'Dragon Shield: the party is invulnerable for 2 s. Taken from Ashwing.'},
-phylactery:{n:"Lich's Phylactery",slot:'ability',ic:'phylactery',ab:'souldrain',cd:16,st:{atk:10},unique:1,d:'Soul Drain: drains life from nearby enemies to heal the hero. Taken from Varkhul.'}
+phylactery:{n:"Lich's Phylactery",slot:'ability',ic:'phylactery',ab:'souldrain',cd:18,st:{atk:10},unique:1,d:'Soul Drain: drains life from nearby enemies to heal the hero. Taken from Varkhul.'}
 };
 const SHOP_ORDER=['w1','w2','w3','w4','w5','a1','a2','a3','a4','a5','t1','t2','t3','t4','t5','t6','amulet_shield','horn','relic_heal','ring_lightning','cloak_shadow','hammer_quake','crystal_ice','feather_phoenix','sp_haste','sp_fireball','sp_meteor'];
 const ABN={taunt:'Challenge',smite:'Divine Smite',entangle:'Entangle',bless:'Blessing of War',vanish:'Vanish',rainarrows:'Rain of Arrows',curse:'Hex of Ruin',chain:'Chain Lightning',shieldwall:'Shield Wall',warcry:'Battle Cry',holylight:'Holy Light',shadowstrike:'Shadowstep',quake:'Earthquake',frostnova:'Frost Nova',phoenix:'Rebirth',fireball:'Fireball',haste:'Haste',meteor:'Meteor Storm',regen:'Regenerate',dragonshield:'Dragon Shield',souldrain:'Soul Drain'};
@@ -1249,7 +1249,7 @@ function refreshAbil(h){const old=h.abil||[];h.abil=[];const cdr=1-Math.min(.5,(
   ['ab0','ab1'].forEach((k,i)=>{const id=h.rec.eq[k];if(id&&(i===0||h.rec.lvl>=4)){const it=ITEMS[id];add(id,it.ab||it.wab,it.cd,it.n);}else h.abil.push(null);});
   for(const k of ['weapon','armor','trinket']){const w=h.rec.eq[k];if(w&&ITEMS[w].wab)add(w,ITEMS[w].wab,ITEMS[w].cd,ITEMS[w].n);}   // up to six buttons: two ability slots, three pieces of gear, the subclass
   const sb=h.rec.sub&&SUB[h.c].find(x=>x.id===h.rec.sub);if(sb&&h.rec.lvl>=6)add('sub_'+sb.id,sb.sp,SPCD[sb.sp]||16,sb.n);}
-const SPCD={warcry:20,taunt:14,meteor:22,haste:16,chain:12,bless:20,smite:12,shieldwall:22,holylight:18,quake:16,shadowstrike:12,rainarrows:14,entangle:16,vanish:18,fireball:12,souldrain:14,curse:16,regen:18};
+const SPCD={warcry:20,taunt:14,meteor:22,haste:16,chain:12,bless:20,smite:12,shieldwall:22,holylight:20,quake:16,shadowstrike:12,rainarrows:14,entangle:16,vanish:18,fireball:12,souldrain:16,curse:16,regen:20};
 function assignSlots(){const hs=L.heroes.filter(h=>!h.dead).sort((a,b)=>slotOrd(a)-slotOrd(b));const f=FORM[Math.max(1,hs.length)]||FORM[4];hs.forEach((h,i)=>h.slot=f[i]);}
 const alive=()=>L.heroes.filter(h=>!h.dead);
 const later=(t,fn)=>L.timers.push({t,fn});
@@ -2528,7 +2528,7 @@ Object.assign(ITEMS,{
  la2:{n:'Drowsilk Mantle',slot:'armor',ic:'a5',leg:1,st:{hp:150,arm:20,spd:12},wab:'vanish',cd:18,price:3000,tier:7,cost:{soulstone:22},gems:1,d:'Vanish: become untouchable and fast for a moment.'},
  lw4:{n:'Rimeheart Fang',slot:'weapon',ic:'w5',leg:1,st:{atk:220,crit:15},wab:'frostnova',cd:18,price:4200,tier:8,cost:{rimeshard:25},gems:2,d:'Frost Nova: freezes every enemy around the party.'},
  lw5:{n:'Emberforged Maul',slot:'weapon',ic:'w4',leg:1,st:{atk:300,crit:10,hp:40},wab:'meteor',cd:20,price:6000,tier:9,cost:{magmacore:28},gems:2,d:'Meteor Storm: six meteors rain on your enemies.'},
- lt2:{n:'Heart of the Mist',slot:'trinket',ic:'t6',leg:1,st:{atk:120,hp:120,arm:10,crit:15,spd:25},wab:'souldrain',cd:14,price:9000,tier:10,cost:{voidshard:30},gems:3,d:'Soul Drain: rips life from nearby enemies and heals you.'}});
+ lt2:{n:'Heart of the Mist',slot:'trinket',ic:'t6',leg:1,st:{atk:120,hp:120,arm:10,crit:15,spd:25},wab:'souldrain',cd:16,price:9000,tier:10,cost:{voidshard:30},gems:3,d:'Soul Drain: rips life from nearby enemies and heals you.'}});
 const LEG_ORDER=['lw1','lw2','la1','lw3','lt1','la2','lw4','lw5','lt2'];
 /* --- upgrades: tier 3+ and legendary items, forever --- */
 const upLv=id=>(S&&S.up&&S.up[id])||0;
@@ -4163,7 +4163,7 @@ Object.assign(AB,{
  rewind(h){alive().forEach(x=>{healHero(x,x.maxHp*.18*healMul(h));x.abil.forEach(a=>{if(a&&a.id!=='sub_chrono')a.cd=Math.max(0,a.cd-3);});});ring(h.x,h.y,170,10,'#d38aff',.6,10);sfx('magic');sfx('heal');},
  hymn(h){alive().forEach(x=>{healHero(x,x.maxHp*.15*healMul(h));x.b.insp=Math.max(x.b.insp,4*pfm());});ring(h.x,h.y,10,170,'#ffe066',.5,10);sfx('note');sfx('heal');}});
 const healMul=h=>1+((h.P&&h.P.heal)||0)/100;
-Object.assign(ABN,{bloom:'Healing Bloom',rewind:'Rewind',hymn:'Battle Hymn'});Object.assign(ABDT,{bloom:'nature',rewind:'arcane',hymn:'holy'});Object.assign(SPCD,{bloom:18,rewind:18,hymn:18});
+Object.assign(ABN,{bloom:'Healing Bloom',rewind:'Rewind',hymn:'Battle Hymn'});Object.assign(ABDT,{bloom:'nature',rewind:'arcane',hymn:'holy'});Object.assign(SPCD,{bloom:20,rewind:20,hymn:20});
 Object.assign(ABD,{bloom:'Heals the party for 12%, then 10% more over 5 s.',rewind:'Heals the party for 18% and shortens cooldowns by 3 s.',hymn:'Heals the party for 15% and inspires it for 4 s.'});
 IC.ab_bloom=IC.ab_regen;IC.ab_rewind=IC.ab_haste;IC.ab_hymn=IC.ab_bless;
 for(const [k,b] of [['ab_bloom','ab_regen'],['ab_rewind','ab_haste'],['ab_hymn','ab_bless'],['s_hit','s_crit']])if(icU[b]&&!I4[k])icU[k]=icU[b];
@@ -6131,7 +6131,7 @@ ITEMS.a6.ic='a6';for(const k of LEG_ORDER)ITEMS[k].ic=k;
 const SP14={
  whirlwind:{item:'it_whirlwind',n:'Bladestorm Bracer',rar:2,tier:3,price:210,st:{atk:8,str:1},cd:12,dt:'phys',an:'Whirlwind',
    d:'Whirlwind: the hero spins, striking everything nearby three times.',ad:'Spins: 3 hits on every enemy nearby.'},
- guardian:{item:'it_guardian',n:"Seraph's Feather",rar:3,tier:4,price:480,st:{hp:15,wis:1},cd:24,dt:'holy',an:'Guardian Spirit',
+ guardian:{item:'it_guardian',n:"Seraph's Feather",rar:3,tier:4,price:480,st:{hp:15,wis:1},cd:26,dt:'holy',an:'Guardian Spirit',
    d:'Guardian Spirit: the most wounded ally is healed for 30% and cannot be hurt for 2 s.',ad:'The most hurt ally heals 30% and is immune for 2 s.'},
  icelance:{item:'it_icelance',n:'Tome of the Ice Lance',rar:2,tier:3,price:200,st:{int:1},cd:10,dt:'frost',an:'Ice Lance',caster:1,
    d:'Ice Lance: pierces every enemy in a line and freezes them for 1 s.',ad:'Pierces a line of enemies: 2.2x damage, frozen 1 s.'},
@@ -6296,7 +6296,7 @@ for(const [id,n,slot,rar,tier,price,st,after] of NEW27){ITEMS[id]={n,slot,ic:id,
 /* new relics (any hero can carry them) and what they do; all numbers of an ability in R27 */
 const R27={dawn:{r:190,life:6,heal:.05},thorns:{r:125,life:6,dmg:.42},timeslip:{cut:4},thunder:{r:170,dmg:1.35,push:60,slow:2.5}};
 for(const [ab,id,n,rar,tier,price,cd,dt,st,an,d,ad] of [
- ['dawn','rl_banner','Banner of Dawn',2,2,290,20,'holy',{hp:2,cha:1},"Dawn's Rally",'plants a banner. Heroes near it heal 5% every second for 6 s.','A banner heals heroes near it 5% a second for 6 s.'],
+ ['dawn','rl_banner','Banner of Dawn',2,2,290,22,'holy',{hp:2,cha:1},"Dawn's Rally",'plants a banner. Heroes near it heal 5% every second for 6 s.','A banner heals heroes near it 5% a second for 6 s.'],
  ['thorns','rl_thorn','Thorn Idol',2,2,300,14,'nature',{con:1,d_nature:3},'Living Thorns','thorns circle the hero for 6 s and cut every enemy nearby.','Thorns around the hero: 6 hits in 6 s.'],
  ['thunder','rl_drum','Storm Drum',2,3,375,14,'storm',{atk:2,d_storm:3},'Thunderclap','strikes everything nearby, throws it back and slows it.','1.35x damage nearby, knocks back and slows for 2.5 s.'],
  ['timeslip','rl_dial','Sunken Sundial',3,4,830,26,'arcane',{spd:2,int:1,r_arcane:5},'Time Slip','every other ability of the party is ready 4 s sooner.','All other abilities are ready 4 s sooner.']]){

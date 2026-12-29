@@ -1,5 +1,10 @@
 [
  {
+  "id": "55cc758-1229214158",
+  "time": "2026-12-29T21:41:58+00:00",
+  "note": "Minden gombbal indítható gyógyító képesség 2 másodperccel ritkábban használható."
+ },
+ {
   "id": "792c4f5-1229211008",
   "time": "2026-12-29T21:10:08+00:00",
   "note": "A legnehezebb fokozaton már minden régió bossa kapott erősítést, és a 6. régió bossa gyakrabban hív segítőket."
@@ -43,10 +48,5 @@
   "id": "a1dbf05-1228200932",
   "time": "2026-12-28T20:09:32+00:00",
   "note": "A Meteor Storm varázslat meteorjai gyorsabban csapódnak be."
- },
- {
-  "id": "954a831-1228153300",
-  "time": "2026-12-28T15:33:00+00:00",
-  "note": "Az V. nehézségi fokozaton a III. és a IV. régió fő bossa 10 százalékkal nagyobbat sebez."
  }
 ]
