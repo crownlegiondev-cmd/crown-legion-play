@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
-<head><meta name="cl-build" content="417fd3118ed7"><meta name="robots" content="noindex,nofollow">
+<head><meta name="cl-build" content="b862bef202b0"><meta name="robots" content="noindex,nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Crown Legion</title>
@@ -327,7 +327,7 @@ wizard:{name:'Elara Ashborne',cl:'Wizard',role:'caster',hp:200,dmg:22,range:230,
  feats:[{lv:1,n:'Magic Missile',d:'Every attack splits into 3 homing arcane missiles.'},{lv:3,n:'Arcane Ward',d:'Every 8 s, absorbs one hit completely.'},{lv:5,n:'Fireball',d:'Every 9 s, hurls a fireball into the densest group of enemies.'}],
  story:['Elara was the brightest student of the White Tower, until one night she opened a book kept in chains. Nothing exploded. She simply understood what her masters had hidden for centuries: magic does not belong to lords. Anyone can learn it.',
  'They expelled her and struck her name from the records. Since then she wanders, teaching a small charm to anyone who asks. Her hair turned white too early from her experiments, but she says it was worth it.']},
-bard:{name:'Fenn Songweaver',cl:'Bard',role:'support',hp:240,dmg:12,range:210,cd:.8,melee:0,armor:.05,weapon:'lute',starter:1,dt:'arcane',color:'#1f9a8e',
+bard:{name:'Fenn Songweaver',cl:'Bard',role:'support',hp:240,dmg:12,range:210,cd:.8,melee:0,armor:.05,weapon:'lute',dt:'arcane',color:'#1f9a8e',
  feats:[{lv:1,n:'Bardic Inspiration',d:'Every 8 s, an ally deals +15% damage for 4 s.'},{lv:3,n:'Song of Rest',d:'During combat the party regains 0.3% health per second.'},{lv:5,n:'Vicious Mockery',d:'Hits slow the target by 40% for 2 s.'}],
  story:['Fenn was singing in a harbour tavern when he sang the mocking song about the greedy governor. By the next day half the city knew it, by the third the people rose up, and by the fourth Fenn was a wanted man. He never meant to start a revolution. He just wanted a good rhyme.',
  'He learned that words have weight. Now his songs give courage, his jokes hold the party together, and a well-aimed verse can knock an enemy off balance.']},
@@ -347,7 +347,7 @@ barbarian:{name:'Grimhild Bearheart',cl:'Barbarian',role:'melee',hp:340,dmg:26,r
  feats:[{lv:1,n:'Rage',d:'Below 60% health: +15% damage and 15% less damage taken.'},{lv:3,n:'Reckless Attack',d:'+5% critical chance.'},{lv:5,n:'Brutal Critical',d:'Critical hits deal 2.5x damage.'}],
  story:['Grimhild was raised by the Frostfang clan, where the trial of adulthood is executing a prisoner. She refused. The chieftain exiled her, saying a soft heart kills a warrior.',
  'In every battle since, Grimhild proves her heart is not soft, it simply beats for other things. She is loud, laughs often, hugs everyone, and when angered the ground itself shakes.']},
-ranger:{name:'Sylas Mistwalker',cl:'Ranger',role:'ranged',hp:230,dmg:17,range:250,cd:.6,melee:0,armor:.05,weapon:'bow',dt:'phys',color:'#3a8a3e',
+ranger:{name:'Sylas Mistwalker',cl:'Ranger',role:'ranged',hp:230,dmg:17,range:250,cd:.6,melee:0,armor:.05,starter:1,weapon:'bow',dt:'phys',color:'#3a8a3e',
  feats:[{lv:1,n:"Hunter's Mark",d:'Marks his target: the party deals +5% damage to it.'},{lv:3,n:'Volley',d:'Every 8 s, rains 5 arrows on nearby enemies.'},{lv:5,n:'Giant Slayer',d:'+10% damage against elites and bosses.'}],
  story:['Sylas guards the edge of the Mistlands, where the maps end. Nobody sent him there twenty years ago. He simply stayed when the rest of the watch left. He knows every trail, every track, every mood of the mist.',
  'He speaks little and trusts wolves more than people. When the mist began to bring monsters he was the first to notice, and the first to decide that this time he would not face it alone.']},
@@ -8596,7 +8596,8 @@ const LEGCD34=1.75;for(const id in ITEMS){const it=ITEMS[id];if(it.leg&&it.wab)i
 // - First stage: whatever the first hero is, the three cages complete the party to one tank, one healer and two damage dealers.
 // - Everywhere else a cage holds its own hero; if that one is already with us, a hero who lost their own cage to this rule takes the place,
 //   then one whose cage would come later. When nobody is left, a villager sits there.
-// - Cáer leads the story of the first chapters, so when a healer starts and her cage holds somebody else, she joins after the first stage.
+// - The first hero is a tank or a damage dealer, so Cáer (druid) is always the healer freed first: she leads the story of the first chapters.
+//   Only saves started with the bard (possible until 2026-12-30) have somebody else in her cage; there she joins after the first stage.
 const WANT35={tank:1,healer:1,damage:2};
 const PICK35={tank:['fighter','paladin'],healer:['druid','cleric','bard'],damage:['ranger','wizard','rogue','monk','sorcerer','warlock','barbarian']};
 /* the heroes of the closed cages of a stage: {cage id: class, or null for a villager} */
@@ -8649,7 +8650,7 @@ const PT={KEY:'cl_playtest_v1',MAX:6000,ev:[],sid:null,tid:null,t0:0,lvT0:0,step
   if(!PT.tid)PT.tid=Math.random().toString(36).slice(2,8);
   PT.sid=Math.random().toString(36).slice(2,8);PT.t0=Date.now();
 })();
-const PT_URL='https://script.google.com/macros/s/AKfycbz2Hp-H6KBugT66yL9_tcO__OeF2kLVPQ1rDI-_qHDmTlX-JBzs6SlJld0-kkyk1l57/exec',PT_BUILD='35eeb6c';
+const PT_URL='https://script.google.com/macros/s/AKfycbz2Hp-H6KBugT66yL9_tcO__OeF2kLVPQ1rDI-_qHDmTlX-JBzs6SlJld0-kkyk1l57/exec',PT_BUILD='acb1d39';
 let ptSending=false;
 let ptSaveT=null;
 function ptSave(){try{if(PT.ev.length>PT.MAX)PT.ev.splice(0,PT.ev.length-PT.MAX);localStorage.setItem(PT.KEY,JSON.stringify({tid:PT.tid,ev:PT.ev}));}catch(e){}}

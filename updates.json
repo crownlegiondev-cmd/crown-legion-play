@@ -1,5 +1,10 @@
 [
  {
+  "id": "acb1d39-1230041049",
+  "time": "2026-12-30T04:10:49+00:00",
+  "note": "Kezdőhősnek a Bard helyett a Ranger választható, így az első kiszabadított hős mindig Cáer, a gyógyító."
+ },
+ {
   "id": "35eeb6c-1230040425",
   "time": "2026-12-30T04:04:25+00:00",
   "note": "Az első pályán a kiszabadítható hősök a választott kezdőhőshöz igazodnak: mindig 1 tank, 1 gyógyító és 2 sebző lesz a csapatban."
@@ -43,10 +48,5 @@
   "id": "d0531c6-1229052208",
   "time": "2026-12-29T05:22:08+00:00",
   "note": "Nekhet az V. nehézségi fokozaton 9 másodpercenként hív árnyékesőt, és egyszerre legfeljebb 7 múmiája lehet."
- },
- {
-  "id": "bd6ee8b-1229044722",
-  "time": "2026-12-29T04:47:22+00:00",
-  "note": "Nekhet az V. nehézségi fokozaton 2 másodperccel gyakrabban hív árnyékesőt, és egyszerre 5 múmiát idéz az eddigi 2 helyett."
  }
 ]
