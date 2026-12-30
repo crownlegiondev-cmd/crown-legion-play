@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
-<head><meta name="cl-build" content="13256ae1fee5"><meta name="robots" content="noindex,nofollow">
+<head><meta name="cl-build" content="7ff288fe0950"><meta name="robots" content="noindex,nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Crown Legion</title>
@@ -5943,7 +5943,7 @@ function tw10los(z,x,y){const d=Math.hypot(x-z.x,y-z.y),n=Math.ceil(d/20);for(le
 function tw10spot(z,rMin,rMax){const away=Math.atan2(z.y-L.leader.y,z.x-L.leader.x);for(let i=0;i<60;i++){const a=away+(R()-.5)*(i<30?2.2:6.28),r=rMin+R()*(rMax-rMin),x=z.x+Math.cos(a)*r,y=z.y+Math.sin(a)*r;if(tw10los(z,x,y))return [x,y];}return null;}
 // the target the monsters see when they go for the tower
 function tw10tgt(z){return z.tgt||(z.tgt={x:z.x,y:z.y+6,tower:z,dead:false,b:{},rad:40});}
-function tw10hurt(z,d){if(!z.built)return;if(!z.maxHp){z.maxHp=Math.max(24,Math.round(d*(22+22*(L.tier||0))));z.hp=z.maxHp;}
+function tw10hurt(z,d){if(!z.built)return;if(!z.maxHp){z.maxHp=Math.max(24,Math.round(d*(24+26*(L.tier||0))));z.hp=z.maxHp;}
   z.hp-=d;z.hitT=L.t;z.flash=.12;txt(z.x+(R()-.5)*40,z.y-150,'-'+Math.max(1,Math.round(d)),'#ff9a7a',15,{life:.7,vy:-50});
   if(R()<.35)burst(z.x+(R()-.5)*50,z.y-40-R()*80,['#a89a84','#6a5a48'],4,120,4);
   if(L.t>(z.warnT||0)){z.warnT=L.t+12;if(dist(L.leader,z)>420)toast('The watchtower is under attack!','quest');}
@@ -6563,7 +6563,7 @@ for(const k of Object.keys(AB)){const o=AB[k],ty=ABDT[k]||'phys';AB[k]=function(
 {const o=updateHud;updateHud=function(){const r=o.apply(this,arguments);if(L)L.heroes.forEach((h,i)=>{const c=$('hc'+i);if(c)c.classList.toggle('emp15',!h.dead&&h.empT>L.t);});return r;};}
 {const st=document.createElement('style');st.textContent='.hc.emp15 .ab:not(.cool){filter:drop-shadow(0 0 .35em #ffe066)}.hc.emp15 .plate{filter:drop-shadow(0 0 .25em rgba(255,224,102,.8))}';document.head.appendChild(st);}
 /* fine tuning per subclass: damage multiplier, growing from level 3 to its full value at level 8, measured with tools/comp_balance.py over all 1497 tank - healer - damage - damage parties */
-const SUBM={'fighter:guardian':0.88,'paladin:aegis':1.18,'barbarian:totem':1.04,'monk:palm':0.97,'druid:moon':0.97,'cleric:life':1.22,'druid:land':0.73,'bard:warchant':1.19,'wizard:chrono':0.91,'fighter:champion':0.9,'wizard:evoker':0.77,'bard:lore':1.3,'paladin:vengeance':0.83,'cleric:tempest':0.98,'monk:shade':0.93,'barbarian:berserker':1.18,'ranger:hunter':0.75,'ranger:beast':0.95,'rogue:assassin':0.93,'rogue:trickster':1.05,'sorcerer:draconic':1.05,'sorcerer:storm':1.12,'warlock:fiend':1.35,'warlock:hex':1.15};
+const SUBM={'fighter:guardian':0.83,'paladin:aegis':1.35,'barbarian:totem':1.18,'monk:palm':0.97,'druid:moon':0.97,'cleric:life':1.22,'druid:land':0.73,'bard:warchant':1.4,'wizard:chrono':0.91,'fighter:champion':1.09,'wizard:evoker':0.73,'bard:lore':1.13,'paladin:vengeance':0.71,'cleric:tempest':0.74,'monk:shade':1.05,'barbarian:berserker':1.24,'ranger:hunter':0.9,'ranger:beast':0.95,'rogue:assassin':1.18,'rogue:trickster':1.32,'sorcerer:draconic':0.93,'sorcerer:storm':0.89,'warlock:fiend':1.5,'warlock:hex':1.32};
 {const o=calcStats;calcStats=function(c,rec){const r=o.apply(this,arguments),m=rec&&rec.sub&&rec.lvl>=3&&SUBM[c+':'+rec.sub];if(m)r.dmg*=1+(m-1)*Math.min(1,(rec.lvl-2)/6);return r;};}
 
 // sheet19.js: the hero's page and the battle status, redrawn. Big portrait, big numbers, a symbol for everything,
@@ -8581,6 +8581,18 @@ const with33=(f,self,args)=>{const i=L&&L.step<0?pend33():-1;if(i<0)return f.app
 {const o=drawZoneTop;drawZoneTop=function(z){if(z.kind!=='altar'||z.built)return o.apply(this,arguments);spr('altar',z.x,z.y+20,{a:.3+Math.sin(L.t*4)*.06});costPanel(z.cost,z.paid,z.x,z.y-90+Math.sin(L.t*3)*3);};}
 {const o=snap23;snap23=function(){const m=o.apply(this,arguments);if(m)m.zb=L.zones.filter(z=>z.built).map(z=>z.id);return m;};}
 {const o=restore23;restore23=function(m){if(L.replay)for(const z of L.zones)if(!m.zb||m.zb.includes(z.id)){z.built=true;L.ls.zones[z.id]=true;}return o.apply(this,arguments);};}
+
+// curve34.js: how hard every stage is, measured with tools/full_play.py (whole playthroughs of twelve parties, played as well as our most
+// active tester). One number per land and tier and one per stage: 1 = as built by rules.js, tune.js, runs15.js and boss30.js.
+// Damage follows the number, health its 0.7th power, so that a harder stage is more dangerous rather than only longer.
+// After any change of items, abilities or monsters: python3 tools/curve_fit.py (it rewrites the two tables).
+const CURVE34={land:[/*L*/[0.71,1.25,1.24,1.5,1.45,1.1,1.35,1.29,1.24],[1.01,1.37,1.28,1.52,1.45,1.4,1.74,2.27,1.61],[1.1,1.26,1.24,1.25,1.3,1.24,1.45,1.84,1.38],[0.81,1.03,1.07,1.02,1.07,0.99,1.16,1.35,1.07],[0.71,0.94,0.87,0.95,0.82,0.77,0.95,1.24,0.85]/*L*/],
+  stage:[/*S*/0.6,1.37,1.24,1.55,1.08, 1.11,1.01,0.96,0.96,0.99, 0.74,1.41,1.08,0.97,0.93, 1.12,0.98,0.89,1.05,0.96, 1.19,0.98,0.9,1.01,0.97, 1.08,1.15,1.07,0.77,0.99, 1.07,1.14,1.04,0.99,0.79, 1,0.94,0.95,1.04,0.8, 0.6,1.29,1.27,1.24,1.12/*S*/],boss5:.88};   // boss5: the main bosses of Tier V call five helpers at once, which makes up for this
+const curve34=(D,t)=>CURVE34.land[t][D.reg]*CURVE34.stage[D.idx]*(t===4&&D.bossLv?CURVE34.boss5:1);
+{const o=spawnMon;spawnMon=function(){const m=o.apply(this,arguments);if(L&&L.D){const f=curve34(L.D,DT_());m.dmg*=f;m.hp=m.maxHp=Math.max(1,Math.round(m.maxHp*Math.pow(f,.7)));}return m;};}
+/* The ability a legendary weapon, armor or trinket brings along is one button more than other gear has. Three of them made the hardest tier a walk
+   (health at its lowest 75% instead of 15%, measured 2026-12-30; their stats and ranks hardly mattered), so they come round less often than relics do. */
+const LEGCD34=1.75;for(const id in ITEMS){const it=ITEMS[id];if(it.leg&&it.wab)it.cd=Math.round(it.cd*LEGCD34);}
 
 /* ================= MAIN ================= */
 let firstTouchDone=false;
