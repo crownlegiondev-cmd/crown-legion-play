@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
-<head><meta name="cl-build" content="7ff288fe0950"><meta name="robots" content="noindex,nofollow">
+<head><meta name="cl-build" content="417fd3118ed7"><meta name="robots" content="noindex,nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Crown Legion</title>
@@ -1219,9 +1219,7 @@ function startLevel(idx){
   const RG=REGIONS[D.reg]||REGIONS[0];const toolOf={tree:'axe',rock:'pick',ore:'sieve',branch:null,spec:null},resOf={tree:'wood',rock:'stone',ore:'gold',branch:'wood',spec:RG.spec};
   for(const k in D.nodes)D.nodes[k].forEach(([x,y])=>L.nodes.push({k,x,y,hp:k==='branch'?1:3,max:k==='branch'?1:3,tool:toolOf[k],res:resOf[k],dead:false,shake:0,sp:k==='tree'?TK(tSpr):k==='rock'?TK(rSpr):k==='ore'?'ore':k==='spec'?'spec_'+RG.spec:'branch'}));
   D.chests.forEach(([x,y,g],i)=>{if(!ls.chests[i])L.chests.push({i,x,y,g});});
-  /* the first stage always frees a tank for a hero who is none: the ranger waits in the fighter's cage of the second land instead */
-  if(!idx&&!ls.done&&BASEROLE[S.starter]!=='tank'&&!S.roster.fighter&&!S.roster.ranger&&S.tavern.includes('fighter'))S.tavern=['ranger',...S.tavern.filter(c=>c!=='fighter')];
-  D.cages.forEach(c=>{let cc={...c};if(!idx&&cc.hero==='ranger'&&!S.roster.ranger&&S.tavern[0]==='ranger'&&!S.roster.fighter){L.sub[c.id]={from:'ranger',to:'fighter'};cc.hero='fighter';}else if(cc.hero&&S.roster[cc.hero]&&!ls.cages[c.id]){const sub=S.tavern.find(t=>!S.roster[t]);if(sub){L.sub[c.id]={from:cc.hero,to:sub};cc.hero=sub;}}if(!ls.cages[c.id]&&!(cc.hero&&S.roster[cc.hero]))L.cages.push(cc);else ls.cages[c.id]=true;});
+  setCages35(idx,D,ls);   // start35.js
   (D.items||[]).forEach(it=>{if(!ls.taken[it.id])L.items.push({...it});});
   L.fire={x:D.start[0]+60,y:D.start[1]-10};
   tintSprites();paintGround();buildDecor();initAmbient();if(S.pet)spawnPet();
@@ -1256,7 +1254,7 @@ const later=(t,fn)=>L.timers.push({t,fn});
 
 /* ---------- story ---------- */
 /* A cage whose hero is already owned holds a substitute: rewrite that step's text and speakers to match. */
-function stepView(s){let sb=null;for(const id in L.sub){const x=L.sub[id];if(s.id===id||(s.say&&s.say[0]===x.from)||(s.done&&s.done[0]===x.from)){sb=x;break;}}
+function stepView(s){let sb=null;for(const id in L.sub){const x=L.sub[id];if(x.to==='villager')continue;if(s.id===id||(s.say&&s.say[0]===x.from)||(s.done&&s.done[0]===x.from)){sb=x;break;}}
   if(!sb)return s;const f=CLS[sb.from].cl,t=CLS[sb.to].cl,rx=new RegExp('\\b'+f+'\\b','gi');
   const tx=str=>str.replace(rx,m=>m[0]===m[0].toUpperCase()?t:t.toLowerCase()).replace(/\b(A|a) (woman|man)\b/g,(m,a)=>a==='A'?'Someone':'someone');
   const sp=l=>l&&[l[0]===sb.from?sb.to:l[0],tx(l[1])];
@@ -2856,7 +2854,7 @@ function renderTitle(){const has=(()=>{try{return !!localStorage.getItem(SAVE_KE
   <div class="heroes">${['fighter','wizard','druid','paladin'].map(c=>`<img src="${full(c)}">`).join('')}</div>
   <div class="bt"><div class="btn b tap fsbtn" data-a="fs">⛶ Full screen</div>${has?`<div class="btn gold tap" data-a="cont">Continue</div>`:''}<div class="btn tap" data-a="new">New Adventure</div><div style="display:flex;gap:.6em"><div class="btn b sm tap" data-a="guide">? Guide</div><div class="btn b sm tap" data-a="codex">Bestiary</div></div>${/Electron/.test(navigator.userAgent)?'<div class="btn tap" data-a="quit">Quit</div>':''}</div>`;}
 function renderPick(){$('s-pick').innerHTML=`<div class="ph"><div class="t h title-h">Choose your first hero</div>${muteBtn()}</div>
-  <div class="mp" style="padding:0 .9em;opacity:.85">Free more heroes from cages across the world. You start alone. From the second level on a party needs a tank and a healer.</div>
+  <div class="mp" style="padding:0 .9em;opacity:.85">Free more heroes from cages across the world. You start alone. The first level completes your party: one tank, one healer and two damage dealers.</div>
   <div class="cards">${CLS_ORDER.filter(c=>CLS[c].starter).map(c=>{const d=CLS[c];return `<div class="card frame tap" data-a="pickinfo" data-v="${c}"><img class="pt" src="${full(c)}"><div class="nm">${d.name}</div><div class="cl">${d.cl}</div><div style="margin-top:.25em;font-size:.8em">${roleTag(BASEROLE[c])}</div></div>`;}).join('')}</div>`;}
 
 /* ---------- map ---------- */
@@ -3089,7 +3087,7 @@ function act(a,v){sfx('click');
     case 'upgrade':{const c=upCost(v);if(!afford(c)){toast(S.gold<c.gold&&afford({...c,gold:0})?`Need ${c.gold-S.gold} more gold. The Treasury gives ${GEMGOLD} for a Mistgem.`:'Not enough materials.');sfx('deny');break;}pay(c);S.up[v]=upLv(v)+1;save();sfx('lvl');toast(`${ITEMS[v].n} forged to +${S.up[v]}!`,'anvil');
       if(modalCtx&&modalCtx.forge)forgeModal();else if(heroSel&&$('modal').classList.contains('on')&&!shopSel)heroModal(heroSel.c,false,heroSel.sel);else if($('modal').classList.contains('on'))act('invinfo',v);if(screen==='shop')renderShop();if(screen==='heroes')renderHeroes();break;}
     case 'status':statusModal(+v);break;
-    case 'lockinfo':{const lv=LEVELS.find(l=>l.cages.some(c=>c.hero===v));modal(`<div class="hs"><img class="big" src="${full(v)}" style="filter:brightness(0) opacity(.6)"><div><div class="mh h">A hero awaits</div><p class="mp">${lv?`This hero is held captive in ${lv.n} (${REGIONS[lv.reg].n}). Reach the cage to set them free.`:'This hero awaits in a later land.'}</p></div></div>`);break;}
+    case 'lockinfo':{const lv=home35(v);modal(`<div class="hs"><img class="big" src="${full(v)}" style="filter:brightness(0) opacity(.6)"><div><div class="mh h">A hero awaits</div><p class="mp">${lv?`This hero is held captive in ${lv.n} (${REGIONS[lv.reg].n}). Reach the cage to set them free.`:'This hero awaits in a later land.'}</p></div></div>`);break;}
     case 'slotsel':{const [c,k]=v.split('|');heroModal(c,false,'slot:'+k);break;}
     case 'invsel':{const [c,id]=v.split('|');heroModal(c,false,id);break;}
     case 'invinfo':heroSel=null;modal(itemTip(v,'<div class="mp" style="opacity:.75;margin-top:.4em">Open a hero to equip it.</div>'));break;
@@ -8593,6 +8591,51 @@ const curve34=(D,t)=>CURVE34.land[t][D.reg]*CURVE34.stage[D.idx]*(t===4&&D.bossL
 /* The ability a legendary weapon, armor or trinket brings along is one button more than other gear has. Three of them made the hardest tier a walk
    (health at its lowest 75% instead of 15%, measured 2026-12-30; their stats and ranks hardly mattered), so they come round less often than relics do. */
 const LEGCD34=1.75;for(const id in ITEMS){const it=ITEMS[id];if(it.leg&&it.wab)it.cd=Math.round(it.cd*LEGCD34);}
+
+// start35.js: who waits in the hero cages.
+// - First stage: whatever the first hero is, the three cages complete the party to one tank, one healer and two damage dealers.
+// - Everywhere else a cage holds its own hero; if that one is already with us, a hero who lost their own cage to this rule takes the place,
+//   then one whose cage would come later. When nobody is left, a villager sits there.
+// - Cáer leads the story of the first chapters, so when a healer starts and her cage holds somebody else, she joins after the first stage.
+const WANT35={tank:1,healer:1,damage:2};
+const PICK35={tank:['fighter','paladin'],healer:['druid','cleric','bard'],damage:['ranger','wizard','rogue','monk','sorcerer','warlock','barbarian']};
+/* the heroes of the closed cages of a stage: {cage id: class, or null for a villager} */
+function cages35(idx,own,open){
+  const D=LEVELS[idx],res={},cs=D.cages.filter(c=>c.hero&&!open(D,c)),has=new Set(own),need=r=>WANT35[r]-[...own].filter(c=>BASEROLE[c]===r).length;
+  const put=(c,h)=>{res[c.id]=h;if(h)has.add(h);};
+  if(!idx&&own.size<4){
+    const n={tank:need('tank'),healer:need('healer'),damage:need('damage')};
+    cs.forEach((c,i)=>{const left=cs.slice(i),ess=['tank','healer'].filter(r=>n[r]>0),own1=BASEROLE[c.hero];
+      const role=n[own1]>0&&!has.has(c.hero)&&(own1!=='damage'||ess.length<left.length)?own1:ess[0]||(n.damage>0?'damage':null);if(!role)return;
+      const later=left.slice(1).map(x=>x.hero),free=PICK35[role].filter(h=>!has.has(h)),h=role===own1&&!has.has(c.hero)?c.hero:free.find(h=>!later.includes(h))||free[0];
+      if(h){n[role]--;put(c,h);}});}
+  const homes=new Set();LEVELS.forEach(d=>d.cages.forEach(c=>{if(c.hero&&!open(d,c)&&!(c.id in res&&d===D))homes.add(c.hero);}));
+  for(const c of cs){if(c.id in res)continue;if(!has.has(c.hero)){put(c,c.hero);continue;}
+    const all=CLS_ORDER.filter(h=>!has.has(h)&&!cs.some(x=>x.hero===h&&!(x.id in res)));   // only the four starters move forward: the others have lines of their own at their cage
+    put(c,all.find(h=>!homes.has(h))||all.find(h=>CLS[h].starter)||null);}
+  return res;}
+const isOpen35=(D,c)=>!!(((S.lv[D.id]||{}).cages||{})[c.id]);
+/* called by startLevel: fills L.cages and L.sub (cages with somebody else inside, also those opened on an earlier visit) */
+function setCages35(idx,D,ls){const m=cages35(idx,new Set(Object.keys(S.roster)),isOpen35);ls.who=ls.who||{};
+  D.cages.forEach(c=>{if(!c.hero){if(!ls.cages[c.id])L.cages.push({...c});return;}
+    if(!ls.cages[c.id]){const h=m[c.id];if(h===c.hero)delete ls.who[c.id];else ls.who[c.id]=h||'villager';
+      L.cages.push(h?{...c,hero:h}:{id:c.id,x:c.x,y:c.y,npc:'villager',nn:(REGIONS[D.reg]||{}).npc||'Captive'});}
+    if(ls.who[c.id])L.sub[c.id]={from:c.hero,to:ls.who[c.id]};});}
+{const o=stepView;stepView=function(s){const x=s.k==='free'&&L.sub[s.id];if(!x)return o.apply(this,arguments);const nm=(REGIONS[L.D.reg]||{}).npc||'the captive',a=CLS[x.from].name.split(' ')[0];
+  if(x.to==='villager')return {...s,t:'Free '+nm,done:['villager','Thank you! I thought nobody would ever come.']};
+  const r=o.apply(this,arguments);return {...r,t:r.t.replace(a,CLS[x.to].name.replace(/^Brother /,'').split(' ')[0])};};}
+/* the stage where a hero we do not have yet can be freed: plays the remaining cages through in campaign order */
+function home35(v){const own=new Set(Object.keys(S.roster));for(let i=0;i<LEVELS.length;i++){const m=cages35(i,own,isOpen35);for(const k in m)if(m[k]){if(m[k]===v)return LEVELS[i];own.add(m[k]);}
+  if(!i&&!own.has('druid')){if(v==='druid')return LEVELS[0];own.add('druid');}}return null;}
+
+/* ---------- Cáer, when she was not the one in the cage ---------- */
+const noCaer35=()=>!!S&&((S.lv[LEVELS[0].id]||{}).who||{}).fiadh!==undefined&&S.starter!=='druid';
+function joinCaer35(){if(!S||!firstDone()||S.roster.druid||!noCaer35())return false;S.roster.druid=joinRec();save();return true;}
+{const o=finishLevel;finishLevel=function(){const r=o.apply(this,arguments);if(joinCaer35())later(1.2,()=>toast('Cáer the druid joins you. She waits in the Hall of Heroes.','hero'));return r;};}
+{const o=load;load=function(){const r=o.apply(this,arguments);if(r&&S)joinCaer35();return r;};}
+{const alt=(q,k,t)=>{if(!q)return;const v=q[k];Object.defineProperty(q,k,{configurable:true,enumerable:true,get:()=>noCaer35()?t:v});};
+ alt(LEVELS[0],'outro','The troll falls, and the mist thins for the first time in days. A druid steps out from between the trees, kneels and presses her palm to the earth. "It is not coming from the forest," she says. "It is coming from the mountains. My name is Cáer. Let me come with you."');
+ alt(ST6.find(x=>x.k==='caer'),'c','When the last goblin fell, a druid stepped out from between the trees and smiled for the first time in days. "The forest sent you," she said. "I will walk with you to its end."');}
 
 /* ================= MAIN ================= */
 let firstTouchDone=false;

@@ -1,5 +1,10 @@
 [
  {
+  "id": "35eeb6c-1230040425",
+  "time": "2026-12-30T04:04:25+00:00",
+  "note": "Az első pályán a kiszabadítható hősök a választott kezdőhőshöz igazodnak: mindig 1 tank, 1 gyógyító és 2 sebző lesz a csapatban."
+ },
+ {
   "id": "7b8a8de-1230020746",
   "time": "2026-12-30T02:07:46+00:00",
   "note": "Teljes egyensúly-hangolás: egyenletesebben nehezedő pályák minden régióban és nehézségen, ritkábban használható legendás képességek, kiegyenlítettebb alosztályok."
@@ -43,10 +48,5 @@
   "id": "bd6ee8b-1229044722",
   "time": "2026-12-29T04:47:22+00:00",
   "note": "Nekhet az V. nehézségi fokozaton 2 másodperccel gyakrabban hív árnyékesőt, és egyszerre 5 múmiát idéz az eddigi 2 helyett."
- },
- {
-  "id": "efd189f-1229044308",
-  "time": "2026-12-29T04:43:08+00:00",
-  "note": "Az V. nehézségi fokozaton az V. régió fő bossa, Nekhet 20 százalékkal nagyobbat sebez."
  }
 ]
