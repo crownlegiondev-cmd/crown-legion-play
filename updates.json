@@ -1,5 +1,10 @@
 [
  {
+  "id": "c98561b-1230043323",
+  "time": "2026-12-30T04:33:23+00:00",
+  "note": "Az első pályán a goblin tábor melletti ketrecet is ki kell nyitni, így mindenki négyfős csapattal megy tovább."
+ },
+ {
   "id": "acb1d39-1230041049",
   "time": "2026-12-30T04:10:49+00:00",
   "note": "Kezdőhősnek a Bard helyett a Ranger választható, így az első kiszabadított hős mindig Cáer, a gyógyító."
@@ -43,10 +48,5 @@
   "id": "09ad472-1229112210",
   "time": "2026-12-29T11:22:10+00:00",
   "note": "A gyógyító hősök mostantól harcon kívül is gyógyítják a sérült társakat és magukat, amíg mindenki életereje teljes nem lesz."
- },
- {
-  "id": "d0531c6-1229052208",
-  "time": "2026-12-29T05:22:08+00:00",
-  "note": "Nekhet az V. nehézségi fokozaton 9 másodpercenként hív árnyékesőt, és egyszerre legfeljebb 7 múmiája lehet."
  }
 ]

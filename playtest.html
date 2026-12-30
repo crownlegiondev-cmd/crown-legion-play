@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
-<head><meta name="cl-build" content="b862bef202b0"><meta name="robots" content="noindex,nofollow">
+<head><meta name="cl-build" content="1130fa5c93f1"><meta name="robots" content="noindex,nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Crown Legion</title>
@@ -466,6 +466,7 @@ const LEVELS=[
   {k:'free',id:'fiadh',t:'Free the caged druid',say:['n','A woman is locked in a goblin cage east of camp. Drag to move your party there.'],done:['druid','You came. Thank you. The mist brought these creatures. It is not natural.']},
   {k:'clear',id:'goblins',t:'Raid the goblin camp',say:['druid','The goblins took a woodcutter to their camp in the west. We must hurry.'],reward:{gold:20}},
   {k:'free',id:'bram',t:'Free Bram the woodcutter',done:['bram','Take my axe, friends. You will need timber to rebuild the east bridge.'],reward:{tool:'axe'}},
+  {k:'free',id:'brann',t:'Free the caged cleric',say:['bram','They locked up another one next to me. Do not leave without them.'],done:['cleric','The Light heard me after all. Let me walk with you.']},
   {k:'build',id:'bridge',t:'Rebuild the east bridge (8 wood)',say:['n','Your heroes can now chop trees. Walk near them to gather wood.']},
   {k:'clear',id:'spiders',t:'Clear the spider mine',say:['n','Something large nests in the old mine beyond the river.'],reward:{gold:20}},
   {k:'take',id:'pick',t:'Recover the miner\'s pickaxe',done:['n','With a pickaxe your heroes can mine stone and break through rockslides.'],reward:{tool:'pick'}},
@@ -8638,6 +8639,12 @@ function joinCaer35(){if(!S||!firstDone()||S.roster.druid||!noCaer35())return fa
  alt(LEVELS[0],'outro','The troll falls, and the mist thins for the first time in days. A druid steps out from between the trees, kneels and presses her palm to the earth. "It is not coming from the forest," she says. "It is coming from the mountains. My name is Cáer. Let me come with you."');
  alt(ST6.find(x=>x.k==='caer'),'c','When the last goblin fell, a druid stepped out from between the trees and smiled for the first time in days. "The forest sent you," she said. "I will walk with you to its end."');}
 
+/* The cage next to Bram is a quest step since 2026-12-30, so nobody leaves the first stage with a party of three. Saves from before that:
+   the steps after it move one place on, and the new one counts as done when the cage is open or the stage is finished. */
+{const o=startLevel;startLevel=function(i){if(!i&&S){const ls=lvState(LEVELS[0].id),n=LEVELS[0].steps.findIndex(s=>s.id==='brann');
+  if(!ls.st35){const old=ls.steps||{},st={};for(const k in old)st[+k<n?k:+k+1]=old[k];if(ls.done||(ls.cages||{}).brann)st[n]=true;ls.steps=st;ls.st35=1;}}
+  return o.apply(this,arguments);};}
+
 /* ================= PLAYTEST LOGGER =================
    Records what a tester does on this device only (localStorage). Nothing leaves it by itself.
    Only when the tester taps "Send to the devs" is the log posted to the mailer (tools/playtest-mailer), which e-mails it to the developers.
@@ -8650,7 +8657,7 @@ const PT={KEY:'cl_playtest_v1',MAX:6000,ev:[],sid:null,tid:null,t0:0,lvT0:0,step
   if(!PT.tid)PT.tid=Math.random().toString(36).slice(2,8);
   PT.sid=Math.random().toString(36).slice(2,8);PT.t0=Date.now();
 })();
-const PT_URL='https://script.google.com/macros/s/AKfycbz2Hp-H6KBugT66yL9_tcO__OeF2kLVPQ1rDI-_qHDmTlX-JBzs6SlJld0-kkyk1l57/exec',PT_BUILD='acb1d39';
+const PT_URL='https://script.google.com/macros/s/AKfycbz2Hp-H6KBugT66yL9_tcO__OeF2kLVPQ1rDI-_qHDmTlX-JBzs6SlJld0-kkyk1l57/exec',PT_BUILD='c98561b';
 let ptSending=false;
 let ptSaveT=null;
 function ptSave(){try{if(PT.ev.length>PT.MAX)PT.ev.splice(0,PT.ev.length-PT.MAX);localStorage.setItem(PT.KEY,JSON.stringify({tid:PT.tid,ev:PT.ev}));}catch(e){}}
