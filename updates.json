@@ -1,5 +1,10 @@
 [
  {
+  "id": "a7de8de-1231052002",
+  "time": "2026-12-31T05:20:02+00:00",
+  "note": "Nekhet feltámadása most jól látható, a bossok élete nem ugrik fel jelzés nélkül. A támadási sebességet növelő képességek nem oltják ki egymást, és azonnal hatnak."
+ },
+ {
   "id": "c98561b-1230043323",
   "time": "2026-12-30T04:33:23+00:00",
   "note": "Az első pályán a goblin tábor melletti ketrecet is ki kell nyitni, így mindenki négyfős csapattal megy tovább."
@@ -43,10 +48,5 @@
   "id": "674b612-1229200506",
   "time": "2026-12-29T20:05:06+00:00",
   "note": "Újrajátszáskor a hidakat, tornyokat és az oltárt újra fel kell építeni. A tölgy áldásának levelei az egész csapat körül keringenek, és Ssareth erősebb a legnehezebb fokozaton."
- },
- {
-  "id": "09ad472-1229112210",
-  "time": "2026-12-29T11:22:10+00:00",
-  "note": "A gyógyító hősök mostantól harcon kívül is gyógyítják a sérült társakat és magukat, amíg mindenki életereje teljes nem lesz."
  }
 ]

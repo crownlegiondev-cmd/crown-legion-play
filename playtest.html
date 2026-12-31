@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
-<head><meta name="cl-build" content="1130fa5c93f1"><meta name="robots" content="noindex,nofollow">
+<head><meta name="cl-build" content="3137fa52887d"><meta name="robots" content="noindex,nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Crown Legion</title>
@@ -1389,7 +1389,7 @@ function dmgMon(m,d,o){if(m.dead||m.hide)return;o=o||{};const t=o.t||'phys',e=m.
   txt(m.x+(R()-.5)*18,m.y-e.h*.95,(o.crit?d+'!':String(d))+(rs<=-.3&&R()<.5?' ▲':''),DT[t].c,o.crit?28:19);
   if(o.crit)hitstop(.035);
   if(P&&!o.splash){if(P.ls)healHero(src,d*P.ls/100,true);if(P.splash)monsNear(m.x,m.y,75).forEach(x=>{if(x!==m)dmgMon(x,d*P.splash/100,{t,src,splash:1,sure:1});});}
-  if(m.hp<=0){if(e.mech&&e.mech.includes('revive')&&!m.revived&&L.t-(m.holyT||-99)>4){m.revived=1;m.hp=m.maxHp*.4;txt(m.x,m.y-e.h-20,'HE RISES AGAIN!','#ffe066',24,{life:1.6});toast('Holy damage as he falls stops him from rising.','skull');ring(m.x,m.y,10,200,'#ffe066',.6,12);sfx('roar');shake(12);return;}
+  if(m.hp<=0){if(e.mech&&e.mech.includes('revive')&&!m.revived&&L.t-(m.holyT||-99)>4){fall36(m);return;}
     killMon(m);}}
 function aoe(x,y,r,d,o){monsNear(x,y,r).forEach(m=>dmgMon(m,d*(.9+R()*.2),{...o,sure:1}));}
 function aggroCamp(m){if(m.camp){if(!m.camp.aggro){m.camp.aggro=true;m.camp.mons.forEach(x=>{if(!x.dead&&!x.aggro){x.aggro=true;txt(x.x,x.y-x.e.h-6,'!','#ff4a4a',26,{life:.6,vy:-30});}});if(m.camp.boss){sfx('roar');shake(10);setMusic('boss');}}}else m.aggro=true;}
@@ -1475,7 +1475,7 @@ function heroFeatures(h,dt,inC){const lv=h.rec.lvl;
   for(let i=0;i<3;i++)h.ft[i]-=dt;
   const tg=nearestMon(h,460,true);
   switch(h.c){
-    case 'fighter':if(lv>=3&&h.ft[0]<=0){h.ft[0]=10;h.b.haste=3;h.b.hasteM=.75;callout(h,'Action Surge!','#9fd4ff');}break;
+    case 'fighter':if(lv>=3&&h.ft[0]<=0){h.ft[0]=10;hasten36(h,3,.75);callout(h,'Action Surge!','#9fd4ff');}break;
     case 'wizard':if(lv>=5&&h.ft[1]<=0){const t=densest(h,h.range+80);if(t){h.ft[1]=9;callout(h,'Fireball!','#ff7a2a');castFireball(h,t,1.4);}}break;
     case 'bard':if(h.ft[0]<=0){const al=alive().filter(x=>x!==h);if(al.length){h.ft[0]=8;const t=al[Math.floor(R()*al.length)];t.b.insp=4*pfm();callout(t,'Inspired','#ffe066');sfx('note');}}
       if(lv>=3)alive().forEach(x=>healHero(x,x.maxHp*.003*dt,true));break;
@@ -1486,7 +1486,7 @@ function heroFeatures(h,dt,inC){const lv=h.rec.lvl;
     case 'ranger':if(lv>=3&&h.ft[0]<=0){const ts=L.mons.filter(m=>!m.dead&&m.aggro&&dist(h,m)<320);if(ts.length){h.ft[0]=8;callout(h,'Volley!','#b6ff8a');for(let i=0;i<5;i++){const t=ts[i%ts.length];later(i*.07,()=>{if(!t.dead)proj(h,t,{kind:'arrow',spd:800,on:x=>dmgMon(x,h.dmg*.5*dmgMult(h),{src:h})});sfx('bow');});}}}break;
     case 'sorcerer':if(lv>=5&&h.ft[1]<=0){h.ft[1]=10;const r=Math.floor(R()*3);callout(h,'Wild Magic!','#ff8a2a');
       if(r===0&&tg){aoe(tg.x,tg.y,110,h.dmg*1.5,{t:'fire',src:h});ring(tg.x,tg.y,10,120,'#ff8a2a',.4,10);burst(tg.x,tg.y-20,['#ff8a2a','#ffd24a','#b07aff'],24,300,6);sfx('boom');shake(6);}
-      else if(r===1){alive().forEach(x=>healHero(x,x.maxHp*.08));sfx('heal');}else{alive().forEach(x=>{x.b.haste=3;x.b.hasteM=.85;});sfx('magic');}}break;
+      else if(r===1){alive().forEach(x=>healHero(x,x.maxHp*.08));sfx('heal');}else{alive().forEach(x=>hasten36(x,3,.85));sfx('magic');}}break;
     case 'druid':if(h.ft[0]<=0){const lo=lowestAlly(.85);if(lo){h.ft[0]=6;healHero(lo,lo.maxHp*.08);callout(lo,'Goodberry','#b6ff8a');if(lv>=3&&h.role==='healer'){const l2=lowestAlly(.85);if(l2)healHero(l2,l2.maxHp*.06);}}}
       if(h.role==='tank'&&!h.used.ws){h.used.ws=1;h.bear=999;const add=h.maxHp*.4;h.maxHp+=add;h.hp+=add;h.bearAdd=add;h.range=32;burst(h.x,h.y-30,['#8a5530','#5fbf4a','#fff'],24,260,6);callout(h,'Wild Shape!','#d8a878');sfx('roar');}
       if(lv>=5&&h.ft[2]<=0&&tg){h.ft[2]=7;const t=densest(h,400)||tg;bolt(t.x,t.y-400,t.x,t.y);aoe(t.x,t.y,70,h.dmg*1.6,{t:'storm',src:h});ring(t.x,t.y,8,80,'#f7f06a',.3,8);sfx('zap');shake(4);}break;
@@ -1500,7 +1500,7 @@ const AB={
     for(let i=0;i<5&&t;i++){bolt(px,py,t.x,t.y-t.e.h*.45);dmgMon(t,d,{t:'storm',src:h,sure:1});hit.push(t);px=t.x;py=t.y-t.e.h*.45;d*=.85;const c=t;t=L.mons.filter(m=>!m.dead&&!hit.includes(m)&&dist(c,m)<200).sort((a,b)=>dist(c,a)-dist(c,b))[0];}
     sfx('zap');shake(4);},
   shieldwall(h){alive().forEach(x=>{x.b.dr=4*pfm();x.b.drV=.4;});ring(L.leader.x,L.leader.y,20,120,'#5fd7ff',.5,10);sfx('shield');},
-  warcry(h){alive().forEach(x=>{x.b.haste=6*pfm();x.b.hasteM=.8;txt(x.x,x.y-84,'!!','#ff9a3a',18,{life:.6});});ring(h.x,h.y,10,140,'#ff9a3a',.45,10);sfx('roar');shake(4);},
+  warcry(h){alive().forEach(x=>{hasten36(x,6*pfm(),.8);txt(x.x,x.y-84,'!!','#ff9a3a',18,{life:.6});});ring(h.x,h.y,10,140,'#ff9a3a',.45,10);sfx('roar');shake(4);},
   holylight(h){alive().forEach(x=>{healHero(x,x.maxHp*.25);L.fx.push({k:'pillar',h:x,t:0,life:.8,col:'255,220,120'});});sfx('holy');},
   shadowstrike(h){const t=nearestMon(h,420,true)||nearestMon(h,300);if(!t)return false;burst(h.x,h.y-20,['#2a2e3e','#9a6aff'],16,160,6);h.x=t.x-(t.x>h.x?-1:1)*(t.rad+14);h.y=t.y+4;h.face=t.x<h.x?-1:1;
     burst(h.x,h.y-20,['#2a2e3e','#9a6aff'],16,160,6);dmgMon(t,h.dmg*dmgMult(h)*3,{crit:true,t:'shadow',src:h,sure:1});h.atk=1;sfx('sword');hitstop(.08);},
@@ -1508,7 +1508,7 @@ const AB={
   frostnova(h){const c=L.leader;monsNear(c.x,c.y,200).forEach(m=>{m.freeze=m.boss?1.2:2.5;dmgMon(m,h.dmg,{t:'frost',src:h,sure:1});});ring(c.x,c.y,10,210,'#5fd7ff',.5,12);burst(c.x,c.y-20,['#a8e8ff','#fff'],34,320,5);sfx('ice');shake(5);},
   phoenix(h){alive().forEach(x=>{healHero(x,x.maxHp*.15);x.ward=L.t+10;burst(x.x,x.y-30,['#ff7a2a','#ffe066','#fff'],14,180,5,-100);});sfx('holy');ring(h.x,h.y,10,160,'#ff9a3a',.6,10);},
   fireball(h){const t=densest(h,500)||nearestMon(h,450);if(!t)return false;castFireball(h,t,2.4);},
-  haste(h){h.b.haste=6*pfm();h.b.hasteM=.6;callout(h,'Haste!','#d38aff');sfx('magic');},
+  haste(h){hasten36(h,6*pfm(),.6);callout(h,'Haste!','#d38aff');sfx('magic');},
   meteor(h){const ts=L.mons.filter(m=>!m.dead&&dist(h,m)<520);if(!ts.length)return false;for(let i=0;i<6;i++){const t=ts[i%ts.length];later(i*.18,()=>{const x=t.x+(R()-.5)*40,y=t.y+(R()-.5)*30;L.fx.push({k:'meteor',x,y,t:0,life:.27});L.tele.push({x,y,r:80,t:0,life:.27,col:'255,140,40'});
       later(.27,()=>{aoe(x,y,80,h.dmg*.9,{t:'fire',src:h});ring(x,y,10,90,'#ff7a2a',.35,10);burst(x,y,['#ff8a2a','#ffd24a','#555'],18,280,6);shake(6);sfx('boom');});});}},
   regen(h){h.b.regen=4;h.b.regenR=h.maxHp*.4/4;callout(h,'Regenerate','#7dff5a');sfx('heal');},
@@ -1517,7 +1517,7 @@ const AB={
   smite(h){const t=nearestMon(h,420,true)||nearestMon(h,300);if(!t)return false;L.fx.push({k:'pillar',h:t,t:0,life:.8,col:'255,220,120'});dmgMon(t,h.dmg*dmgMult(h)*3.5,{t:'holy',src:h,sure:1,crit:true});t.stun=Math.max(t.stun,t.boss?.6:1.5);sfx('holy');shake(6);hitstop(.06);},
   entangle(h){const c=L.leader;const ms=monsNear(c.x,c.y,250);if(!ms.length)return false;ms.forEach(m=>{m.stun=Math.max(m.stun,m.boss?.8:2.5);dmgMon(m,h.dmg*1.2,{t:'nature',src:h,sure:1});burst(m.x,m.y,['#5fbf4a','#b6ff8a'],8,120,5);});ring(c.x,c.y,10,250,'#7dff5a',.5,12);sfx('web');},
   bless(h){alive().forEach(x=>{x.b.insp=6*pfm();});ring(h.x,h.y,10,150,'#ffe066',.5,10);sfx('holy');},
-  vanish(h){h.b.inv=2;h.b.haste=5;h.b.hasteM=.8;burst(h.x,h.y-20,['#2a2e3e','#9a6aff'],18,160,6);sfx('magic');},
+  vanish(h){h.b.inv=2;hasten36(h,5,.8);burst(h.x,h.y-20,['#2a2e3e','#9a6aff'],18,160,6);sfx('magic');},
   rainarrows(h){const t=densest(h,520)||nearestMon(h,450);if(!t)return false;for(let i=0;i<10;i++)later(i*.06,()=>{const x=t.x+(R()-.5)*120,y=t.y+(R()-.5)*80;L.fx.push({k:'meteor',x,y,t:0,life:.25,c:'phys'});later(.25,()=>{aoe(x,y,50,h.dmg*.7,{t:'phys',src:h});burst(x,y,['#c8b48a','#fff'],5,120,4);});});sfx('bow');},
   curse(h){const ms=monsNear(h.x,h.y,300);if(!ms.length)return false;ms.forEach(m=>{m.hex=6;dmgMon(m,h.dmg*1.5,{t:'shadow',src:h,sure:1});L.fx.push({k:'beam',x1:h.x,y1:h.y-40,x2:m.x,y2:m.y-m.e.h*.45,t:0,life:.3,col:'#9a6aff',w:4});});sfx('zap');},
   souldrain(h){const ms=monsNear(h.x,h.y,200);if(!ms.length)return false;let tot=0;ms.forEach(m=>{const d=h.dmg*1.5;dmgMon(m,d,{t:'shadow',src:h,sure:1});tot+=d;L.fx.push({k:'beam',x1:m.x,y1:m.y-m.e.h*.45,x2:h.x,y2:h.y-36,t:0,life:.4,col:'#2affb0',w:5});});healHero(h,tot*.6);sfx('zap');}
@@ -1579,11 +1579,11 @@ function update(dt){
     h.atk=Math.max(0,h.atk-dt*5);h.flash=Math.max(0,h.flash-dt);
     for(const a of h.abil)if(a&&a.cd>0)a.cd=Math.max(0,a.cd-dt);
     if(h.dead)continue;
-    const B=h.b;for(const k of ['insp','haste','dr','inv','regen','flame','slow'])if(B[k]>0)B[k]=Math.max(0,B[k]-dt);
+    const B=h.b;for(const k of ['insp','haste','dr','inv','regen','flame','slow'])if(B[k]>0)B[k]=Math.max(0,B[k]-dt);best36(h);
     if(B.regen>0)healHero(h,B.regenR*dt,true);
     if(h.bear>0){h.bear-=dt;if(h.bear<=0)endBear(h);}
     if(!inC)healHero(h,h.maxHp*.03*dt,true);else if(h.P&&h.P.regen)healHero(h,h.maxHp*h.P.regen/100*dt,true);
-    h.t-=dt*(B.slow>0?.6:1);
+    h.t=Math.max(h.t,-dt)-dt*(B.slow>0?.6:1);   // what is left of a frame counts for the next blow
     const tx=Ld.x+h.slot[0],ty=Ld.y+h.slot[1];const melee=isMelee(h),tg=inC?(melee?meleeTgt(h):nearestMon(h,480,true)):null;h.tgt=tg;
     let gx=tx,gy=ty;
     /* beyond the leash he may still strike what he can reach, but he walks back instead of following it */
@@ -1599,7 +1599,7 @@ function update(dt){
     heroFeatures(h,dt,inC);
     if(tg&&h.t<=0&&L.state==='play'){const cdm=B.haste>0?B.hasteM:1;
       if(h.role==='healer'){const lo=lowestAlly(.9);if(!lo||(lo.hp>lo.maxHp*.5&&(h.healN||0)>=2))h.healN=0;else{h.healN=(h.healN||0)+1;h.t=h.cd*cdm;h.atk=1;healHero(lo,h.healP);L.fx.push({k:'beam',x1:h.x+h.face*16,y1:h.y-60,x2:lo.x,y2:lo.y-30,t:0,life:.25,col:'#7dffa0',w:6});sfx('heal');continue;}}
-      if(dist(h,tg)-tg.rad<=h.range+6){h.t=h.cd*cdm*(.9+R()*.2);heroAttack(h,tg);}}
+      if(dist(h,tg)-tg.rad<=h.range+6){h.t=Math.min(0,h.t)+h.cd*cdm*(.9+R()*.2);heroAttack(h,tg);}}
     /* between fights a healer keeps mending whoever is hurt, himself included, until everybody is at full health */
     if(!inC&&h.role==='healer'&&h.t<=0&&L.state==='play'){const lo=lowestAlly(1);if(lo&&lo.maxHp-lo.hp>=1){h.t=h.cd;h.atk=1;healHero(lo,h.healP);if(lo!==h)L.fx.push({k:'beam',x1:h.x+h.face*16,y1:h.y-60,x2:lo.x,y2:lo.y-30,t:0,life:.25,col:'#7dffa0',w:6});sfx('heal');}}
     if(!inC&&h.t<=0){h.hT-=dt;if(h.hT<=0){let nb=null,nd=74;for(const n of L.nodes){if(n.dead||(n.tool&&!S.tools[n.tool]))continue;const dd=Math.hypot(n.x-h.x,n.y-h.y);if(dd<nd){nd=dd;nb=n;}}
@@ -2975,7 +2975,7 @@ function heroModal(c,pick,sel){const d=CLS[c],r=(S&&S.roster[c])||newRec(),st=S&
   modal(`<div class="hs"><img class="big" src="${full(c)}"><div style="flex:1"><div class="mh h">${d.name}</div><div class="ms">${d.cl}${cur?' · '+SUB[c].find(x=>x.id===cur).n:''} ${roleTag(roleOf(c,r))}</div>
     ${pick?'':`<div class="h" style="font-size:.8em">Level ${r.lvl}${r.lvl>=MAXLV?' (max · grow through gear upgrades)':''}</div><div class="xpb"><div style="width:${r.lvl>=MAXLV?100:Math.round(r.xp/XPNEED(r.lvl)*100)}%"></div></div>`}
     <div class="ms" style="margin:0">Damage: <span style="color:${DT[d.dt].c}">${DT[d.dt].n}</span> · key attribute <b style="color:#f2c66a">${ATTRL[CATTR[c][0]]}</b></div></div></div>
-  <div class="stats">${sv('atk','1d'+st.wd+'+'+Math.round(st.flat),b.atk)}${sv('hp',st.maxHp,b.hp)}${sv('arm','AC '+st.ac,b.arm)}${sv('crit',Math.round((.05+(d.crit||0)+b.crit/100)*100)+'%',b.crit)}${sv('spd',(1/st.cd).toFixed(1),b.spd)}</div>
+  <div class="stats">${sv('atk','1d'+st.wd+'+'+Math.round(st.flat),b.atk)}${sv('hp',st.maxHp,b.hp)}${sv('arm','AC '+st.ac,b.arm)}${sv('crit',Math.round((.05+(d.crit||0)+b.crit/100)*100)+'%',b.crit)}${sv('spd',(1/st.cd).toFixed(2),b.spd)}</div>
   <div class="ms" style="margin:.3em 0;text-transform:none;letter-spacing:0">${ROLED[roleOf(c,r)]}</div>
   <div class="ms" style="margin:.2em 0">To hit +${st.hitB} · Save DC ${st.dc} · Saves: ${RC[c].sv.map(k=>ATTRN[k]).join(', ')}</div>
   ${attrsHTML(c,r,st,pick)}
@@ -6055,7 +6055,7 @@ const a12ft=c=>A12FTC[c]||A12FT;
 function a12has(c){return !!(SPR['atk_b_'+c+'#1']&&SPR['atk_b_'+c+'#1'].c);}
 {const o=heroAttack;heroAttack=function(h,m){
   const key=a12key(h);if(!a12has(key))return o.apply(this,arguments);
-  h.a12t=L.t;const d=A12REL[key];
+  h.a12t=L.t;h.a12k=pace36(h);const d=A12REL[key];
   if(key==='druid')L.fx.push({k:'a12s',s:'fx_druid_staff_sweep',x:h.x+h.face*14,y:h.y-40,t:-.02,life:.2,fl:h.face<0});
   if(d){h.a12p=1;try{o.apply(this,arguments);}finally{h.a12p=0;}return;}
   const n=L.fx.length,sneak=m.tgt!==h;o.apply(this,arguments);
@@ -6088,13 +6088,13 @@ function a12has(c){return !!(SPR['atk_b_'+c+'#1']&&SPR['atk_b_'+c+'#1'].c);}
   if(k==='a12orb'){const on=x.on;x={...x,on:t=>{if(t)L.fx.push({k:'a12s',s:'fx_cleric_burst',x:t.x,y:t.y-(t.e?t.e.h*.45:22),t:0,life:.18});if(on)on(t);}};}
   if(k==='a12thorn'){const on=x.on;x={...x,on:t=>{if(t&&!t.dead){L.fx.push({k:'a12s',s:'fx_druid_root_eruption',x:t.x,y:t.y+2,t:0,life:.42,root:1});
     L.fx.push({k:'a12s',s:'fx_druid_leaf_impact',x:t.x,y:t.y-(t.e?t.e.h*.45:22),t:0,life:.16});}if(on)on(t);}};}
-  later(d,()=>{if(f.dead)return;
+  later(d*(f.a12k||1),()=>{if(f.dead)return;
     if(k==='a12missile')L.fx.push({k:'a12s',s:'fx_wizard_flash',x:f.x+(f.face||1)*20,y:f.y-58,t:0,life:.1});
     else if(k==='a12arrow')L.fx.push({k:'a12s',s:'fx_ranger_release',x:f.x+(f.face||1)*24,y:f.y-38,t:0,life:.09,fl:(f.face||1)<0});
     if(!t.dead)op(f,t,{...x,kind:k});});};}
 // the clip replaces the hero picture; the old squash/lunge (driven by h.atk) is switched off while it plays
 {const o=drawHero;drawHero=function(h){
-  if(!h.dead&&h.a12t!=null){const key=a12key(h),fi=1+Math.floor((L.t-h.a12t)/a12ft(key)),k='b_'+key,f=fi<=5&&SPR['atk_'+k+'#'+fi];
+  if(!h.dead&&h.a12t!=null){const key=a12key(h),fi=1+Math.floor((L.t-h.a12t)/(a12ft(key)*(h.a12k||1))),k='b_'+key,f=fi<=5&&SPR['atk_'+k+'#'+fi];
     if(f&&f.c){const a=h.atk,mv=h.moving;h.atk=0;h.moving=false;try{return w5with(k,f,()=>o.call(this,h));}finally{h.atk=a;h.moving=mv;}}
     if(fi>5)h.a12t=null;}
   return o.apply(this,arguments);};}
@@ -6598,7 +6598,7 @@ const ST19=[['atk','Damage','One hit deals this much, before the enemy\'s resist
 const st19=k=>k==='aim'?gl19('aim','#ffd45a'):img19('s_'+k);
 const dmg19=st=>{const a=Math.max(1,Math.round(1+st.flat)),b=Math.round(st.wd+st.flat);return a>=b?''+b:a+'–'+b;};
 const crit19=(c,b)=>Math.round((.05+(CLS[c].crit||0)+(b.crit||0)/100)*100)+'%';
-const vals19=(c,st)=>({atk:dmg19(st),hp:st.maxHp,arm:st.ac,crit:crit19(c,st.bonus),spd:(1/st.cd).toFixed(1),aim:'+'+st.hitB});
+const vals19=(c,st)=>({atk:dmg19(st),hp:st.maxHp,arm:st.ac,crit:crit19(c,st.bonus),spd:(1/st.cd/(st.b&&st.b.haste>0?st.b.hasteM:1)).toFixed(2),aim:'+'+st.hitB});
 const ROL19={tank:['shield','Stands in front and takes the blows.'],healer:['plus','Heals whoever is hurt the most.'],damage:['sword','Brings enemies down from behind the tank.']};
 const role19=r=>`<span class="ro19" style="--rc:${RC_[r]}">${gl19(ROL19[r][0],RC_[r])}${RN[r]}</span>`;
 /* class abilities that were long to read */
@@ -8645,6 +8645,36 @@ function joinCaer35(){if(!S||!firstDone()||S.roster.druid||!noCaer35())return fa
   if(!ls.st35){const old=ls.steps||{},st={};for(const k in old)st[+k<n?k:+k+1]=old[k];if(ls.done||(ls.cages||{}).brann)st[n]=true;ls.steps=st;ls.st35=1;}}
   return o.apply(this,arguments);};}
 
+// rise36.js: what the tester took for a bug on 2026-12-31, and attack speed that always counts.
+// 1. Nekhet's second life. He used to jump from nearly dead to 40% health within one frame, in the middle of the fight. Now he visibly dies
+//    (his death clip, an empty health bar), lies there, and gets up again with a banner while the bar fills. He starts nothing and cannot be hit meanwhile.
+// 2. A boss that cannot reach the party goes home with the health it has: only ordinary monsters and elites recover there.
+// 3. Haste: several boosts at once, the strongest counts, a weaker one takes over when it ends (it used to replace the stronger one);
+//    it speeds up the blow that is already on its way, and the attack clip plays faster with it.
+const RISE36={down:2,up:.9,hp:.4};
+function fall36(m){m.revived=1;m.hp=0;m.hide=1;m.fall36=L.t;m.shield=0;m.stun=0;m.freeze=0;m.burn=0;m.hex=0;
+  sfx('die');shake(10);txt(m.x,m.y-m.e.h-20,'HE FALLS…','#c8c0e0',22,{life:1.6});}
+function tick36(m){const t=L.t-m.fall36-RISE36.down;if(t<0)return;
+  if(!m.up36){m.up36=1;banner(m.e.n.split(',')[0]+' rises again','His second and last life');toast('Holy damage as he falls stops him from rising.','skull');ring(m.x,m.y,10,200,'#ffe066',.8,12);sfx('roar');shake(12);}
+  m.hp=m.maxHp*RISE36.hp*Math.min(1,t/RISE36.up);
+  if(t>=RISE36.up){m.fall36=null;m.hide=0;m.t=Math.max(m.t,.6);}}
+{const o=bossAI;bossAI=function(m){if(m.fall36!=null){tick36(m);return;}return o.apply(this,arguments);};}
+{const o=drawMon;drawMon=function(m){if(m.fall36==null)return o.apply(this,arguments);
+  const d=c6die(m),all=d?d.reduce((a,b)=>a+b,0):.3,t=L.t-m.fall36,up=(t-RISE36.down)/RISE36.up,sv=[m.dead,m.hide,m.deadT,m.hp];
+  m.dead=true;m.hide=0;m.hp=0;m.deadT=Math.max(0,Math.min(all-.001,up>0?all*(1-up):t));try{return o.apply(this,arguments);}finally{[m.dead,m.hide,m.deadT,m.hp]=sv;}};}
+/* closing the app: a king on the ground is saved as risen, and he does not rise twice */
+{const o=camp23;camp23=function(c){const f=c.mons.filter(m=>m.fall36!=null),h=f.map(m=>m.hp);f.forEach(m=>{m.hp=m.maxHp*RISE36.hp;});try{return o.apply(this,arguments);}finally{f.forEach((m,i)=>{m.hp=h[i];});}};}
+{const o=snap23;snap23=function(){const s=o.apply(this,arguments);if(s&&L.mons.some(m=>m.revived&&!m.dead))s.rv=1;return s;};}
+{const o=restore23;restore23=function(s){const r=o.apply(this,arguments);if(s.rv)for(const m of L.mons)if(m.e.mech&&m.e.mech.includes('revive'))m.revived=1;return r;};}
+{const o=home18;home18=function(m){const hp=m.hp;o.apply(this,arguments);if(m.boss)m.hp=hp;};}
+
+/* ---------- haste ---------- */
+function hasten36(h,sec,mul){const B=h.b,old=B.haste>0?B.hasteM:1;(B.hs=B.hs||[]).push([L.t+sec,mul]);best36(h);if(B.hasteM<old&&h.t>0)h.t*=B.hasteM/old;}
+function best36(h){const B=h.b;if(!B.hs)return;B.hs=B.hs.filter(x=>x[0]>L.t);let b=null;for(const x of B.hs)if(!b||x[1]<b[1]||x[1]===b[1]&&x[0]>b[0])b=x;
+  if(b){B.haste=b[0]-L.t;B.hasteM=b[1];}else{B.haste=0;B.hasteM=1;B.hs=null;}}
+/* how much faster the attack clip of a hero has to run: with the boost, and always short enough to end before the next blow */
+const pace36=h=>{const m=h.b.haste>0?h.b.hasteM:1;return Math.min(m,h.cd*m*.95/(5*a12ft(a12key(h))));};
+
 /* ================= PLAYTEST LOGGER =================
    Records what a tester does on this device only (localStorage). Nothing leaves it by itself.
    Only when the tester taps "Send to the devs" is the log posted to the mailer (tools/playtest-mailer), which e-mails it to the developers.
@@ -8657,7 +8687,7 @@ const PT={KEY:'cl_playtest_v1',MAX:6000,ev:[],sid:null,tid:null,t0:0,lvT0:0,step
   if(!PT.tid)PT.tid=Math.random().toString(36).slice(2,8);
   PT.sid=Math.random().toString(36).slice(2,8);PT.t0=Date.now();
 })();
-const PT_URL='https://script.google.com/macros/s/AKfycbz2Hp-H6KBugT66yL9_tcO__OeF2kLVPQ1rDI-_qHDmTlX-JBzs6SlJld0-kkyk1l57/exec',PT_BUILD='c98561b';
+const PT_URL='https://script.google.com/macros/s/AKfycbz2Hp-H6KBugT66yL9_tcO__OeF2kLVPQ1rDI-_qHDmTlX-JBzs6SlJld0-kkyk1l57/exec',PT_BUILD='a7de8de';
 let ptSending=false;
 let ptSaveT=null;
 function ptSave(){try{if(PT.ev.length>PT.MAX)PT.ev.splice(0,PT.ev.length-PT.MAX);localStorage.setItem(PT.KEY,JSON.stringify({tid:PT.tid,ev:PT.ev}));}catch(e){}}
