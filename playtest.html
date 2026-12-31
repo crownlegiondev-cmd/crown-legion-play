@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
-<head><meta name="cl-build" content="3137fa52887d"><meta name="robots" content="noindex,nofollow">
+<head><meta name="cl-build" content="ffebc6cb0ac6"><meta name="robots" content="noindex,nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Crown Legion</title>
@@ -1365,8 +1365,8 @@ function fly(ic,x,y,tx,ty,follow,done,h){L.flys.push({ic,x0:x,y0:y,tx,ty,follow,
 function msg(key,s,cd){const t=L.msgT[key]||0;if(L.t<t)return;L.msgT[key]=L.t+(cd||4);toast(s);}
 
 /* ---------- combat helpers ---------- */
-function nearestMon(p,maxD,aggroOnly){let b=null,bd=maxD;for(const m of L.mons){if(m.dead||m.hide||(aggroOnly&&!m.aggro))continue;const d=dist(p,m)-m.rad;if(d<bd){bd=d;b=m;}}return b;}
-function monsNear(x,y,r){return L.mons.filter(m=>!m.dead&&!m.hide&&Math.hypot(m.x-x,m.y-y)<r+m.rad);}
+function nearestMon(p,maxD,aggroOnly){let b=null,bd=maxD;for(const m of L.mons){if(m.dead||m.hide||(aggroOnly&&!m.aggro)||sealed37(m))continue;const d=dist(p,m)-m.rad;if(d<bd){bd=d;b=m;}}return b;}
+function monsNear(x,y,r){return L.mons.filter(m=>!m.dead&&!m.hide&&Math.hypot(m.x-x,m.y-y)<r+m.rad&&!sealed37(m));}
 function densest(p,range){let best=null,bc=0;for(const m of L.mons){if(m.dead||!m.aggro||dist(p,m)>range)continue;const c=monsNear(m.x,m.y,90).length+(m.elite||m.boss?1:0);if(c>bc){bc=c;best=m;}}return best;}
 function dmgMult(h){let m=1;if(h.b.insp>0)m*=1.15;if(h.c==='barbarian'&&h.hp<h.maxHp*.6)m*=1.15;if(h.bear>0)m*=1.2;return m;}
 function critOf(h){let c=.05+(h.d.crit||0)+(h.critB||0);if(h.c==='barbarian'&&hasF(h,3))c+=.05;return c;}
@@ -1494,10 +1494,11 @@ function heroFeatures(h,dt,inC){const lv=h.rec.lvl;
 function castFireball(h,t,mul){const x=t.x,y=t.y;L.proj.push({x:h.x+h.face*18,y:h.y-54,tgt:null,lx:x,ly:y-10,spd:520,kind:'fireball',on:()=>{aoe(x,y,95,h.dmg*mul,{t:'fire',src:h});ring(x,y,10,110,'#ff7a2a',.4,10);burst(x,y-10,['#ff8a2a','#ffd24a','#ff4a2a','#555'],26,320,6);shake(7);sfx('boom');}});sfx('fire');}
 
 /* ---------- active abilities (from items) ---------- */
+const REACH37={far:430,near:380,look:460};   // reach of the long abilities (meteor, arrows, fireball, ice lance, miasma, gravity): a crowd that fights, somebody who still sleeps
 const pfm=()=>1+pSkill('performance')/100;   // Performance: party blessings last longer
 const AB={
   chain(h){let t=nearestMon(h,380,true)||nearestMon(h,300);if(!t)return false;let px=h.x,py=h.y-40;const hit=[];let d=h.dmg*2;
-    for(let i=0;i<5&&t;i++){bolt(px,py,t.x,t.y-t.e.h*.45);dmgMon(t,d,{t:'storm',src:h,sure:1});hit.push(t);px=t.x;py=t.y-t.e.h*.45;d*=.85;const c=t;t=L.mons.filter(m=>!m.dead&&!hit.includes(m)&&dist(c,m)<200).sort((a,b)=>dist(c,a)-dist(c,b))[0];}
+    for(let i=0;i<5&&t;i++){bolt(px,py,t.x,t.y-t.e.h*.45);dmgMon(t,d,{t:'storm',src:h,sure:1});hit.push(t);px=t.x;py=t.y-t.e.h*.45;d*=.85;const c=t;t=L.mons.filter(m=>!m.dead&&!hit.includes(m)&&dist(c,m)<200&&!sealed37(m)).sort((a,b)=>dist(c,a)-dist(c,b))[0];}
     sfx('zap');shake(4);},
   shieldwall(h){alive().forEach(x=>{x.b.dr=4*pfm();x.b.drV=.4;});ring(L.leader.x,L.leader.y,20,120,'#5fd7ff',.5,10);sfx('shield');},
   warcry(h){alive().forEach(x=>{hasten36(x,6*pfm(),.8);txt(x.x,x.y-84,'!!','#ff9a3a',18,{life:.6});});ring(h.x,h.y,10,140,'#ff9a3a',.45,10);sfx('roar');shake(4);},
@@ -1507,9 +1508,9 @@ const AB={
   quake(h){monsNear(h.x,h.y,170).forEach(m=>{dmgMon(m,h.dmg*1.6,{t:'phys',src:h,sure:1});m.stun=Math.max(m.stun,m.boss?.6:2);});ring(h.x,h.y,10,180,'#c9a06a',.5,14);burst(h.x,h.y,['#c9a06a','#8a6a3a','#fff'],30,320,7);shake(12);sfx('slam');hitstop(.08);},
   frostnova(h){const c=L.leader;monsNear(c.x,c.y,200).forEach(m=>{m.freeze=m.boss?1.2:2.5;dmgMon(m,h.dmg,{t:'frost',src:h,sure:1});});ring(c.x,c.y,10,210,'#5fd7ff',.5,12);burst(c.x,c.y-20,['#a8e8ff','#fff'],34,320,5);sfx('ice');shake(5);},
   phoenix(h){alive().forEach(x=>{healHero(x,x.maxHp*.15);x.ward=L.t+10;burst(x.x,x.y-30,['#ff7a2a','#ffe066','#fff'],14,180,5,-100);});sfx('holy');ring(h.x,h.y,10,160,'#ff9a3a',.6,10);},
-  fireball(h){const t=densest(h,500)||nearestMon(h,450);if(!t)return false;castFireball(h,t,2.4);},
+  fireball(h){const t=densest(h,REACH37.far)||nearestMon(h,REACH37.near);if(!t)return false;castFireball(h,t,2.4);},
   haste(h){hasten36(h,6*pfm(),.6);callout(h,'Haste!','#d38aff');sfx('magic');},
-  meteor(h){const ts=L.mons.filter(m=>!m.dead&&dist(h,m)<520);if(!ts.length)return false;for(let i=0;i<6;i++){const t=ts[i%ts.length];later(i*.18,()=>{const x=t.x+(R()-.5)*40,y=t.y+(R()-.5)*30;L.fx.push({k:'meteor',x,y,t:0,life:.27});L.tele.push({x,y,r:80,t:0,life:.27,col:'255,140,40'});
+  meteor(h){const ts=L.mons.filter(m=>!m.dead&&dist(h,m)<REACH37.far&&!sealed37(m));if(!ts.length)return false;for(let i=0;i<6;i++){const t=ts[i%ts.length];later(i*.18,()=>{const x=t.x+(R()-.5)*40,y=t.y+(R()-.5)*30;L.fx.push({k:'meteor',x,y,t:0,life:.27});L.tele.push({x,y,r:80,t:0,life:.27,col:'255,140,40'});
       later(.27,()=>{aoe(x,y,80,h.dmg*.9,{t:'fire',src:h});ring(x,y,10,90,'#ff7a2a',.35,10);burst(x,y,['#ff8a2a','#ffd24a','#555'],18,280,6);shake(6);sfx('boom');});});}},
   regen(h){h.b.regen=4;h.b.regenR=h.maxHp*.4/4;callout(h,'Regenerate','#7dff5a');sfx('heal');},
   dragonshield(h){alive().forEach(x=>x.b.inv=2);ring(L.leader.x,L.leader.y,20,140,'#ffcf3a',.6,12);sfx('shield');sfx('holy');},
@@ -1518,7 +1519,7 @@ const AB={
   entangle(h){const c=L.leader;const ms=monsNear(c.x,c.y,250);if(!ms.length)return false;ms.forEach(m=>{m.stun=Math.max(m.stun,m.boss?.8:2.5);dmgMon(m,h.dmg*1.2,{t:'nature',src:h,sure:1});burst(m.x,m.y,['#5fbf4a','#b6ff8a'],8,120,5);});ring(c.x,c.y,10,250,'#7dff5a',.5,12);sfx('web');},
   bless(h){alive().forEach(x=>{x.b.insp=6*pfm();});ring(h.x,h.y,10,150,'#ffe066',.5,10);sfx('holy');},
   vanish(h){h.b.inv=2;hasten36(h,5,.8);burst(h.x,h.y-20,['#2a2e3e','#9a6aff'],18,160,6);sfx('magic');},
-  rainarrows(h){const t=densest(h,520)||nearestMon(h,450);if(!t)return false;for(let i=0;i<10;i++)later(i*.06,()=>{const x=t.x+(R()-.5)*120,y=t.y+(R()-.5)*80;L.fx.push({k:'meteor',x,y,t:0,life:.25,c:'phys'});later(.25,()=>{aoe(x,y,50,h.dmg*.7,{t:'phys',src:h});burst(x,y,['#c8b48a','#fff'],5,120,4);});});sfx('bow');},
+  rainarrows(h){const t=densest(h,REACH37.far)||nearestMon(h,REACH37.near);if(!t)return false;for(let i=0;i<10;i++)later(i*.06,()=>{const x=t.x+(R()-.5)*120,y=t.y+(R()-.5)*80;L.fx.push({k:'meteor',x,y,t:0,life:.25,c:'phys'});later(.25,()=>{aoe(x,y,50,h.dmg*.7,{t:'phys',src:h});burst(x,y,['#c8b48a','#fff'],5,120,4);});});sfx('bow');},
   curse(h){const ms=monsNear(h.x,h.y,300);if(!ms.length)return false;ms.forEach(m=>{m.hex=6;dmgMon(m,h.dmg*1.5,{t:'shadow',src:h,sure:1});L.fx.push({k:'beam',x1:h.x,y1:h.y-40,x2:m.x,y2:m.y-m.e.h*.45,t:0,life:.3,col:'#9a6aff',w:4});});sfx('zap');},
   souldrain(h){const ms=monsNear(h.x,h.y,200);if(!ms.length)return false;let tot=0;ms.forEach(m=>{const d=h.dmg*1.5;dmgMon(m,d,{t:'shadow',src:h,sure:1});tot+=d;L.fx.push({k:'beam',x1:m.x,y1:m.y-m.e.h*.45,x2:h.x,y2:h.y-36,t:0,life:.4,col:'#2affb0',w:5});});healHero(h,tot*.6);sfx('zap');}
 };
@@ -6153,17 +6154,17 @@ Object.assign(AB,{
  guardian(h){const al=alive();if(!al.length)return false;const x=al.slice().sort((a,b)=>a.hp/a.maxHp-b.hp/b.maxHp)[0];
    healHero(x,x.maxHp*.3*healMul(h));x.b.inv=Math.max(x.b.inv||0,2);
    fx14({s:'fx_guardian_ring',h:x,life:2.1,ground:1});fx14({s:'fx_guardian',h:x,life:2.1,hover:1});sfx('holy');sfx('shield');},
- icelance(h){const t=densest(h,520)||nearestMon(h,460);if(!t)return false;
-   const x0=h.x+(t.x>h.x?14:-14),y0=h.y-30,a=Math.atan2(t.y-24-y0,t.x-x0),len=500,spd=950,ca=Math.cos(a),sa=Math.sin(a);
+ icelance(h){const t=densest(h,REACH37.far)||nearestMon(h,REACH37.near);if(!t)return false;
+   const x0=h.x+(t.x>h.x?14:-14),y0=h.y-30,a=Math.atan2(t.y-24-y0,t.x-x0),len=440,spd=950,ca=Math.cos(a),sa=Math.sin(a);
    fx14({s:'fx_icelance',x:x0,y:y0,a,spd,len,life:len/spd,lance:1});sfx('ice');
-   L.mons.forEach(m=>{if(m.dead||m.hide)return;const dx=m.x-x0,dy=m.y-24-y0,along=dx*ca+dy*sa,off=Math.abs(-dx*sa+dy*ca);
+   L.mons.forEach(m=>{if(m.dead||m.hide||sealed37(m))return;const dx=m.x-x0,dy=m.y-24-y0,along=dx*ca+dy*sa,off=Math.abs(-dx*sa+dy*ca);
      if(along<0||along>len||off>m.rad+18)return;
      later(along/spd,()=>{if(m.dead)return;dmgMon(m,h.dmg*2.2,{t:'frost',src:h,sure:1});m.freeze=Math.max(m.freeze||0,m.boss?.4:1);
        fx14({s:'fx_icelance_hit',x:m.x,y:m.y-m.e.h*.45,life:.35,pop:1});});});},
- miasma(h){const t=densest(h,520)||nearestMon(h,450);if(!t)return false;const x=t.x,y=t.y;
+ miasma(h){const t=densest(h,REACH37.far)||nearestMon(h,REACH37.near);if(!t)return false;const x=t.x,y=t.y;
    fx14({s:'fx_miasma',x,y,life:4.3,cloud:1});sfx('hex5');
    for(let i=0;i<5;i++)later(.35+i*.8,()=>aoe(x,y,110,h.dmg*.6,{t:'nature',src:h}));},
- gravity(h){const t=densest(h,520)||nearestMon(h,450);if(!t)return false;const x=t.x,y=t.y,ms=monsNear(x,y,230);
+ gravity(h){const t=densest(h,REACH37.far)||nearestMon(h,REACH37.near);if(!t)return false;const x=t.x,y=t.y,ms=monsNear(x,y,230);
    fx14({s:'fx_gravity',x,y,life:.8,vortex:1});sfx('magic');
    for(let i=1;i<=5;i++)later(i*.1,()=>ms.forEach(m=>{if(m.dead||m.boss)return;const k=.22;m.x+=(x-m.x)*k;m.y+=(y-m.y)*k;}));
    later(.62,()=>{aoe(x,y,110,h.dmg*1.8,{t:'arcane',src:h});fx14({s:'fx_gravity_burst',x,y:y-10,life:.4,pop:1});shake(6);sfx('boom');});}});
@@ -8675,6 +8676,19 @@ function best36(h){const B=h.b;if(!B.hs)return;B.hs=B.hs.filter(x=>x[0]>L.t);let
 /* how much faster the attack clip of a hero has to run: with the boost, and always short enough to end before the next blow */
 const pace36=h=>{const m=h.b.haste>0?h.b.hasteM:1;return Math.min(m,h.cd*m*.95/(5*a12ft(a12key(h))));};
 
+// seal37.js: whoever waits behind a closed passage (the gates of Frostfang, the Hollow Deep and the Abyss, the rockslide of Whisperwood)
+// stays out of the fight until it opens. Floating guards woke up through the gate, and long abilities could wake or hurt them from outside.
+// The passages lie across the whole stage, so "behind" = a home north of the passage while the party stands south of it.
+function wall37(){if(!L||!L.leader)return null;const ys=L.gates.filter(g=>!stepDoneId(g.step)).map(g=>g.y);if(L.rubble&&!L.ls.rubble)ys.push(L.rubble.y);
+  const y=ys.length?Math.max(...ys):null;return y!=null&&L.leader.y>y?y:null;}
+function sealed37(m){if(!m||m.wave||m.hy==null)return false;const y=wall37();return y!=null&&m.hy<y;}
+{const o=aggroCamp;aggroCamp=function(m){if(sealed37(m))return;return o.apply(this,arguments);};}
+{const o=dmgMon;dmgMon=function(m){if(sealed37(m))return;return o.apply(this,arguments);};}
+/* an ability that finds nobody else says why it does not work */
+{const o=useAbility;useAbility=function(hi,si){const h=L&&L.heroes[hi],a=h&&!h.dead&&h.abil[si];
+  if(a&&a.cd<=0&&L.state==='play'&&!L.inCombat&&!nearestMon(h,REACH37.look)&&L.mons.some(m=>!m.dead&&sealed37(m)&&dist(h,m)<REACH37.look+120)){const cd=a.cd,r=o.apply(this,arguments);if(a.cd===cd)msg('seal37','They are behind a closed passage. Open it first.',4);return r;}
+  return o.apply(this,arguments);};}
+
 /* ================= PLAYTEST LOGGER =================
    Records what a tester does on this device only (localStorage). Nothing leaves it by itself.
    Only when the tester taps "Send to the devs" is the log posted to the mailer (tools/playtest-mailer), which e-mails it to the developers.
@@ -8687,7 +8701,7 @@ const PT={KEY:'cl_playtest_v1',MAX:6000,ev:[],sid:null,tid:null,t0:0,lvT0:0,step
   if(!PT.tid)PT.tid=Math.random().toString(36).slice(2,8);
   PT.sid=Math.random().toString(36).slice(2,8);PT.t0=Date.now();
 })();
-const PT_URL='https://script.google.com/macros/s/AKfycbz2Hp-H6KBugT66yL9_tcO__OeF2kLVPQ1rDI-_qHDmTlX-JBzs6SlJld0-kkyk1l57/exec',PT_BUILD='a7de8de';
+const PT_URL='https://script.google.com/macros/s/AKfycbz2Hp-H6KBugT66yL9_tcO__OeF2kLVPQ1rDI-_qHDmTlX-JBzs6SlJld0-kkyk1l57/exec',PT_BUILD='68f31ef';
 let ptSending=false;
 let ptSaveT=null;
 function ptSave(){try{if(PT.ev.length>PT.MAX)PT.ev.splice(0,PT.ev.length-PT.MAX);localStorage.setItem(PT.KEY,JSON.stringify({tid:PT.tid,ev:PT.ev}));}catch(e){}}

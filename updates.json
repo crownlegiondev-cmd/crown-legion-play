@@ -1,5 +1,10 @@
 [
  {
+  "id": "68f31ef-1231053708",
+  "time": "2026-12-31T05:37:08+00:00",
+  "note": "A zárt kapuk mögött álló ellenfelek nyitásig nem támadnak és nem sebezhetők. A nagy hatótávú képességek kicsit rövidebbre érnek."
+ },
+ {
   "id": "a7de8de-1231052002",
   "time": "2026-12-31T05:20:02+00:00",
   "note": "Nekhet feltámadása most jól látható, a bossok élete nem ugrik fel jelzés nélkül. A támadási sebességet növelő képességek nem oltják ki egymást, és azonnal hatnak."
@@ -43,10 +48,5 @@
   "id": "44917b6-1229202301",
   "time": "2026-12-29T20:23:01+00:00",
   "note": "A 6. régió bossa a legnehezebb fokozaton egyszerre 5 segítőt hív, és erősebb lett."
- },
- {
-  "id": "674b612-1229200506",
-  "time": "2026-12-29T20:05:06+00:00",
-  "note": "Újrajátszáskor a hidakat, tornyokat és az oltárt újra fel kell építeni. A tölgy áldásának levelei az egész csapat körül keringenek, és Ssareth erősebb a legnehezebb fokozaton."
  }
 ]
