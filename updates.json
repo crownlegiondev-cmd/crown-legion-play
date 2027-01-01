@@ -1,5 +1,10 @@
 [
  {
+  "id": "0fa9142-0101094812",
+  "time": "2027-01-01T09:48:12+00:00",
+  "note": "Városépítés: a falu házait mostantól aranyból, fából és kőből kell felépíteni. A Merchant, a Forge és a Market öt szintre fejleszthető, minden szint új felszerelést, nyersanyagot vagy fejlesztést nyit meg."
+ },
+ {
   "id": "68f31ef-1231053708",
   "time": "2026-12-31T05:37:08+00:00",
   "note": "A zárt kapuk mögött álló ellenfelek nyitásig nem támadnak és nem sebezhetők. A nagy hatótávú képességek kicsit rövidebbre érnek."
@@ -43,10 +48,5 @@
   "id": "792c4f5-1229211008",
   "time": "2026-12-29T21:10:08+00:00",
   "note": "A legnehezebb fokozaton már minden régió bossa kapott erősítést, és a 6. régió bossa gyakrabban hív segítőket."
- },
- {
-  "id": "44917b6-1229202301",
-  "time": "2026-12-29T20:23:01+00:00",
-  "note": "A 6. régió bossa a legnehezebb fokozaton egyszerre 5 segítőt hív, és erősebb lett."
  }
 ]
